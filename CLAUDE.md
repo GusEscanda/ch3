@@ -9,6 +9,7 @@ Lo que se decida tiene que quedar escrito en el repo (no solo en una conversaci�
 
 ## Documentos
 
+- [`docs/plan.md`](docs/plan.md): **estado actual y próximos pasos**. Leerlo al empezar una sesión y actualizarlo al cerrar una etapa.
 - [`docs/reglas-del-juego.md`](docs/reglas-del-juego.md): **fuente de verdad** de las reglas y las decisiones de diseño.
   Usa marcas ✅ decidido · 💡 propuesta · ❓ pendiente. Las preguntas pendientes están al final.
   - Antes de implementar una regla, leerla ahí. Si algo no está o está como ❓/💡, preguntar en vez de suponer.
