@@ -1,9 +1,13 @@
 # Chase — reglas, descripción y diseño
 
-> Reconstruido a partir del código de `chase/` (Python + Brython, el intento "jugable"),
-> `ch2/` (port a JS incompleto) y `puzzles.pdf` (capturas de la versión Palm).
-> Donde el código y la intención pueden no coincidir, está marcado con **❓** y listado
-> al final en "Preguntas abiertas".
+> Documento **para desarrolladores**: describe las reglas del juego, cómo estaban implementadas
+> en los intentos anteriores y lo que vamos decidiendo para `ch3`. No es el texto de ayuda para el jugador.
+>
+> Fuentes: código de `chase/` (Python + Brython, el intento "jugable"), `ch2/` (port a JS incompleto),
+> `puzzles.pdf` (capturas de la versión Palm) y las respuestas de Gustavo.
+>
+> Marcas: ✅ decidido · 💡 propuesta, a discutir · ❓ pendiente (listado en la sección 10).
+> Lo que viene de `chase/` describe **cómo se hizo**, no cómo se tiene que hacer: todo es revisable.
 
 ## 1. Descripción general
 
@@ -12,61 +16,121 @@ Juego de tablero por turnos. Un héroe está en una grilla rodeado de enemigos
 El héroe no puede atacarlos directamente: tiene que **moverse para que los enemigos
 choquen entre sí** o contra el fuego, y usar algunas herramientas (bombas, teletransportes).
 
-Dos modos:
+Dos modos, con espíritus opuestos:
 
-- **Libre (FREE)**: niveles generados al azar, cada vez con más enemigos. Se juega hasta morir. Puntaje = enemigos destruidos.
-- **Puzzle (PUZZLE)**: un tablero diseñado a mano, con herramientas limitadas. El objetivo es eliminar a todos los enemigos **en la menor cantidad de pasos posible** y compararse con el autor (y con otros que lo resolvieron).
-
-Modos previstos en el código pero no implementados: **EDIT** (editor de puzzles) y **REPLAY** (reproducir una solución).
+- **Libre**: niveles generados al azar, cada vez con más enemigos. Se juega hasta morir. Puntaje = enemigos destruidos.
+  Tiene mucho de suerte: es adictivo "tipo tragamonedas", probar y probar para mejorar el high score.
+- **Puzzle**: un tablero diseñado a mano, con herramientas limitadas y **cero azar** ✅. Es el "ajedrez" del juego:
+  puro cálculo de "si muevo acá ellos quedan así, entonces me teletransporto allá…". Como un laberinto cuyas
+  paredes se mueven a medida que jugás. El objetivo es eliminar a todos los enemigos **en la menor cantidad de pasos**.
+  Incluye un **editor** para que cualquiera arme puzzles y desafíe a otros.
 
 ## 2. Tablero
 
-- Grilla de **22 filas × 26 columnas** (`BOARD_DIM = (26, 22)`).
-- Si la pantalla es vertical (alto > ancho) se usa **26 filas × 22 columnas**: el tablero se **transpone** (fila↔columna). En modo puzzle las coordenadas del puzzle y las de la solución grabada también se transponen. ❓
-- Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre). Existe la opción `DIE_BEYOND_EDGES` (morir al salir) pero está desactivada.
+- Grilla de **22 × 26** celdas.
+- **Orientación fija** ✅, la que resulte más cómoda en un **teléfono** (la prioridad es jugar en el celular;
+  en computadora o tablet sobra espacio). Probablemente vertical (26 filas × 22 columnas), a definir con el diseño
+  de la pantalla. ❓
+  - En `chase/` se transponía el tablero según la pantalla. En `ch3` no: si la orientación elegida no coincide con la
+    de los presets, **los presets se transponen una sola vez** al incorporarlos.
+  - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
+    (transpuesta) sigue funcionando con los mismos pasos.
+- Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre). Existía la
+  opción `DIE_BEYOND_EDGES` (morir al salir), desactivada.
 - Cada celda contiene como mucho un objeto.
 
-## 3. Objetos del tablero
+## 3. Objetos del tablero y choques
 
-| Objeto | Símbolo texto | Prioridad | Se mueve | Comentario |
-|---|---|---|---|---|
-| Héroe (`Hero`) | `·` | 10 | lo mueve el jugador | |
-| Enemigo (`Foe`) | `Ω` | 50 | 1 paso por turno hacia el héroe | |
-| Fuego (`Fire`) | `Ξ` | 80 | no | Queda donde chocan dos enemigos o donde explota una bomba grande |
-| Héroe muerto (`DeadHero`) | `X` | 90 | no | Marca dónde murió |
-| Herramienta en el piso (`BoardTool`) | `v`, `b`, `s`, `Θ` | 0 | no | Bomba chica, bomba grande, teleport seguro, teleport guiado |
+| Objeto | Símbolo texto | Se mueve | Comentario |
+|---|---|---|---|
+| Héroe | `·` | lo mueve el jugador | |
+| Enemigo | `Ω` | 1 paso por turno hacia el héroe | |
+| Fuego | `Ξ` | no | Queda donde chocan dos enemigos o donde explota una bomba grande |
+| Héroe muerto | `X` | no | Marca dónde murió. Solo existe al final de la partida |
+| Herramienta en el piso | `v`, `b`, `s`, `Θ` | no | Bomba chica, bomba grande, teleport seguro, teleport guiado |
 
-### Regla de colisiones (el corazón del motor)
+### Reglas de los choques (las del juego)
 
-Cuando dos objetos terminan en la misma celda, **se queda el de mayor prioridad y el otro muere**
-(con empate, gana el que ya estaba). Con eso salen casi todas las reglas:
+- El héroe se mete en la celda de un enemigo, o un enemigo llega a la celda del héroe → **muere el héroe**.
+- El héroe se mete en un fuego → **muere el héroe**.
+- Dos enemigos llegan a la misma celda → **mueren los dos** y en su lugar queda un **fuego**.
+- Un enemigo llega a un fuego → **muere el enemigo**, el fuego queda.
+- El héroe pasa por una herramienta → **se la lleva** (suma 1 al stock).
+- Un enemigo pasa por una herramienta → **se la lleva el enemigo** (la herramienta desaparece).
+- Puntos: +1 por cada enemigo que muere (un choque entre dos enemigos da +2).
 
-- Enemigo llega a la celda del héroe → muere el héroe (fin de la partida).
-- Héroe se mete en un fuego → muere el héroe.
-- Enemigo choca con fuego → muere el enemigo (+1 punto).
-- Héroe pisa una herramienta → la herramienta "muere" y **se suma al stock** del héroe (sonido de herramienta).
-- Enemigo pisa una herramienta → la herramienta se destruye (se la "roba").
-- **Caso especial**: dos enemigos en la misma celda → **mueren los dos** (+2 puntos) y en su lugar aparece un **fuego**.
+### El turno en que muere el héroe
+
+Cómo era en `chase/`:
+- Si el héroe **se mete solo** en un enemigo o en un fuego, muere y **los enemigos no llegan a moverse**.
+- Si lo **alcanza un enemigo**, el resto de los enemigos **termina de moverse** en ese turno (y sus choques
+  siguen sumando puntos). Recién después se dibuja el héroe muerto, y ahí termina la partida.
+- O sea, en la práctica **ningún enemigo choca contra el héroe muerto**: cuando aparece, ya no hay más turnos.
+
+💡 Propuesta para `ch3`: **el turno siempre se completa** (todos los enemigos dan su paso, también cuando el héroe
+se metió solo en un enemigo o fuego), porque se ve mejor y es una sola regla. Los enemigos que van hacia la celda
+del héroe **mueren al llegar** y el héroe muerto queda en el tablero. ❓ ¿Los choques de ese último turno suman
+puntos? (Opinión: sí; es lo que ya pasaba en `chase/` cuando te alcanzaba un enemigo, y en puzzle no importa porque
+morir es perder.)
+
+### Cómo estaba implementado en `chase/`: prioridades
+
+Un truco para no programar cada regla por separado: cada objeto tiene una prioridad
+(herramienta 0 < héroe 10 < enemigo 50 < fuego 80 < héroe muerto 90) y cuando dos objetos
+terminan en la misma celda **se queda el de mayor prioridad y el otro muere** (con empate gana el que ya estaba).
+La única excepción programada aparte es enemigo + enemigo → fuego. Las herramientas, al "morir" por el héroe,
+suman al stock.
+
+💡 **Propuesta para `ch3`: tabla de choques explícita.** Una función `collide(quienEstaba, quienLlega)` que
+devuelve el resultado según el par de tipos, armada a partir de una tabla tipo:
+
+| Está \ Llega | Héroe | Enemigo |
+|---|---|---|
+| (vacío) | ocupa | ocupa |
+| Enemigo | muere el héroe | mueren los dos + fuego |
+| Fuego | muere el héroe | muere el enemigo |
+| Herramienta | la junta | la destruye |
+| Héroe | — | muere el héroe |
+| Héroe muerto | — | muere el enemigo |
+
+Ventajas frente a las prioridades: cada regla del juego se lee tal cual en el código (y en un test), los casos
+especiales dejan de ser excepciones, y agregar un objeto nuevo es agregar una fila/columna en vez de buscarle un
+número de prioridad que funcione con todos los demás. Es la misma idea "genérica", pero declarada en vez de emergente.
 
 ## 4. El turno
 
-Cada acción del jugador es un turno (o varios, con movimiento repetido):
+Cada acción del jugador es un turno (o varios, con caminar). **El primero en mover siempre es el héroe**: nunca se
+muere sin haber jugado.
 
-1. El héroe hace su paso (moverse en una de 8 direcciones, o quedarse quieto).
-2. Todos los demás objetos hacen su paso, en orden:
-   - Cada enemigo avanza 1 celda hacia el héroe: en fila `sign(heroRow - row)` y en columna `sign(heroCol - col)` (o sea, se mueve en diagonal si hace falta). No esquivan nada.
-   - Fuegos, herramientas y héroe muerto se quedan quietos (pero "se reubican" en la grilla y ahí se resuelven colisiones).
-3. Se resuelven colisiones según prioridad (ver arriba).
-4. Si no quedan enemigos: en modo libre, **pasa de nivel**; en puzzle, **puzzle resuelto**.
+1. El héroe hace su jugada: moverse en una de 8 direcciones, quedarse quieto, o usar una herramienta.
+2. Todos los demás objetos hacen su paso:
+   - Cada enemigo avanza 1 celda hacia el héroe: en fila `sign(heroRow - row)` y en columna `sign(heroCol - col)` (se mueve en diagonal si hace falta). No esquivan nada.
+   - Fuegos, herramientas y héroe muerto se quedan quietos.
+3. Se resuelven los choques.
+4. Si no quedan enemigos: en modo libre **pasa de nivel**; en puzzle, **puzzle resuelto**.
 5. Si el héroe murió: se dibuja el héroe muerto, sonido de derrota, fin de la partida.
 
-Implementación: la grilla se vacía al inicio de cada turno y se vuelve a llenar a medida que cada objeto da su paso (así los enemigos se mueven "simultáneamente").
+En `chase/` la grilla se vaciaba al inicio de cada turno y se volvía a llenar a medida que cada objeto daba su paso,
+para que los enemigos se movieran "simultáneamente".
 
-### Movimiento repetido (Shift / swipe largo / doble tap)
+### Conteo de pasos ✅
 
-Se repite el paso en la misma dirección **mientras la celda siguiente sea vacía y segura** (segura = no hay enemigo en las 8 vecinas, no es fuego ni enemigo, no está fuera del tablero). Es un movimiento "seguro": frena antes del peligro.
-Con dirección (0,0) equivale a "esperar hasta que un enemigo quede adyacente" (el puzzle *Wait* se resuelve en 1 paso así).
-**Cuenta como 1 paso** para el contador de pasos.
+Cada jugada es **1 paso**: moverse, quedarse quieto, usar una bomba o un teleport, y también **caminar**
+(sin importar cuántas veces se repita; incentiva a usar ese recurso con ingenio).
+
+### Caminar (botón W de la Palm / Shift / swipe largo / doble tap)
+
+"W" = *Wait* / *Walk*. Es un modificador del siguiente movimiento: lo **repite cero o más veces, hasta un paso
+antes de morir**, así que siempre es seguro usarlo.
+- **Caminar en una dirección**: ir hacia algún lado arrastrando a todos detrás.
+- **Caminar sin dirección (esperar)**: quedarse en el lugar mientras los enemigos se estrellan, ideal cuando ya
+  estás en un "refugio" de fuegos. El puzzle *Wait* se resuelve en 1 paso así.
+
+✅ En `ch3` "un paso antes de morir" es **exacto**: antes de cada repetición el motor simula el paso siguiente y frena
+solo si de verdad moriría. ❓ ¿Frena también si no quedan enemigos, ante el borde del tablero o al juntar una herramienta?
+
+En `chase/` era una aproximación: frenaba si la celda siguiente tenía un enemigo adyacente (aunque ese enemigo fuera a
+chocar con otro antes de alcanzarte), si estaba ocupada (incluso por una herramienta) o si era fuera del tablero.
 
 ## 5. Herramientas
 
@@ -74,90 +138,186 @@ Con dirección (0,0) equivale a "esperar hasta que un enemigo quede adyacente" (
 |---|---|---|---|
 | Teleport | `T` | infinito | Lleva al héroe a una celda vacía al azar (puede quedar al lado de un enemigo). |
 | Teleport seguro | `S` | 2 | Lleva a una celda vacía al azar **sin enemigos adyacentes**. |
-| Teleport guiado | `G` | 2 | Activa un modo "mira": el jugador hace click/tap en la celda destino. Se puede elegir cualquier celda (incluso peligrosa). |
-| Bomba chica | `V` | 2 | Destruye todo lo que hay en las 8 celdas vecinas, **menos el fuego** (incluye herramientas del piso). Los enemigos destruidos suman puntos. |
+| Teleport guiado | `G` | 2 | El jugador elige la celda destino con una mira (ver sección 8). Puede elegir cualquier celda, incluso peligrosa. |
+| Bomba chica | `V` | 2 | Destruye todo lo que hay en las 8 celdas vecinas, **menos el fuego**, incluidas las herramientas del piso ✅ (es parte del costo de usarla). Los enemigos destruidos suman puntos. |
 | Bomba grande | `B` | 2 | Igual que la chica, pero **deja un fuego** en cada celda donde había un enemigo. |
 
-- Después de usar cualquier herramienta, **los enemigos dan un paso** (el uso cuenta como turno y como 1 paso).
-- Stock máximo: 5 por herramienta (`MAX_TOOL_STOCK`). Valor especial "infinito" = 100; `-1` = herramienta deshabilitada (el botón se oculta).
-- El stock se conserva de un nivel al siguiente.
+- Después de usar cualquier herramienta, **los enemigos dan un paso** (el uso es una jugada y cuenta como 1 paso).
+- Stock máximo: 5 por herramienta. Se conserva de un nivel al siguiente.
 - La interfaz muestra el stock con 5 circulitos (o un símbolo de infinito).
+
+Cómo estaba en `chase/`: el stock era un número por herramienta con dos valores mágicos: `100` = infinito
+y `-1` = deshabilitada (el botón se oculta).
+
+💡 **Propuesta para `ch3`:** el stock es un mapa que **solo tiene las herramientas habilitadas**
+(si no está, está deshabilitada) y el infinito es el `Infinity` nativo de JavaScript, que ya se comporta bien:
+`Infinity - 1 === Infinity`, `Infinity > 0`. Ejemplo: modo libre
+`{ teleport: Infinity, safeTeleport: 2, guidedTeleport: 2, smallBomb: 2, bigBomb: 2 }`,
+un puzzle `{ smallBomb: 1, guidedTeleport: 2 }`. Solo hay que cuidar el tope de 5 (no aplicarlo al infinito)
+y que `Infinity` no se puede guardar en JSON, lo cual no es problema porque los puzzles nunca tienen infinitos.
+
+### 💡 Idea estacionada: reacción en cadena
+
+Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirla **la hace explotar**
+(los teleports del piso simplemente desaparecen). Puede dar jugadas muy interesantes, pero las reglas tienen que ser
+**totalmente predecibles**, sobre todo en puzzle. Borrador para cuando la retomemos:
+- Las explosiones se resuelven en **oleadas**, todas **antes** de que se muevan los enemigos: la bomba del héroe es la
+  oleada 1; las bombas del piso alcanzadas por la oleada N explotan en la oleada N+1.
+- Cada bomba encadenada actúa según su tipo (la grande deja fuegos).
+- ❓ Si una bomba encadenada explota al lado del héroe, ¿lo mata? (Propuesta: no, el héroe es inmune a las explosiones.)
+- No va en la primera versión.
 
 ## 6. Modo libre
 
-- Nivel `n` → `min(0 + 5·n, 250)` enemigos.
-- Héroe, enemigos y herramientas se ubican al azar en celdas vacías. (El héroe se ubica primero; un enemigo puede caer adyacente. ❓)
-- Herramientas en el piso por nivel: para cada tipo (V, B, S, G), cantidad = `max(0, int(normal(μ=0, σ=1)))` → ~16% de chance de que aparezca al menos una de cada tipo.
+- Nivel `n` → `min(5·n, 250)` enemigos.
+- Héroe, enemigos y herramientas se ubican al azar en celdas vacías. **Un enemigo puede caer adyacente al héroe** ✅:
+  es parte del azar del modo libre y no es muerte segura, porque el primero en mover es el héroe (puede escapar,
+  hacer un teleport, o abrir espacio unos pasos y recién ahí teletransportarse).
+- Herramientas en el piso por nivel: para cada tipo (V, B, S, G), cantidad = `max(0, int(normal(μ=0, σ=1)))` →
+  ~16% de chance de que aparezca al menos una de cada tipo.
 - Al terminar un nivel, las herramientas que quedaron en el piso se **recolectan automáticamente**.
-- Puntaje = enemigos destruidos (acumulado). High score en memoria (no se persiste). ❓
-- Se muestra también la "seguridad" del tablero: proporción de celdas vacías que son seguras (se usaba para debug y para evitar un loop infinito en el teleport).
+- Puntaje = enemigos destruidos (acumulado). **High score persistido** en el navegador (localStorage) ✅.
+- **Seguridad del tablero** ✅ (por ahora se queda): proporción de celdas vacías que son seguras = probabilidad de
+  sobrevivir a un teleport común. Sirve para saber qué tan mala suerte tuviste al morir en un teleport, o cuánto
+  venís mejorando tus chances mientras "arreás" enemigos. Se saca si molesta en la pantalla o si complica más de lo
+  que ayuda. Costo de cálculo: despreciable (572 celdas × 8 vecinas por turno, microsegundos), no afecta el rendimiento.
+- 💡 Idea descartada por ahora: "regla de clemencia" (si la probabilidad de morir en un teleport era muy baja,
+  no matarte). Complica las reglas y haría que el número de seguridad deje de ser honesto.
 - Fin: el héroe muere. Cualquier acción posterior pregunta "¿Nueva partida?".
 
 ## 7. Modo puzzle
 
 ### Qué es un puzzle
 
-- Posición inicial fija de: héroe (`H`), enemigos (`X`), fuegos (`F`) y herramientas en el piso: bomba chica (`V`), bomba grande (`B`), teleport guiado (`G`). (No hay teleport seguro en el piso.) ❓
-- Stock inicial de **bomba chica, bomba grande y teleport guiado**. El teleport normal y el seguro están **deshabilitados**. ❓
-- Título, autor, mensaje ("Try this one first...").
-- Cantidad de pasos en que lo resolvió el autor.
-- El objetivo: eliminar a todos los enemigos sin morir, en la menor cantidad de pasos. **Se gana igual con más pasos**, pero solo con pasos ≤ autor se puede "responder".
+- **Cero azar** ✅. Por eso no existen el teleport común ni el seguro (ni en el stock ni en el piso).
+- Posición inicial fija de: héroe, enemigos, fuegos y herramientas en el piso (bomba chica, bomba grande, teleport guiado).
+- Stock inicial de **bomba chica, bomba grande y teleport guiado**.
+- Título, autor, descripción ("Try this one first...").
+- Solución del autor (y por lo tanto su cantidad de pasos).
+- Objetivo: eliminar a todos los enemigos sin morir, en la menor cantidad de pasos. **Se gana igual con más pasos**,
+  pero la gracia es igualar o mejorar al autor.
 - En pantalla, en vez de nivel/puntaje se muestra: enemigos restantes y pasos.
 
-Al ser todo determinístico (no hay teleport al azar), un puzzle + una secuencia de jugadas siempre da el mismo resultado → **una solución se puede reproducir y verificar**.
+Al ser todo determinístico, un puzzle + una secuencia de jugadas siempre da el mismo resultado →
+**una solución se puede reproducir y verificar** con el motor.
 
-### Cómo se comparte (versión web)
+💡 Como todo es reproducible, en puzzle se puede ofrecer **deshacer** (volver una jugada atrás) sin costo de
+implementación: es volver a jugar la lista de jugadas sin la última. ❓ ¿Lo queremos? ¿Deshacer descuenta el paso?
 
-> **El formato no es definitivo.** Lo que sigue describe cómo lo hacía `chase/`, como referencia.
-> En `ch3` se va a reemplazar por algo estándar: el puzzle como objeto (JSON) → comprimido →
-> codificado en **base64url** (caracteres seguros para URL, ilegible a simple vista), con un número de versión.
-> Lo que sí se conserva es la idea: puzzle + soluciones viajan completos en la URL, sin back.
+### Biblioteca de puzzles ✅
 
-Todo viaja en la URL: `?puzzle=<integridad>/<autor>/<título>/<mensaje>/<solAutor>/<editPass>/<respondedor>/<respuesta>/<solRespuesta>/<herramientas>/<objetos>`
+- Un único lugar donde están los **presets** (marcados como solo lectura) y los **puzzles del usuario**.
+- Acciones: cargar, jugar, editar, guardar, borrar, **compartir** (copiar el link al portapapeles para mandarlo,
+  por ejemplo por WhatsApp).
+- Se guarda en el navegador (localStorage). Sin back ✅: es un hobby, no se paga una base de datos.
+  Si algún día hay muchos usuarios, se reevalúa.
+- **Se puede guardar siempre**, con o sin solución (un borrador). **Solo se puede compartir si tiene solución.**
+- **Tabla de mejores marcas local por puzzle** ✅ (como la de la Palm: "Solved by / Steps"): al resolverlo te pide
+  el nombre para agregarte, o "cancelar" para no registrarte.
+- Presets conocidos: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways,
+  El Renegau, Taxi!!, Walk (codificados en `chase/puzzle.py` y `Puzzles.txt`).
 
-- Textos ofuscados con un cifrado de sustitución (`encode`/`decode`) y url-encoded.
-- `integridad` = MD5 del resto (en base 26 con letras a–z), para que no se pueda editar a mano. Existe también una "god password" que salta la verificación.
-- `herramientas`: 3 letras (a=0, b=1, …) = stock de V, B, G.
-- `objetos`: una letra de tipo (`V B G X H F`) seguida de pares fila/columna, cada coordenada en una letra (a=0…z=25).
-- Soluciones: cada jugada son 3 caracteres:
-  - `m` + dr + dc (movimiento simple; `j`/`k`/`l` = −1/0/+1) — `M` si es repetido.
-  - `G` + fila + col (teleport guiado).
-  - `V` / `B` + fila + col (bomba chica/grande en la posición del héroe).
-  - Pasos = largo / 3.
-  - Ojo: en los presets la "solución del autor" es relleno (`123456...`), solo sirve para que el largo dé la cantidad de pasos. No hay soluciones reales grabadas.
+### Editor de puzzles ✅
 
-### Flujo implementado en la web
+Como en la Palm, funciona como un programa de dibujo:
+- Todos los objetos del tablero se ofrecen como **"pinceles"**: elegís uno y lo vas poniendo en las celdas que quieras.
+- Una **goma** para quitar un objeto.
+- El **héroe es único**: al ponerlo en una celda se quita de donde estaba.
+- **Relleno al azar**: pedir que se coloquen X objetos de un tipo en celdas vacías al azar, para arrancar rápido
+  diseños con muchos enemigos y después hacer el ajuste fino. ❓ ¿Solo enemigos o cualquier objeto?
+- **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado).
+- **Probar** ("play") en cualquier momento.
+- **Título y descripción.**
+- 💡 La solución del autor se graba al resolverlo jugando desde el editor (queda la mejor). Si después se modifica
+  el tablero, esa solución deja de valer y el puzzle vuelve a ser borrador hasta resolverlo de nuevo.
 
+**Guardar el tablero actual** ✅ (botón de la Palm): desde **cualquier modo** y en cualquier momento de una partida,
+guardar la configuración del tablero **con el stock de herramientas** como un puzzle borrador en la biblioteca, para
+después mirarlo, jugarlo o editarlo. En modo libre, los teleports común y seguro del stock y del piso no pasan al
+puzzle (no hay azar en puzzle).
+
+`editPass` (en `chase/`, para que solo el autor pudiera editar): no está escrito en piedra. 💡 Sin back no hay forma
+real de impedirlo, así que la alternativa simple es que **editar un puzzle ajeno cree una copia propia**
+("basado en *Título* de *Autor*"), y el original queda intacto. ❓
+
+### Replay ✅
+
+- Ver **tu propia solución** después de resolver un puzzle.
+- Si se mantienen los desafíos: el autor puede ver la solución de quien le respondió. El desafiado **nunca** ve la
+  solución del autor.
+- ❓ El botón **◀◀** de la Palm: está abajo a la derecha, junto a **Ed** y al de guardar, en las capturas de modo
+  puzzle de `puzzles.pdf` (por ejemplo la de *Easy*). Supuse que era replay, pero puede haber sido "reiniciar".
+
+### Desafíos y respuestas (modelo revisable)
+
+La idea de `chase/`: alguien crea un puzzle y desafía a otro mandándole el link; el que lo resuelve en ≤ pasos que
+el autor puede "responder" mandando otro link con su nombre, un mensaje y su solución, que el autor puede
+reproducir. El modelo de interacción **no está cerrado** y puede cambiar.
+
+Flujo implementado en `chase/`, como referencia:
 1. Se abre la URL → tarjeta con título, mensaje, autor y "resuelto en N pasos".
 2. Se juega. Si muere, se puede reiniciar el puzzle o pasar al modo libre.
 3. Al resolverlo:
    - Si pasos > autor: "Good job, you can do better".
-   - Si pasos ≤ autor: formulario (nombre + mensaje) → se genera una URL con la respuesta y la solución grabada y se **copia al portapapeles** para mandársela al autor.
-4. Si la URL trae una respuesta: tarjeta "También lo resolvió X en N pasos" con botones *Jugar*, *Ver la solución del respondedor* (**no implementado**, solo cierra la tarjeta) y *Modo libre*.
+   - Si pasos ≤ autor: formulario (nombre + mensaje) → URL con la respuesta y la solución grabada, copiada al portapapeles.
+4. Si la URL trae una respuesta: "También lo resolvió X en N pasos", con *Jugar*, *Ver la solución* (no implementado) y *Modo libre*.
 
-### Lo que tenía la Palm (según `puzzles.pdf`) y falta en la web
+### Formato para compartir y verificación ✅
 
-- **Tabla de HiScores por puzzle** ("Solved by / Steps", varios resolvedores). En la web solo viaja un respondedor.
-- Botón **Ed** (editor de puzzles).
-- Botón de **guardar** y botón **◀◀** (replay, supongo).
-- Botón **W** (❓ ¿wait/esperar?).
-- Lista de puzzles presets: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways, El Renegau, Taxi!!, Walk (están codificados en `chase/puzzle.py` y `Puzzles.txt`).
+- El puzzle como objeto (JSON) → comprimido → **base64url** (caracteres seguros para URL), con un número de versión.
+  Puzzle + soluciones viajan completos en la URL, sin back.
+- **Verificación**: al recibir una respuesta, el motor **reproduce la solución**; si no elimina a todos los enemigos
+  en la cantidad de pasos declarada, no vale. Reemplaza al MD5 de `chase/`.
+- **Ofuscación liviana**: alcanza con que la solución no se pueda leer mirando la URL. La compresión + base64url ya lo
+  logra; no hace falta un cifrado propio. Si algún día hay miles de jugadores desafiándose por dinero, se refuerza.
 
-## 8. Controles (versión web)
+Referencia de cómo era en `chase/`:
+`?puzzle=<integridad>/<autor>/<título>/<mensaje>/<solAutor>/<editPass>/<respondedor>/<respuesta>/<solRespuesta>/<herramientas>/<objetos>`
+- Textos ofuscados con un cifrado de sustitución y url-encoded; `integridad` = MD5 del resto (con una "god password" que salta la verificación).
+- `herramientas`: 3 letras (a=0, b=1, …) = stock de V, B, G.
+- `objetos`: una letra de tipo (`V B G X H F`) seguida de pares fila/columna, una letra por coordenada (a=0…z=25).
+- Soluciones: 3 caracteres por jugada: `m`/`M` (simple/caminar) + dr + dc (`j`/`k`/`l` = −1/0/+1);
+  `G` + fila + col (teleport guiado); `V`/`B` + fila + col (bombas). Pasos = largo / 3.
+- En los presets la "solución del autor" es relleno (`123456...`) que solo sirve para que el largo dé la cantidad
+  de pasos: no hay soluciones reales grabadas. Al incorporarlos a `ch3` habrá que volver a resolverlos para tener
+  la solución real.
+
+## 8. Controles y experiencia
+
+**En discusión** ✅. Abajo, cómo estaban en `chase/` como punto de partida (una crítica pendiente de resolver:
+hay demasiadas formas de hacer lo mismo).
 
 | Acción | Teclado | Táctil / mouse |
 |---|---|---|
 | Moverse 1 paso | flechas (combinables para diagonal), numpad 1–9, Home/End/PgUp/PgDn (diagonales) | swipe en la dirección (8 direcciones) |
 | Quedarse quieto | Espacio, Enter, 5 | tap |
-| Movimiento repetido | Shift + movimiento | swipe largo (>15 celdas) o doble tap (<250 ms) |
+| Caminar | Shift + movimiento | swipe largo (>15 celdas) o doble tap (<250 ms) |
 | Teleport / seguro / guiado | T / S / G | botones |
 | Bomba chica / grande | V / B | botones |
 | Nueva partida | N | botón |
-| Teleport guiado (en modo mira) | — | click/tap en la celda destino |
 
-Otros elementos de UI: pantalla de título ("press any key"), panel de instrucciones, sonido on/off, tarjetas modales (hasta 3 botones), sonidos (fuego, herramienta, subir de nivel, perder). Animación: cada paso dura 150 ms.
+Falta un **botón W** visible (como en la Palm): en el celular no hay Shift y el swipe largo / doble tap no se descubren solos.
 
-## 9. Diseño del código (tu idea, según `chase/`)
+### Mira del teleport guiado ✅ (requisito)
+
+En la Palm se apuntaba con el lápiz; con el dedo una celda de error es la diferencia entre vivir y morir.
+El teleport guiado necesita una **mira precisa**. 💡 Opciones:
+- La mira aparece desplazada por encima del dedo (como la lupa de selección de texto) y se confirma al soltar.
+- Un toque ubica la mira, se ajusta arrastrando o con las flechas, y se confirma con un botón.
+- Mostrar resaltadas las celdas que serían mortales.
+
+### Sonido ✅ (requisito)
+
+Es una de las cosas lindas del juego. Cada enemigo que muere hace un **click agudo y muy corto**; cuando mueren
+decenas en el mismo paso, los clicks seguidos se convierten en una especie de **chisporroteo**.
+Nota técnica: para que los clicks se superpongan hay que usar la Web Audio API (cada click es un sonido
+independiente). Con un único elemento `<audio>`, como en `chase/`, volver a darle *play* reinicia el mismo sonido
+y no se superponen.
+
+Otros elementos de UI de `chase/`: pantalla de título, panel de instrucciones, sonido on/off, tarjetas modales
+(hasta 3 botones), sonidos (fuego, herramienta, subir de nivel, perder). Animación: cada paso dura 150 ms.
+
+## 9. Diseño del código (según `chase/`)
 
 ```
 BoardObject            row, col, priority, alive, id, step(), die(killer)
@@ -175,31 +335,24 @@ Puzzle                 parseo/serialización de la URL, integridad, presets
 GUI                    dibujar/mover/borrar objetos, input, tarjetas, sonidos
 ```
 
-Lo bueno, que vale la pena conservar:
-- La jerarquía de `BoardObject` con **prioridades** resolviendo colisiones de forma genérica.
-- La grilla reconstruida en cada turno (movimiento simultáneo).
-- El formato de solución como lista de jugadas → reproducible.
+Para conservar:
+- Resolver los choques de forma **genérica** (con prioridades o, mejor, con la tabla de la sección 3).
+- Movimiento simultáneo de los enemigos.
+- La solución como **lista de jugadas** → reproducible y verificable.
 
-Lo que te complicó la vida (y conviene cambiar):
-- **El motor llama directamente a la GUI** (`self.gui.draw`, `translate`, `sndFire`, `showCard`...) y la GUI programa todo con `set_timeout` acumulando tiempos de animación. Motor, animación y diálogos quedaron enredados → difícil de testear y de que otra persona (tu hijo) toque el front sin romper el motor.
-- La lógica de "en qué pantalla estoy" (título, tarjeta, instrucciones, jugando) está dispersa en binds/unbinds de eventos.
+Para cambiar:
+- **El motor llamaba directamente a la GUI** (`gui.draw`, `translate`, `sndFire`, `showCard`...) y la GUI encadenaba
+  `set_timeout` para animar. En `ch3` el motor no conoce la UI: recibe una acción y devuelve el nuevo estado y una
+  lista de eventos que la UI anima.
+- La lógica de "en qué pantalla estoy" (título, tarjeta, instrucciones, jugando) estaba dispersa en binds/unbinds de eventos.
+- Bug: `Board.__init__` usaba la variable global `puzzle` en vez de `self.puzzle` (funcionaba de casualidad).
 
-### Bugs/rarezas encontradas
+## 10. Preguntas pendientes
 
-- `Board.__init__` usa la variable global `puzzle` en vez de `self.puzzle` (funciona de casualidad).
-- `ch2` es una traducción a medias: mezcla sintaxis Python y JS, no corre.
-
-## 10. Preguntas abiertas (lo que está "en tu cabeza")
-
-1. **Editor de puzzles**: ¿cómo debería funcionar? ¿Colocar objetos con click, elegir el stock de herramientas, escribir título/mensaje, y luego *jugarlo* para grabar la solución del autor (y así probar que tiene solución)? ¿Para qué era el `editPass`?
-2. **HiScores**: ¿volvemos a la tabla de la Palm (varios resolvedores por puzzle)? ¿Dónde se guarda: en la URL (se va encadenando), en el navegador (localStorage) o en un servidor?
-3. **Replay**: ¿"ver la solución" es una reproducción animada paso a paso?
-4. **Lista de puzzles**: ¿cómo elige el jugador un puzzle? ¿Menú con los presets? ¿Puzzles "desbloqueables"?
-5. **Herramientas en puzzle**: ¿está bien que solo existan V, B y G (sin teleport normal ni seguro, que son al azar)? Supongo que sí porque rompen el determinismo, pero confirmalo.
-6. **Conteo de pasos**: ¿usar una bomba o un teleport cuenta 1 paso? ¿Un movimiento repetido cuenta 1? (hoy: sí y sí)
-7. **Anti-trampa**: el MD5 + cifrado se puede saltear desde el navegador. Propuesta: **verificar la respuesta reproduciendo la solución** con el motor (si la solución no elimina a todos, no vale). ¿Te sirve? ¿Hace falta seguir ofuscando los textos?
-8. **Orientación**: ¿seguimos transponiendo el tablero en vertical, o tablero fijo y que escale?
-9. **Modo libre**: ¿el héroe debería arrancar siempre en una celda segura? ¿Persistimos el high score?
-10. **Bomba chica**: ¿está bien que destruya las herramientas del piso vecinas?
-11. **Palm**: ¿qué era el botón **W**? ¿Había alguna regla en la Palm que no esté en la versión web (tamaño de tablero, puntaje, otras herramientas)?
-12. ¿Algo más del modo puzzle que te guste y no esté acá?
+1. **Turno de la muerte**: ¿se completa siempre el turno (los enemigos terminan de moverse y mueren al llegar al héroe muerto)? ¿Esos choques suman puntos?
+2. **Caminar**: además de frenar un paso antes de morir, ¿frena al juntar una herramienta, al llegar al borde o cuando ya no quedan enemigos?
+3. **Deshacer** en modo puzzle: ¿lo queremos? ¿Descuenta el paso?
+4. **Editor**: el relleno al azar, ¿solo para enemigos o para cualquier objeto? ¿Editar un puzzle ajeno crea una copia propia (en lugar del `editPass`)?
+5. **Botón ◀◀ de la Palm**: ¿era replay o reiniciar?
+6. **Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.
+7. **Reacción en cadena** (idea estacionada): ¿el héroe es inmune a las explosiones encadenadas?
