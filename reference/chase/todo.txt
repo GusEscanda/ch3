@@ -1,0 +1,5 @@
+
+- hacer la pantalla de festejo de resolucion de puzzlo
+
+- hacer una pantalla de "perdiste"?
+

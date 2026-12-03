@@ -20,7 +20,8 @@ src/
   main.ts   wires engine and ui
 public/
   assets/   images and sounds (copied from chase/)
-docs/
+docs/       game rules and design decisions (source of truth)
+reference/  old code from previous attempts, read-only, for reference only
 ```
 
 ## Commands

@@ -3,8 +3,8 @@
 > Documento **para desarrolladores**: describe las reglas del juego, cómo estaban implementadas
 > en los intentos anteriores y lo que vamos decidiendo para `ch3`. No es el texto de ayuda para el jugador.
 >
-> Fuentes: código de `chase/` (Python + Brython, el intento "jugable"), `ch2/` (port a JS incompleto),
-> `puzzles.pdf` (capturas de la versión Palm) y las respuestas de Gustavo.
+> Fuentes: código de `chase/` (Python + Brython, el intento "jugable"; copia en [`reference/chase/`](../reference/README.md)),
+> `ch2/` (port a JS incompleto), `puzzles.pdf` (capturas de la versión Palm) y las respuestas de Gustavo.
 >
 > Marcas: ✅ decidido · 💡 propuesta, a discutir · ❓ pendiente (listado en la sección 10).
 > Lo que viene de `chase/` describe **cómo se hizo**, no cómo se tiene que hacer: todo es revisable.

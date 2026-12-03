@@ -1,0 +1,78 @@
+
+Prueba 01: http://127.0.0.1:5500/?puzzle=abcdeVnjuiuoBrdfgjgseXbnkjrtvgGuh
+
+http://127.0.0.1:5500/?puzzle=abcde
+
+Easy
+Try this one first...
+Solved in 6
+http://127.0.0.1:5500/?puzzle=aaalnXgnngpmponrmu
+
+
+Wait
+Just sit down and wait for them
+Solved in 1
+http://127.0.0.1:5500/?puzzle=aaavnXabbbccdcedfdgeheifjfkglgmhnhoinjmjlkkkjlilhlhmgmfngohohpipjpkqlqmrnrosntmtlukujvivhwgwfxexdycybzaz
+
+
+Rucaco / Lothlorien
+solved in 11
+http://127.0.0.1:5500/?puzzle=aaalnXcpdxfsfjgeiiimioiqishwmvpqooolnernsksrsauavdvevg
+
+
+Tronador
+solved in 10
+http://127.0.0.1:5500/?puzzle=aaainXcfecdkcoctfhfnfsfwhehqjqktkwmunrnoproxsvuwkdlhnboerducsipksm
+
+
+Gravity
+solved in 10
+http://127.0.0.1:5500/?puzzle=aaalnVmllmBnpXijggeicgcablfmiogsfvfzczcvizcrfalekgiapeohlapklzoasgslozrqraucuasuuouzrzntju
+
+
+Snow
+Find at leat 2 solutions in 7 steps!!
+solved in 7
+http://127.0.0.1:5500/?puzzle=aablzXafanbobzcycwdudtetexemdkdddbeagifrjwkvmxnvntotvouourtrjpkpjljkljmhnbmmnnqprnqsrsrtrysytxukujqdtbucud
+
+
+Solve this one
+if you can...
+solved in 5
+http://127.0.0.1:5500/?puzzle=aabcqBmrnrnsXhngpgqgsirjskqlqlsjuhvkwjymwmyouoqopeudsctbsbvdvbxdyfwendmambiagbeddcbdhfgejflhjjgkejchdfbkkmklimglbncparboeqdtcvaudufsfqgoirjthukrnqppmpxrtsrtouqustusxuyvv
+
+
+Mendieta
+Solved in 3
+http://127.0.0.1:5500/?puzzle=aabtwXfmfnfogngohohphqjskrlsouovownwmzmpoppopqolpkpmpgoenendnalclekfmflglhkimiljlljmjkjghhiigjfhjceefeebdbcdceadbhbidjamcncoapardsctcubsbwcxeyewdvqtruvytyrxspsrrrvrvpurvtuntnsmrjrhsftfufsetivgvhvjukveudtaqc
+
+
+Two ways
+to do the same score. Find them!!
+solved in 11
+http://127.0.0.1:5500/?puzzle=aablnXgqeqeseteufuftdrcrcsdxeybwbvbuauataxhuivkwkxlwnznvowpwpyqvbfdfdgbhchcdddeefegefhekangnhlhkhiihjhjijmlllmlolpmpkqksjsosopnnojoklingnhpgmflefagbicjakalbmbobpbqbrbrcrgrhsitftevdvgqjrkpmvjvkqnqpvqvrsyrzuzuxtw
+
+
+El Renegau
+Solved in 6
+http://127.0.0.1:5500/?puzzle=aablnXkxkumxlxmzhzhqhrhshtgqmqmononqoqorooonnnnmmlminsnunxoyqzpwqvrtsuusuuvhugtgtfsjsktkqjtnrppmqmqgrgsdrdqdqbtbnelekdkgjgihijhjhkjmhnglflelekejeidkckbkfidmendoamajbrcweugvewgxeydzbdbgdfhfjcibgbfaeceddacaba
+
+
+Taxi!!
+solved in 7
+http://127.0.0.1:5500/?puzzle=aablnXlmkmklkninimlqnroqmtltkulxotrtttpwqvpxnzrztytzuzuwuvupuntntprpqovmvlabbdaeafcfdfdgdifjfkflelclbkbnaobocsbwcwdvcyeygyiygwfqgqdaebfdhdiakalblclekejehghhjikjlimjljkgmgndodpdqatascsdtdvaretfthtitjukriqjpi
+
+
+Walk
+just walk and see
+solved in 1
+http://127.0.0.1:5500/?puzzle=aaabbXabacadaeafagahaiajakalamanaoapavbvcvdvevfvgvhvivjvkvlvmvnvovpvqvrvsvtvvtvsvrvqvpvovnvmvlvkvjvivhvgvfvevdvcvbpaoanamalakajaiahagafaeadacabaaz
+
+
+
+
+
+
+
+
+
