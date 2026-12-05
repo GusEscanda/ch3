@@ -26,6 +26,18 @@
   `foeCount(level)`) y seguridad del tablero (`boardSafety(state)` en `game.ts`). `GameState.level` solo en modo libre.
   `Rng` en `random.ts` agrega enteros, distribución normal y muestreo sin repetición.
   **El motor del modo libre está completo.**
+- ✅ Front mínimo jugable del modo libre (2026-12-05), en `src/ui/`:
+  - `app.ts`: controlador (estado, input, llama al motor y reproduce los turnos; bloquea la entrada mientras anima).
+  - `boardView.ts`: cada objeto es un `<img>` posicionado; los movimientos son transiciones CSS de 150 ms. En cada
+    turno primero se ven los movimientos y después las muertes, fuegos y herramientas juntadas.
+  - `hud.ts`: nivel, puntaje, récord (localStorage), seguridad; botones W, herramientas (con stock) y nueva partida;
+    mensajes sobre el tablero. `images.ts`: imagen de cada objeto (SVG de `public/assets/img`).
+  - Teclado: flechas, numpad, Home/End/PgUp/PgDn (diagonales), Espacio/Enter/5 = quieto, Shift + movimiento =
+    caminar, W = caminar en el próximo movimiento, T S G V B = herramientas, N = nueva partida, Esc = cancelar mira.
+  - Mouse/táctil: click en una celda = un paso hacia ella (caminando si W está activo); con G activo, el click elige
+    el destino del teleport guiado (sin mira precisa todavía).
+  - Textos de la UI en inglés, como en `chase/`.
+  - `.claude/launch.json`: configuración `dev` para levantar el servidor desde Claude (usa nvm).
 - Nico (front/UI) todavía no empezó a trabajar.
 
 ## Próximos pasos
@@ -54,10 +66,11 @@ La orientación (P6) sigue abierta: el motor no depende de ella (el tamaño del 
 El azar pasa por el generador con semilla de `random.ts`, cuyo estado se guarda en `GameState`, así `applyAction`
 sigue siendo puro y reproducible. Los niveles van a necesitar además una distribución normal (herramientas en el piso).
 
-### 2. Front mínimo jugable (Gustavo)
+### 2. ✅ Front mínimo jugable (Gustavo)
 
 Lo justo para jugar el modo libre en el browser: dibujar el tablero, teclado, botones de herramientas, animación
-básica a partir de los eventos. Nico lo pule después.
+básica a partir de los eventos. Nico lo pule después. Pendiente para pulir: sonido (Web Audio, sección 8), mira
+precisa del teleport guiado, swipes, orientación (P6: hoy es horizontal y en el teléfono queda chico), diseño.
 
 Al tenerlo jugable, revisar las decisiones provisorias de `reglas-del-juego.md` (por ahora, P7: teleport seguro sin
 celdas seguras).

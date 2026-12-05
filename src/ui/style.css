@@ -1,6 +1,13 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   font-family: system-ui, sans-serif;
+  --step: 150ms; /* keep in sync with STEP_MS in boardView.ts */
+  --bg: #000e17;
+  --board: #00070d;
+  --grid-line: #10202b;
+  --panel: #1a1a1a;
+  --text: #e8e8e8;
+  --accent: #40aa3a;
 }
 
 body {
@@ -8,4 +15,175 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.stats {
+  display: flex;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-wrap {
+  position: relative;
+}
+
+.board {
+  --rows: 22;
+  --cols: 26;
+  position: relative;
+  width: min(calc(100vw - 16px), calc((100vh - 130px) * var(--cols) / var(--rows)));
+  aspect-ratio: var(--cols) / var(--rows);
+  overflow: hidden;
+  background-color: var(--board);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: calc(100% / var(--cols)) calc(100% / var(--rows));
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.board.aiming {
+  cursor: crosshair;
+  outline: 2px solid var(--accent);
+}
+
+.object {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  padding: calc(8% / var(--cols)); /* a % padding is relative to the board width: this is 8% of a cell */
+  object-fit: contain;
+  transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
+  transition:
+    transform var(--step) linear,
+    opacity var(--step);
+}
+
+.object.jump {
+  transition: opacity var(--step);
+}
+
+.object.vanish {
+  opacity: 0;
+  transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%)) scale(0.3);
+}
+
+.object.appear {
+  animation: appear var(--step);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.blast {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(300% / var(--cols));
+  height: calc(300% / var(--rows));
+  transform: translate(calc(var(--col) * 100% / 3), calc(var(--row) * 100% / 3));
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd27a, #ff7a1a 45%, transparent 70%);
+  pointer-events: none;
+  animation: blast calc(var(--step) * 2) ease-out forwards;
+}
+
+.blast.big {
+  background: radial-gradient(circle, #fff1c2, #ff4a1a 50%, transparent 72%);
+}
+
+@keyframes blast {
+  from {
+    opacity: 1;
+    scale: 0.4;
+  }
+  to {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.message[hidden] {
+  display: none;
+}
+
+.message .card {
+  padding: 16px 24px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 80%);
+  text-align: center;
+  font-size: 1.2em;
+  pointer-events: auto;
+}
+
+.message .card button {
+  margin-top: 12px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button img {
+  height: 22px;
+}
+
+button kbd {
+  opacity: 0.6;
+  font-size: 0.8em;
+}
+
+button.active {
+  border-color: var(--accent);
+  background: #183d16;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+button[hidden] {
+  display: none;
 }
