@@ -32,3 +32,6 @@ npm run dev        # dev server with live reload
 npm test           # unit tests in watch mode
 npm run build      # static build in dist/ (ready for GitHub Pages)
 ```
+
+To play while developing: run `npm run dev` from the project folder and open http://localhost:5173
+(stop it with Ctrl+C). If the terminal says `npm: command not found`, load Node first with `source ~/.nvm/nvm.sh`.
