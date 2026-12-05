@@ -10,6 +10,9 @@ export const Tool = {
 } as const;
 export type Tool = (typeof Tool)[keyof typeof Tool];
 
+// Stock of tools: only the enabled tools are present (missing = disabled). Infinity means unlimited.
+export type ToolStock = Partial<Record<Tool, number>>;
+
 export const PlayMode = {
   FREE: 'free', // free style game, board objects randomly generated
   PUZZLE: 'puzzle', // playing a puzzle
@@ -17,19 +20,6 @@ export const PlayMode = {
   REPLAY: 'replay', // replaying the moves that solve a puzzle
 } as const;
 export type PlayMode = (typeof PlayMode)[keyof typeof PlayMode];
-
-// Priority to remain in a cell of the grid when two board objects run into each other.
-export const Priority = {
-  LOWER: 0,
-  HERO: 10,
-  FOE: 50,
-  FIRE: 80,
-  DEAD_HERO: 90,
-} as const;
-
-// Special tool stock values
-export const TOOL_INFINITE = 100;
-export const TOOL_DISABLED = -1;
 
 export const Settings = {
   BOARD_ROWS: 22,
@@ -39,14 +29,14 @@ export const Settings = {
   MAX_FOES_PER_LEVEL: 250,
   DROP_TOOL_MU: 0,
   DROP_TOOL_SIGMA: 1,
-  MAX_TOOL_STOCK: 5,
+  MAX_TOOL_STOCK: 5, // does not apply to infinite tools
   INIT_TOOL_STOCK: {
-    [Tool.TELEPORT]: TOOL_INFINITE,
+    [Tool.TELEPORT]: Infinity,
     [Tool.SAFE_TELEPORT]: 2,
     [Tool.GUIDED_TELEPORT]: 2,
     [Tool.SMALL_BOMB]: 2,
     [Tool.BIG_BOMB]: 2,
-  } satisfies Record<Tool, number>,
+  } satisfies ToolStock,
   DIE_BEYOND_EDGES: false,
-  WALK_STOPS_ON_TOOL: true, // walking stops right after picking up a tool
+  WALK_STOPS_ON_TOOL: true, // walking stops just before picking up a tool, so the player decides whether to take it
 } as const;

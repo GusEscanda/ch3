@@ -1,0 +1,61 @@
+// Data model of the engine: plain, serializable data. The engine never mutates a state it receives.
+import type { Tool, ToolStock } from './constants';
+
+export type Pos = { row: number; col: number };
+
+export type Delta = -1 | 0 | 1;
+export type Direction = { dr: Delta; dc: Delta }; // { dr: 0, dc: 0 } = stay in place
+
+export const ObjectKind = {
+  HERO: 'hero',
+  FOE: 'foe',
+  FIRE: 'fire',
+  DEAD_HERO: 'deadHero',
+  TOOL: 'tool', // a tool lying on the floor
+} as const;
+export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
+
+// Kinds that move by themselves and can run into other objects
+export type MovingKind = typeof ObjectKind.HERO | typeof ObjectKind.FOE;
+
+// A board object without its id, as given to create a game
+export type ObjectSpec =
+  | { kind: Exclude<ObjectKind, typeof ObjectKind.TOOL>; pos: Pos }
+  | { kind: typeof ObjectKind.TOOL; pos: Pos; tool: Tool };
+
+// The id is stable for the whole game, so the UI can match events with what it is showing
+export type BoardObject = ObjectSpec & { id: number };
+
+export const GameStatus = {
+  PLAYING: 'playing',
+  CLEARED: 'cleared', // no foes left: next level (free mode) or puzzle solved
+  LOST: 'lost', // the hero died
+} as const;
+export type GameStatus = (typeof GameStatus)[keyof typeof GameStatus];
+
+export type GameState = {
+  rows: number;
+  cols: number;
+  objects: BoardObject[]; // at most one object per cell
+  heroId: number; // the hero, or the dead hero once it died
+  toolStock: ToolStock;
+  steps: number;
+  score: number; // foes destroyed
+  status: GameStatus;
+  nextId: number;
+};
+
+export type Action =
+  | { type: 'move'; dir: Direction } // a single step, or stay in place
+  | { type: 'walk'; dir: Direction }; // repeat the move while it's safe (see game.ts); { 0, 0 } = wait
+
+export type GameEvent =
+  | { type: 'moved'; id: number; from: Pos; to: Pos }
+  // cause: what the foe ran into (foe, fire, deadHero, or the hero it killed)
+  | { type: 'foeDied'; id: number; pos: Pos; cause: ObjectKind }
+  // causeId: the foe or fire that killed the hero; a fire is replaced by the dead hero (same id as the hero)
+  | { type: 'heroDied'; id: number; pos: Pos; cause: typeof ObjectKind.FOE | typeof ObjectKind.FIRE; causeId: number }
+  | { type: 'fireCreated'; id: number; pos: Pos }
+  | { type: 'toolPicked'; id: number; tool: Tool }
+  | { type: 'toolDestroyed'; id: number; pos: Pos; tool: Tool }
+  | { type: 'boardCleared' };

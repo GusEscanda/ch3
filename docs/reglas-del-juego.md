@@ -35,7 +35,8 @@ Dos modos, con espíritus opuestos:
     de los presets, **los presets se transponen una sola vez** al incorporarlos.
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
     (transpuesta) sigue funcionando con los mismos pasos.
-- Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre). Existía la
+- Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre).
+  En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). Existía la
   opción `DIE_BEYOND_EDGES` (morir al salir), desactivada.
 - Cada celda contiene como mucho un objeto.
 
@@ -92,6 +93,16 @@ devuelve el resultado según el par de tipos, armada a partir de una tabla tipo:
 | Héroe | — | muere el héroe |
 | Héroe muerto | — | muere el enemigo |
 
+✅ **Cuando muere el héroe, en esa celda queda el héroe muerto y lo que había ahí desaparece**: si lo mató un enemigo
+(porque llegó o porque el héroe se le metió), ese enemigo también muere y suma +1; si el héroe se metió en un fuego,
+el héroe muerto reemplaza al fuego. Así se respeta "un objeto por celda" y el primer enemigo no es un caso especial.
+Para el motor, el héroe muerto se comporta como un fuego (mata a los enemigos que llegan).
+
+✅ **Cómo se muestra (para la UI)**: conceptualmente, héroe + enemigo → fuego, y el resto de los enemigos muere en ese
+fuego; el héroe muerto marca dónde murió. La UI puede mostrar fuego en esa celda mientras van llegando enemigos
+(por ejemplo alternándolo con el héroe muerto). El motor da lo necesario: cada evento `foeDied` trae `cause`
+(contra qué murió: `foe`, `fire`, `deadHero` o `hero`).
+
 Ventajas frente a las prioridades: cada regla del juego se lee tal cual en el código (y en un test), los casos
 especiales dejan de ser excepciones, y agregar un objeto nuevo es agregar una fila/columna en vez de buscarle un
 número de prioridad que funcione con todos los demás. Es la misma idea "genérica", pero declarada en vez de emergente.
@@ -129,10 +140,17 @@ antes de morir**, así que siempre es seguro usarlo.
 solo si de verdad moriría. Además ✅:
 - **Frena siempre al llegar al borde** del tablero (no sigue empujando contra la pared).
 - **Frena siempre cuando no quedan enemigos** (nivel terminado o puzzle resuelto).
-- **Al juntar una herramienta** frena o no según `Settings.WALK_STOPS_ON_TOOL` (en `src/engine/constants.ts`).
+- **Frena justo antes de juntar una herramienta** si `Settings.WALK_STOPS_ON_TOOL` (en `src/engine/constants.ts`)
+  está en `true`, para que el jugador decida si la toma o no. En `false`, la junta y sigue caminando.
 
-En `chase/` era una aproximación: frenaba si la celda siguiente tenía un enemigo adyacente (aunque ese enemigo fuera a
-chocar con otro antes de alcanzarte), si estaba ocupada (incluso por una herramienta) o si era fuera del tablero.
+✅ Si caminar no llega a dar ningún paso (ya estás contra el borde, el primer paso ya sería mortal o juntaría una herramienta), **no pasa nada**:
+no transcurre el turno y no cuenta paso (como en `chase/`).
+
+En `chase/` frenaba si la celda siguiente tenía un enemigo adyacente, si estaba ocupada (incluso por una herramienta)
+o si era fuera del tablero. Lo del enemigo adyacente en realidad era exacto: un enemigo pegado a tu celda nueva llega
+a ella en un solo paso y nada lo puede frenar antes (si otro enemigo llega primero, igual te mata). Con las herramientas
+también frenaba antes, igual que `ch3` con `WALK_STOPS_ON_TOOL` en `true`.
+Simular el paso igual es la mejor implementación: es simple y va a seguir siendo exacta si se agregan reglas nuevas.
 
 ## 5. Herramientas
 

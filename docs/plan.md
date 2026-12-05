@@ -8,7 +8,17 @@
   Queda 1 pregunta pendiente (P6, orientación) al final del documento; no bloquea el motor del modo libre.
 - ✅ Esqueleto del proyecto: Vite + TypeScript estricto + Vitest, Node vía nvm, repo en GitHub (`GusEscanda/ch3`).
 - ✅ Código de `chase/` y capturas de la Palm copiados en [`reference/`](../reference/README.md) para consulta.
-- ⏳ Todavía no hay código del motor: `src/engine/` tiene solo `constants.ts` y un test de prueba.
+- ✅ Motor, etapa 1 (2026-12-05): modelo, tabla de choques y turno (héroe + enemigos simultáneos), con tests.
+  - `types.ts`: estado como datos planos (`GameState`, objetos con `id` estable), acciones y eventos.
+  - `collisions.ts`: la tabla de choques de la sección 3.
+  - `game.ts`: `createGame` y `applyAction(state, action)` (puro: no muta lo que recibe).
+    Acciones: `move` (8 direcciones o quedarse quieto) y `walk` (etapa 2).
+  - `textBoard.ts`: tablero como texto (`H F # X v b t s g .`) para tests y depuración.
+  - `constants.ts`: sin `Priority` ni `TOOL_INFINITE`/`TOOL_DISABLED`; el stock es `ToolStock` con `Infinity`.
+- ✅ Motor, etapa 2 (2026-12-05): caminar (acción `walk`, con `{ dr: 0, dc: 0 }` = esperar).
+  `applyAction` devuelve `{ state, turns }`: los eventos de cada turno por separado, para que la UI anime uno por uno.
+  Si `turns` está vacío, la acción no hizo nada (no cuenta paso).
+  - Pendiente: `DIE_BEYOND_EDGES` sigue en `Settings` pero no está implementado (está en `false`).
 - Nico (front/UI) todavía no empezó a trabajar.
 
 ## Próximos pasos
@@ -20,23 +30,22 @@ Decisiones a aplicar (ver `reglas-del-juego.md`):
 - Stock de herramientas como mapa de herramientas habilitadas, con `Infinity` (sección 5) ✅.
 - El turno siempre se completa, también cuando muere el héroe, y esos choques suman puntos (sección 3) ✅.
 - Caminar exacto: simular el paso siguiente y frenar solo si moriría (sección 4) ✅. Además frena siempre al llegar
-  al borde y cuando no quedan enemigos, y al juntar una herramienta según `Settings.WALK_STOPS_ON_TOOL` (ya está en
+  al borde y cuando no quedan enemigos, y justo antes de juntar una herramienta según `Settings.WALK_STOPS_ON_TOOL` (ya está en
   `constants.ts`, en `true`) ✅.
 - Cada jugada cuenta 1 paso, caminar incluido (sección 4) ✅.
 - Azar inyectable (generador con semilla) para tests reproducibles.
 - La API devuelve nuevo estado + lista de eventos; nada de DOM ni timers.
 
 Orden sugerido, cada parte con sus tests:
-1. Modelo: tablero, objetos, estado de la partida.
-2. Choques y turno (movimiento del héroe y de los enemigos).
-3. Caminar.
+1. ✅ Modelo: tablero, objetos, estado de la partida.
+2. ✅ Choques y turno (movimiento del héroe y de los enemigos).
+3. ✅ Caminar.
 4. Herramientas: bombas, teleports (común, seguro, guiado).
 5. Niveles del modo libre: generación, recolección de herramientas, puntaje, seguridad del tablero.
 
-Por eso `constants.ts` tiene que cambiar: hoy todavía tiene `Priority` y `TOOL_INFINITE = 100` / `TOOL_DISABLED = -1`
-copiados de `chase/` (y `constants.test.ts` los prueba); se reemplazan por la tabla de choques y el stock con `Infinity`.
-Ojo: `Settings` tiene `BOARD_ROWS: 22, BOARD_COLS: 26` (horizontal, como `chase/`); la orientación (P6) sigue abierta,
-así que conviene que el motor no dependa de cuál es cuál.
+La orientación (P6) sigue abierta: el motor no depende de ella (el tamaño del tablero viaja en `GameState`).
+El azar (teleports, niveles) irá con un generador con semilla cuyo estado se guarda en `GameState`, para que
+`applyAction` siga siendo puro y reproducible.
 
 ### 2. Front mínimo jugable (Gustavo)
 
