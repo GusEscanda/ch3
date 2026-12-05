@@ -15,6 +15,9 @@ export const ObjectKind = {
 } as const;
 export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
 
+export type BombTool = typeof Tool.SMALL_BOMB | typeof Tool.BIG_BOMB;
+export type RandomTeleportTool = typeof Tool.TELEPORT | typeof Tool.SAFE_TELEPORT;
+
 // Kinds that move by themselves and can run into other objects
 export type MovingKind = typeof ObjectKind.HERO | typeof ObjectKind.FOE;
 
@@ -43,16 +46,21 @@ export type GameState = {
   score: number; // foes destroyed
   status: GameStatus;
   nextId: number;
+  rngState?: number; // state of the random generator (see random.ts); missing = a game without randomness (puzzle)
 };
 
 export type Action =
   | { type: 'move'; dir: Direction } // a single step, or stay in place
-  | { type: 'walk'; dir: Direction }; // repeat the move while it's safe (see game.ts); { 0, 0 } = wait
+  | { type: 'walk'; dir: Direction } // repeat the move while it's safe (see game.ts); { 0, 0 } = wait
+  | { type: 'useTool'; tool: BombTool | RandomTeleportTool }
+  | { type: 'useTool'; tool: typeof Tool.GUIDED_TELEPORT; target: Pos };
 
 export type GameEvent =
   | { type: 'moved'; id: number; from: Pos; to: Pos }
-  // cause: what the foe ran into (foe, fire, deadHero, or the hero it killed)
-  | { type: 'foeDied'; id: number; pos: Pos; cause: ObjectKind }
+  | { type: 'teleported'; id: number; from: Pos; to: Pos }
+  | { type: 'bombExploded'; tool: BombTool; pos: Pos } // pos: the center (the hero)
+  // cause: what killed the foe (another foe, fire, deadHero, the hero it killed, or a bomb)
+  | { type: 'foeDied'; id: number; pos: Pos; cause: ObjectKind | BombTool }
   // causeId: the foe or fire that killed the hero; a fire is replaced by the dead hero (same id as the hero)
   | { type: 'heroDied'; id: number; pos: Pos; cause: typeof ObjectKind.FOE | typeof ObjectKind.FIRE; causeId: number }
   | { type: 'fireCreated'; id: number; pos: Pos }

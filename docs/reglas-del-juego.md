@@ -164,6 +164,14 @@ Simular el paso igual es la mejor implementación: es simple y va a seguir siend
 
 - Después de usar cualquier herramienta, **los enemigos dan un paso** (el uso es una jugada y cuenta como 1 paso).
 - Stock máximo: 5 por herramienta. Se conserva de un nivel al siguiente.
+- ✅ "Celda vacía" (teleports común y seguro) = sin ningún objeto, tampoco una herramienta, y distinta de la del héroe.
+  El destino se elige al azar entre **todas** las celdas que cumplen (en `chase/` se probaban celdas al azar hasta
+  acertar, y en tableros muy llenos podía terminar en una celda ocupada).
+- ✅ El teleport guiado puede ir a cualquier celda, también ocupada: el héroe "llega" y se aplica la tabla de choques
+  (junta una herramienta, muere en un enemigo o un fuego). Como en `chase/`.
+- ✅ **Provisorio**: si no hay ninguna celda candidata (ninguna segura para el teleport seguro, o ninguna vacía),
+  **el teleport no se usa**: no transcurre el turno, no cuenta paso y no se gasta la herramienta. La UI debería avisar.
+  Hay que revisarlo jugando. [❓](#p7)
 - La interfaz muestra el stock con 5 circulitos (o un símbolo de infinito).
 
 Cómo estaba en `chase/`: el stock era un número por herramienta con dos valores mágicos: `100` = infinito
@@ -389,4 +397,7 @@ Para cambiar:
 Las anclas `pN` son fijas: al resolver una pregunta se borra de la lista sin renumerar las demás, y una pregunta
 nueva usa el número siguiente al más alto que se haya usado (aunque queden huecos).
 
+- <a id="p7"></a>**P7 · Teleport seguro sin celdas seguras** (decisión provisoria, revisar con el juego funcionando):
+  por ahora **no se usa** (implementado). La alternativa es que se comporte como un teleport común, gastando el seguro.
+  Decidir jugando, cuando se vean sus consecuencias.
 - <a id="p6"></a>**P6 · Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.

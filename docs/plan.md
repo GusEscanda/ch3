@@ -18,6 +18,9 @@
 - ✅ Motor, etapa 2 (2026-12-05): caminar (acción `walk`, con `{ dr: 0, dc: 0 }` = esperar).
   `applyAction` devuelve `{ state, turns }`: los eventos de cada turno por separado, para que la UI anime uno por uno.
   Si `turns` está vacío, la acción no hizo nada (no cuenta paso).
+- ✅ Motor, etapa 3 (2026-12-05): herramientas (acción `useTool`): bombas chica y grande, teleports común, seguro y
+  guiado. `random.ts`: generador con semilla (mulberry32); su estado va en `GameState.rngState` (`createGame({ seed })`),
+  y sin semilla los teleports al azar tiran error (puzzle). P7 (teleport seguro sin celdas seguras) quedó con una decisión provisoria: revisarla al tener el juego jugable.
   - Pendiente: `DIE_BEYOND_EDGES` sigue en `Settings` pero no está implementado (está en `false`).
 - Nico (front/UI) todavía no empezó a trabajar.
 
@@ -40,17 +43,20 @@ Orden sugerido, cada parte con sus tests:
 1. ✅ Modelo: tablero, objetos, estado de la partida.
 2. ✅ Choques y turno (movimiento del héroe y de los enemigos).
 3. ✅ Caminar.
-4. Herramientas: bombas, teleports (común, seguro, guiado).
+4. ✅ Herramientas: bombas, teleports (común, seguro, guiado).
 5. Niveles del modo libre: generación, recolección de herramientas, puntaje, seguridad del tablero.
 
 La orientación (P6) sigue abierta: el motor no depende de ella (el tamaño del tablero viaja en `GameState`).
-El azar (teleports, niveles) irá con un generador con semilla cuyo estado se guarda en `GameState`, para que
-`applyAction` siga siendo puro y reproducible.
+El azar pasa por el generador con semilla de `random.ts`, cuyo estado se guarda en `GameState`, así `applyAction`
+sigue siendo puro y reproducible. Los niveles van a necesitar además una distribución normal (herramientas en el piso).
 
 ### 2. Front mínimo jugable (Gustavo)
 
 Lo justo para jugar el modo libre en el browser: dibujar el tablero, teclado, botones de herramientas, animación
 básica a partir de los eventos. Nico lo pule después.
+
+Al tenerlo jugable, revisar las decisiones provisorias de `reglas-del-juego.md` (por ahora, P7: teleport seguro sin
+celdas seguras).
 
 ### 3. Modo puzzle
 
