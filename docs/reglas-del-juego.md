@@ -80,7 +80,7 @@ terminan en la misma celda **se queda el de mayor prioridad y el otro muere** (c
 La única excepción programada aparte es enemigo + enemigo → fuego. Las herramientas, al "morir" por el héroe,
 suman al stock.
 
-💡 **Propuesta para `ch3`: tabla de choques explícita.** Una función `collide(quienEstaba, quienLlega)` que
+✅ **En `ch3`: tabla de choques explícita** (reemplaza a las prioridades). Una función `collide(quienEstaba, quienLlega)` que
 devuelve el resultado según el par de tipos, armada a partir de una tabla tipo:
 
 | Está \ Llega | Héroe | Enemigo |
@@ -151,7 +151,7 @@ chocar con otro antes de alcanzarte), si estaba ocupada (incluso por una herrami
 Cómo estaba en `chase/`: el stock era un número por herramienta con dos valores mágicos: `100` = infinito
 y `-1` = deshabilitada (el botón se oculta).
 
-💡 **Propuesta para `ch3`:** el stock es un mapa que **solo tiene las herramientas habilitadas**
+✅ **En `ch3`:** el stock es un mapa que **solo tiene las herramientas habilitadas**
 (si no está, está deshabilitada) y el infinito es el `Infinity` nativo de JavaScript, que ya se comporta bien:
 `Infinity - 1 === Infinity`, `Infinity > 0`. Ejemplo: modo libre
 `{ teleport: Infinity, safeTeleport: 2, guidedTeleport: 2, smallBomb: 2, bigBomb: 2 }`,
@@ -355,7 +355,7 @@ GUI                    dibujar/mover/borrar objetos, input, tarjetas, sonidos
 ```
 
 Para conservar:
-- Resolver los choques de forma **genérica** (con prioridades o, mejor, con la tabla de la sección 3).
+- Resolver los choques de forma **genérica** (en `ch3`, con la tabla de la sección 3 ✅).
 - Movimiento simultáneo de los enemigos.
 - La solución como **lista de jugadas** → reproducible y verificable.
 
