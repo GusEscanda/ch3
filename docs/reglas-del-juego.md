@@ -203,7 +203,11 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
   hacer un teleport, o abrir espacio unos pasos y recién ahí teletransportarse).
 - Herramientas en el piso por nivel: para cada tipo (V, B, S, G), cantidad = `max(0, int(normal(μ=0, σ=1)))` →
   ~16% de chance de que aparezca al menos una de cada tipo.
-- Al terminar un nivel, las herramientas que quedaron en el piso se **recolectan automáticamente**.
+- Al terminar un nivel, las herramientas que quedaron en el piso se **recolectan automáticamente** (respetando el tope
+  de 5).
+- ✅ En `ch3` el paso de nivel no es automático: el motor deja la partida en `cleared` y la UI llama a `nextLevel`
+  cuando terminó de mostrar el fin del nivel. El contador de pasos vuelve a 0 en cada nivel (en modo libre no se muestra).
+- ✅ El high score lo guarda la UI (localStorage); el motor solo lleva el puntaje de la partida.
 - Puntaje = enemigos destruidos (acumulado). **High score persistido** en el navegador (localStorage) ✅.
 - **Seguridad del tablero** ✅ (por ahora se queda): proporción de celdas vacías que son seguras = probabilidad de
   sobrevivir a un teleport común. Sirve para saber qué tan mala suerte tuviste al morir en un teleport, o cuánto

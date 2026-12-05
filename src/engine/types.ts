@@ -47,6 +47,7 @@ export type GameState = {
   status: GameStatus;
   nextId: number;
   rngState?: number; // state of the random generator (see random.ts); missing = a game without randomness (puzzle)
+  level?: number; // free mode only
 };
 
 export type Action =

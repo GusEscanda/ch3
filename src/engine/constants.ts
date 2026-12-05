@@ -27,6 +27,7 @@ export const Settings = {
   INIT_FOE_COUNT: 0,
   INCREMENT_FOE_COUNT_BY_LEVEL: 5,
   MAX_FOES_PER_LEVEL: 250,
+  // Tools dropped on the floor per level, for each kind: max(0, trunc(normal(MU, SIGMA))). Decimals are fine.
   DROP_TOOL_MU: 0,
   DROP_TOOL_SIGMA: 1,
   MAX_TOOL_STOCK: 5, // does not apply to infinite tools

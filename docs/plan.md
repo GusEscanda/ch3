@@ -22,6 +22,10 @@
   guiado. `random.ts`: generador con semilla (mulberry32); su estado va en `GameState.rngState` (`createGame({ seed })`),
   y sin semilla los teleports al azar tiran error (puzzle). P7 (teleport seguro sin celdas seguras) quedó con una decisión provisoria: revisarla al tener el juego jugable.
   - Pendiente: `DIE_BEYOND_EDGES` sigue en `Settings` pero no está implementado (está en `false`).
+- ✅ Motor, etapa 4 (2026-12-05): niveles del modo libre (`freeMode.ts`: `newFreeGame(seed)`, `nextLevel(state)`,
+  `foeCount(level)`) y seguridad del tablero (`boardSafety(state)` en `game.ts`). `GameState.level` solo en modo libre.
+  `Rng` en `random.ts` agrega enteros, distribución normal y muestreo sin repetición.
+  **El motor del modo libre está completo.**
 - Nico (front/UI) todavía no empezó a trabajar.
 
 ## Próximos pasos
@@ -44,7 +48,7 @@ Orden sugerido, cada parte con sus tests:
 2. ✅ Choques y turno (movimiento del héroe y de los enemigos).
 3. ✅ Caminar.
 4. ✅ Herramientas: bombas, teleports (común, seguro, guiado).
-5. Niveles del modo libre: generación, recolección de herramientas, puntaje, seguridad del tablero.
+5. ✅ Niveles del modo libre: generación, recolección de herramientas, puntaje, seguridad del tablero.
 
 La orientación (P6) sigue abierta: el motor no depende de ella (el tamaño del tablero viaja en `GameState`).
 El azar pasa por el generador con semilla de `random.ts`, cuyo estado se guarda en `GameState`, así `applyAction`

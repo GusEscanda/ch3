@@ -173,9 +173,7 @@ function playTurn(previous: GameState, heroPhase: HeroPhase): { state: GameState
   const hero = getHero(state);
 
   // 1. The hero plays first
-  const heroGrid = new Grid(state.rows, state.cols);
-  for (const obj of state.objects) if (obj !== hero) heroGrid.set(obj.pos, obj);
-  if (!heroPhase(turn, heroGrid, hero)) return undefined;
+  if (!heroPhase(turn, gridWithout(state, hero), hero)) return undefined;
 
   // 2. All the foes step towards the hero (or where it died) at the same time: the grid starts with the objects
   //    that don't move, and each foe collides with whatever is in its new cell.
@@ -293,7 +291,17 @@ function neighbors(board: { rows: number; cols: number }, pos: Pos): Pos[] {
   return cells;
 }
 
-function addToStock(stock: ToolStock, tool: Tool): void {
+// Proportion of the cells a common teleport can go to where the hero survives the next turn (0 if there are none).
+// Shown in free mode, see docs/reglas-del-juego.md, section 6.
+export function boardSafety(state: GameState): number {
+  const hero = getHero(state);
+  const grid = gridWithout(state, hero);
+  const cells = emptyCells(state, grid, hero.pos);
+  if (cells.length === 0) return 0;
+  return cells.filter((pos) => isSafe(state, grid, pos)).length / cells.length;
+}
+
+export function addToStock(stock: ToolStock, tool: Tool): void {
   const current = stock[tool] ?? 0; // picking up a disabled tool enables it
   if (current !== Infinity) stock[tool] = Math.min(current + 1, Settings.MAX_TOOL_STOCK);
 }
@@ -316,6 +324,12 @@ function statusOf(state: GameState): GameStatus {
   if (getHero(state).kind === ObjectKind.DEAD_HERO) return GameStatus.LOST;
   if (!state.objects.some((obj) => obj.kind === ObjectKind.FOE)) return GameStatus.CLEARED;
   return GameStatus.PLAYING;
+}
+
+function gridWithout(state: GameState, excluded: BoardObject): Grid {
+  const grid = new Grid(state.rows, state.cols);
+  for (const obj of state.objects) if (obj !== excluded) grid.set(obj.pos, obj);
+  return grid;
 }
 
 function cloneState(state: GameState): GameState {
