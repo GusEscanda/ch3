@@ -7,6 +7,12 @@ Es el tercer intento; los anteriores fueron una versión para Palm y `chase` (Py
 Lo trabajan dos personas, cada una con su propio Claude: **Gustavo** (motor, `src/engine/`) y **Nico**, su hijo (front/UI, `src/ui/`).
 Lo que se decida tiene que quedar escrito en el repo (no solo en una conversación), para que el otro lo vea.
 
+**Lo que haya que recordar en otra sesión va al repo, no a la memoria personal de Claude** (que no la ve el otro).
+Cuando se acuerde algo, anotarlo en el mismo momento, sin esperar a que lo pidan, donde corresponda:
+- forma de trabajar (convenciones, commits, qué hace y qué no hace Claude) → este `CLAUDE.md`;
+- reglas del juego y decisiones de diseño → `docs/reglas-del-juego.md`;
+- estado, próximos pasos y pendientes → `docs/plan.md`.
+
 ## Documentos
 
 - [`docs/plan.md`](docs/plan.md): **estado actual y próximos pasos**. Leerlo al empezar una sesión y actualizarlo al cerrar una etapa.
@@ -51,3 +57,9 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - Código, nombres, comentarios y mensajes de commit en **inglés**. Documentación en **español**.
 - Respetar el estilo del código existente; cambios mínimos y enfocados.
 - No agregar dependencias sin acordarlo.
+
+## Commits
+
+- Los commits los hace la persona, no Claude. Claude **sugiere** cuándo hacerlo y propone el mensaje.
+- Un commit por **etapa cerrada** (compila, tests en verde, `docs/` al día), no por cada cambio chico ni todo al final.
+- Mensaje de **una sola línea**, en inglés. Sin `Co-Authored-By` ni otras líneas de atribución.
