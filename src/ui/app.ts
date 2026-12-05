@@ -4,8 +4,9 @@ import { Tool } from '../engine/constants';
 import { newFreeGame, nextLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
 import { GameStatus, type Action, type Delta, type Direction, type GameState, type Pos } from '../engine/types';
-import { BoardView, sleep } from './boardView';
+import { BoardView, sleep, STEP_MS } from './boardView';
 import { Hud } from './hud';
+import { Sound } from './sound';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
@@ -52,6 +53,7 @@ export class App {
   private highScore = loadHighScore();
   private readonly board: BoardView;
   private readonly hud: Hud;
+  private readonly sound = new Sound();
 
   constructor(root: HTMLElement) {
     root.innerHTML = `
@@ -69,8 +71,12 @@ export class App {
       onTool: (tool) => this.useTool(tool),
       onWalk: () => this.toggleWalk(),
       onNewGame: () => this.newGame(),
+      onSound: () => this.toggleSound(),
     });
     document.addEventListener('keydown', (event) => this.onKey(event));
+    // Audio can only start after a user gesture
+    document.addEventListener('keydown', () => this.sound.unlock());
+    document.addEventListener('pointerdown', () => this.sound.unlock());
     this.state = newFreeGame(randomSeed());
     this.board.render(this.state);
     this.refresh();
@@ -94,6 +100,7 @@ export class App {
     else if (tool) this.useTool(tool);
     else if (event.code === 'KeyW') this.toggleWalk();
     else if (event.code === 'KeyN') this.newGame();
+    else if (event.code === 'KeyM') this.toggleSound();
     else if (event.code === 'Escape') this.setAiming(false);
     else return;
     event.preventDefault();
@@ -134,6 +141,11 @@ export class App {
     this.refresh();
   }
 
+  private toggleSound(): void {
+    this.sound.toggle();
+    this.refresh();
+  }
+
   private setAiming(aiming: boolean): void {
     if (aiming === this.aiming) return;
     this.aiming = aiming;
@@ -152,13 +164,17 @@ export class App {
       let score = this.state.score;
       for (const events of turns) {
         await this.board.playTurn(events);
-        score += events.filter((event) => event.type === 'foeDied').length;
+        const deaths = events.filter((event) => event.type === 'foeDied').length;
+        this.sound.foeDeaths(deaths, STEP_MS);
+        if (events.some((event) => event.type === 'toolPicked')) this.sound.play('toolPicked');
+        score += deaths;
         this.hud.setScore(score);
       }
       this.state = state;
       this.refresh();
       if (state.status === GameStatus.CLEARED) await this.levelCleared();
       else if (state.status === GameStatus.LOST) {
+        this.sound.play('lost');
         this.hud.showMessage('Game over', { button: { label: 'New game', onClick: () => this.newGame() } });
       }
     } finally {
@@ -167,6 +183,7 @@ export class App {
   }
 
   private async levelCleared(): Promise<void> {
+    this.sound.play('levelCleared');
     this.hud.showMessage(`Level ${this.state.level} cleared!`);
     await sleep(LEVEL_MESSAGE_MS);
     this.state = nextLevel(this.state).state;
@@ -188,6 +205,7 @@ export class App {
       toolStock: this.state.toolStock,
       walk: this.walk,
       aiming: this.aiming,
+      sound: this.sound.enabled,
     });
     this.board.setAiming(this.aiming);
   }

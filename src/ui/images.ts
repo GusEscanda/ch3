@@ -24,3 +24,5 @@ export function imageOf(obj: BoardObject): string {
 }
 
 export const DEAD_HERO_IMAGE = KIND_IMAGES[ObjectKind.DEAD_HERO];
+export const SOUND_ON_IMAGE = img('audio.svg');
+export const SOUND_OFF_IMAGE = img('audio-off.svg');

@@ -1,6 +1,6 @@
 // Stats, buttons and messages around the board
 import { Tool, type ToolStock } from '../engine/constants';
-import { TOOL_IMAGES } from './images';
+import { SOUND_OFF_IMAGE, SOUND_ON_IMAGE, TOOL_IMAGES } from './images';
 
 export const TOOL_BUTTONS: { tool: Tool; key: string; name: string }[] = [
   { tool: Tool.TELEPORT, key: 'T', name: 'Teleport' },
@@ -10,7 +10,12 @@ export const TOOL_BUTTONS: { tool: Tool; key: string; name: string }[] = [
   { tool: Tool.BIG_BOMB, key: 'B', name: 'Big bomb' },
 ];
 
-export type HudHandlers = { onTool: (tool: Tool) => void; onWalk: () => void; onNewGame: () => void };
+export type HudHandlers = {
+  onTool: (tool: Tool) => void;
+  onWalk: () => void;
+  onNewGame: () => void;
+  onSound: () => void;
+};
 
 export type HudData = {
   level: number;
@@ -20,12 +25,14 @@ export type HudData = {
   toolStock: ToolStock;
   walk: boolean;
   aiming: boolean;
+  sound: boolean;
 };
 
 export class Hud {
   private readonly stats: HTMLElement;
   private readonly message: HTMLElement;
   private readonly walkButton: HTMLButtonElement;
+  private readonly soundButton: HTMLButtonElement;
   private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
   private messageToken = 0;
 
@@ -41,6 +48,8 @@ export class Hud {
       this.toolButtons.set(tool, b);
     }
     button(controls, '<kbd>N</kbd> new game', 'New game').addEventListener('click', handlers.onNewGame);
+    this.soundButton = button(controls, '<img alt=""><kbd>M</kbd>', 'Sound on/off');
+    this.soundButton.addEventListener('click', handlers.onSound);
   }
 
   update(data: HudData): void {
@@ -53,6 +62,7 @@ export class Hud {
       .map((text) => `<span>${text}</span>`)
       .join('');
     this.walkButton.classList.toggle('active', data.walk);
+    this.soundButton.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
     for (const [tool, b] of this.toolButtons) {
       const stock = data.toolStock[tool];
       b.hidden = stock === undefined; // a tool missing from the stock is disabled
