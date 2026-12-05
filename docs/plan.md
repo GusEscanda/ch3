@@ -2,7 +2,7 @@
 
 > Dónde estamos y qué sigue. Se actualiza al cerrar cada etapa.
 
-## Estado (2026-12-04)
+## Estado (2026-12-05)
 
 - ✅ Reglas y decisiones de diseño reconstruidas y discutidas: [`reglas-del-juego.md`](reglas-del-juego.md).
   Queda 1 pregunta pendiente (P6, orientación) al final del documento; no bloquea el motor del modo libre.
@@ -48,29 +48,10 @@
 
 ## Próximos pasos
 
-### 1. Motor del modo libre (Gustavo)
+### 1. ✅ Motor del modo libre (Gustavo)
 
-Decisiones a aplicar (ver `reglas-del-juego.md`):
-- Tabla de choques explícita en vez de prioridades (sección 3) ✅.
-- Stock de herramientas como mapa de herramientas habilitadas, con `Infinity` (sección 5) ✅.
-- El turno siempre se completa, también cuando muere el héroe, y esos choques suman puntos (sección 3) ✅.
-- Caminar exacto: simular el paso siguiente y frenar solo si moriría (sección 4) ✅. Además frena siempre al llegar
-  al borde y cuando no quedan enemigos, y justo antes de juntar una herramienta según `Settings.WALK_STOPS_ON_TOOL` (ya está en
-  `constants.ts`, en `true`) ✅.
-- Cada jugada cuenta 1 paso, caminar incluido (sección 4) ✅.
-- Azar inyectable (generador con semilla) para tests reproducibles.
-- La API devuelve nuevo estado + lista de eventos; nada de DOM ni timers.
-
-Orden sugerido, cada parte con sus tests:
-1. ✅ Modelo: tablero, objetos, estado de la partida.
-2. ✅ Choques y turno (movimiento del héroe y de los enemigos).
-3. ✅ Caminar.
-4. ✅ Herramientas: bombas, teleports (común, seguro, guiado).
-5. ✅ Niveles del modo libre: generación, recolección de herramientas, puntaje, seguridad del tablero.
-
-La orientación (P6) sigue abierta: el motor no depende de ella (el tamaño del tablero viaja en `GameState`).
-El azar pasa por el generador con semilla de `random.ts`, cuyo estado se guarda en `GameState`, así `applyAction`
-sigue siendo puro y reproducible. Los niveles van a necesitar además una distribución normal (herramientas en el piso).
+Completo (ver "Estado"). Las decisiones están en `reglas-del-juego.md`. La orientación (P6) sigue abierta, pero el
+motor no depende de ella porque el tamaño del tablero viaja en `GameState`.
 
 ### 2. ✅ Front mínimo jugable (Gustavo)
 
@@ -81,10 +62,39 @@ precisa del teleport guiado, swipes, orientación (P6: hoy es horizontal y en el
 Al tenerlo jugable, revisar las decisiones provisorias de `reglas-del-juego.md` (por ahora, P7: teleport seguro sin
 celdas seguras).
 
-### 3. Modo puzzle
+### 3. Modo puzzle (Gustavo): lo próximo
+
+**Cómo arrancar:** en una sesión nueva y en una rama propia desde `main` (por ejemplo `puzzle-engine`), siguiendo
+"Tareas, ramas y Pull Requests" de `CLAUDE.md`. Antes de escribir código, leer la sección 7 de las reglas y proponerle
+el plan a Gustavo (orden de trabajo y formato del link).
 
 Formato y codificación de puzzles (JSON → compresión → base64url), carga de presets (transpuestos si hace falta),
 verificación por replay, biblioteca en localStorage, tabla de mejores marcas, editor, replay, reiniciar.
 Decidido (sección 7): la solución del autor viaja en el link solo para verificar en silencio que el puzzle tiene
 solución y nunca se muestra al desafiado; cada puzzle de la biblioteca guarda su `origin` (propio / recibido / preset)
 y editar uno recibido o un preset crea una copia borrador sin solución; no hay `editPass`; no hay deshacer por ahora.
+
+Lo que el motor ya da y conviene aprovechar:
+- Un puzzle se arma con `createGame({ rows, cols, objects, toolStock })` **sin `seed`**. Así, si se intenta usar un
+  teleport al azar, el motor tira error, y el cero azar queda garantizado. El stock y las herramientas del piso son solo
+  `smallBomb`, `bigBomb` y `guidedTeleport`.
+- Cada jugada es una `Action` (`move`, `walk`, `useTool`; el guiado lleva `target`). La solución es la lista de
+  jugadas, y verificarla es reproducirla con `applyAction` y comprobar `status === 'cleared'` y `steps`.
+- Una jugada que devuelve `turns` vacío no hizo nada: no cuenta paso y no se graba en la solución.
+- `steps` ya cuenta 1 por jugada, caminar incluido. `Infinity` no se puede guardar en JSON, pero un puzzle nunca lo
+  tiene.
+
+A resolver:
+- **Formato del link:** número de versión y codificación compacta de objetos y jugadas (en `chase/` eran 3 caracteres
+  por jugada; ver la sección 7). Para comprimir, el navegador y Node ya traen `CompressionStream`, así que no hace
+  falta agregar dependencias (y no se agregan sin acordarlo).
+- **Presets:** están en `reference/chase/puzzle.py` y `reference/chase/Puzzles.txt`. No tienen soluciones reales (son
+  relleno), así que hay que resolverlos de nuevo. Están en horizontal (22×26): si P6 queda vertical, se transponen.
+- **Orden sugerido:**
+  1. Motor, con tests: modelo de puzzle, codificar y decodificar, verificación por replay.
+  2. Presets.
+  3. UI: jugar un puzzle (con enemigos restantes y pasos en vez de nivel y puntaje), reiniciar, biblioteca, mejores
+     marcas y compartir por URL.
+  4. Editor y "guardar el tablero actual".
+
+  La UI es terreno compartido con Nico: coordinarlo con issues.
