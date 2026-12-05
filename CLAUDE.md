@@ -63,3 +63,18 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - Los commits los hace la persona, no Claude. Claude **sugiere** cuándo hacerlo y propone el mensaje.
 - Un commit por **etapa cerrada** (compila, tests en verde, `docs/` al día), no por cada cambio chico ni todo al final.
 - Mensaje de **una sola línea**, en inglés. Sin `Co-Authored-By` ni otras líneas de atribución.
+
+## Tareas, ramas y Pull Requests
+
+- Las tareas concretas (bugs, mejoras, observaciones al probar) son **issues de GitHub** en `GusEscanda/ch3`,
+  en español, asignados a quien le toque (Gustavo: motor; Nico: UI). `docs/plan.md` queda para el panorama general
+  (etapas y estado) y las decisiones de reglas van en `docs/reglas-del-juego.md`.
+- Claude crea o modifica issues solo cuando la persona se lo pide.
+- **Una rama corta por tarea** (no una por persona), desde `main` actualizado, con nombre en inglés que diga qué
+  hace (`sound-click`, `puzzle-format`). Claude propone el nombre; los comandos git que modifican el repo los
+  confirma la persona.
+- La tarea entra a `main` con un **Pull Request** que el otro mira antes de mergear. Si resuelve un issue, el PR
+  dice `Fixes #N` para que se cierre solo.
+- `main` siempre funciona: compila, tests en verde y build OK.
+- Si un cambio toca la API del motor (`src/engine/`: tipos, acciones, eventos), el PR lo dice explícitamente,
+  porque afecta a la UI.

@@ -36,9 +36,15 @@
     caminar, W = caminar en el próximo movimiento, T S G V B = herramientas, N = nueva partida, Esc = cancelar mira.
   - Mouse/táctil: click en una celda = un paso hacia ella (caminando si W está activo); con G activo, el click elige
     el destino del teleport guiado (sin mira precisa todavía).
+  - `sound.ts`: sonidos con Web Audio (cada muerte de enemigo es un click independiente, repartido al azar dentro
+    del turno, así muchas muertes suenan a chisporroteo); herramienta, nivel y derrota. Botón y tecla M para
+    activarlo/desactivarlo (se recuerda en localStorage). El audio arranca con el primer click o tecla (regla de
+    los navegadores).
   - Textos de la UI en inglés, como en `chase/`.
   - `.claude/launch.json`: configuración `dev` para levantar el servidor desde Claude (usa nvm).
-- Nico (front/UI) todavía no empezó a trabajar.
+- Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
+  Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
+  es el click del sonido. Mientras tanto Gustavo sigue con el modo puzzle (casi todo motor, no se pisan).
 
 ## Próximos pasos
 
@@ -69,7 +75,7 @@ sigue siendo puro y reproducible. Los niveles van a necesitar además una distri
 ### 2. ✅ Front mínimo jugable (Gustavo)
 
 Lo justo para jugar el modo libre en el browser: dibujar el tablero, teclado, botones de herramientas, animación
-básica a partir de los eventos. Nico lo pule después. Pendiente para pulir: sonido (Web Audio, sección 8), mira
+básica a partir de los eventos. Nico lo pule después. Pendiente para pulir: mira
 precisa del teleport guiado, swipes, orientación (P6: hoy es horizontal y en el teléfono queda chico), diseño.
 
 Al tenerlo jugable, revisar las decisiones provisorias de `reglas-del-juego.md` (por ahora, P7: teleport seguro sin
