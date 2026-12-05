@@ -6,7 +6,7 @@
 > Fuentes: código de `chase/` (Python + Brython, el intento "jugable"; copia en [`reference/chase/`](../reference/README.md)),
 > `ch2/` (port a JS incompleto), `puzzles.pdf` (capturas de la versión Palm) y las respuestas de Gustavo.
 >
-> Marcas: ✅ decidido · 💡 propuesta, a discutir · ❓ pendiente (listado en la sección 10).
+> Marcas: ✅ decidido · 💡 propuesta, a discutir · ❓ pendiente (listado en la sección 10; cada ❓ del texto es un link a su pregunta, `[❓](#pN)`).
 > Lo que viene de `chase/` describe **cómo se hizo**, no cómo se tiene que hacer: todo es revisable.
 
 ## 1. Descripción general
@@ -30,7 +30,7 @@ Dos modos, con espíritus opuestos:
 - Grilla de **22 × 26** celdas.
 - **Orientación fija** ✅, la que resulte más cómoda en un **teléfono** (la prioridad es jugar en el celular;
   en computadora o tablet sobra espacio). Probablemente vertical (26 filas × 22 columnas), a definir con el diseño
-  de la pantalla. ❓
+  de la pantalla. [❓](#p6)
   - En `chase/` se transponía el tablero según la pantalla. En `ch3` no: si la orientación elegida no coincide con la
     de los presets, **los presets se transponen una sola vez** al incorporarlos.
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
@@ -67,11 +67,10 @@ Cómo era en `chase/`:
   siguen sumando puntos). Recién después se dibuja el héroe muerto, y ahí termina la partida.
 - O sea, en la práctica **ningún enemigo choca contra el héroe muerto**: cuando aparece, ya no hay más turnos.
 
-💡 Propuesta para `ch3`: **el turno siempre se completa** (todos los enemigos dan su paso, también cuando el héroe
-se metió solo en un enemigo o fuego), porque se ve mejor y es una sola regla. Los enemigos que van hacia la celda
-del héroe **mueren al llegar** y el héroe muerto queda en el tablero. ❓ ¿Los choques de ese último turno suman
-puntos? (Opinión: sí; es lo que ya pasaba en `chase/` cuando te alcanzaba un enemigo, y en puzzle no importa porque
-morir es perder.)
+✅ En `ch3` **el turno siempre se completa**, con sus sonidos y animaciones: todos los enemigos dan su paso, también
+cuando el héroe se metió solo en un enemigo o fuego (se ve mejor y es una sola regla). Los enemigos que van hacia la
+celda del héroe **mueren al llegar** y el héroe muerto queda en el tablero. Los choques de ese último turno
+**suman puntos** (en puzzle da igual, porque morir es perder).
 
 ### Cómo estaba implementado en `chase/`: prioridades
 
@@ -127,7 +126,10 @@ antes de morir**, así que siempre es seguro usarlo.
   estás en un "refugio" de fuegos. El puzzle *Wait* se resuelve en 1 paso así.
 
 ✅ En `ch3` "un paso antes de morir" es **exacto**: antes de cada repetición el motor simula el paso siguiente y frena
-solo si de verdad moriría. ❓ ¿Frena también si no quedan enemigos, ante el borde del tablero o al juntar una herramienta?
+solo si de verdad moriría. Además ✅:
+- **Frena siempre al llegar al borde** del tablero (no sigue empujando contra la pared).
+- **Frena siempre cuando no quedan enemigos** (nivel terminado o puzzle resuelto).
+- **Al juntar una herramienta** frena o no según `Settings.WALK_STOPS_ON_TOOL` (en `src/engine/constants.ts`).
 
 En `chase/` era una aproximación: frenaba si la celda siguiente tenía un enemigo adyacente (aunque ese enemigo fuera a
 chocar con otro antes de alcanzarte), si estaba ocupada (incluso por una herramienta) o si era fuera del tablero.
@@ -164,7 +166,7 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
 - Las explosiones se resuelven en **oleadas**, todas **antes** de que se muevan los enemigos: la bomba del héroe es la
   oleada 1; las bombas del piso alcanzadas por la oleada N explotan en la oleada N+1.
 - Cada bomba encadenada actúa según su tipo (la grande deja fuegos).
-- ❓ Si una bomba encadenada explota al lado del héroe, ¿lo mata? (Propuesta: no, el héroe es inmune a las explosiones.)
+- ✅ Si una bomba encadenada explota al lado del héroe, **no lo mata**: el héroe es inmune a las explosiones.
 - No va en la primera versión.
 
 ## 6. Modo libre
@@ -201,8 +203,9 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
 Al ser todo determinístico, un puzzle + una secuencia de jugadas siempre da el mismo resultado →
 **una solución se puede reproducir y verificar** con el motor.
 
-💡 Como todo es reproducible, en puzzle se puede ofrecer **deshacer** (volver una jugada atrás) sin costo de
-implementación: es volver a jugar la lista de jugadas sin la última. ❓ ¿Lo queremos? ¿Deshacer descuenta el paso?
+💡 Idea estacionada: **deshacer** (volver una jugada atrás). ✅ **Por ahora no**; tal vez más adelante. Como todo es
+reproducible, no tendría costo de implementación: es volver a jugar la lista de jugadas sin la última. Si se retoma,
+falta decidir si deshacer descuenta el paso.
 
 ### Biblioteca de puzzles ✅
 
@@ -224,7 +227,7 @@ Como en la Palm, funciona como un programa de dibujo:
 - Una **goma** para quitar un objeto.
 - El **héroe es único**: al ponerlo en una celda se quita de donde estaba.
 - **Relleno al azar**: pedir que se coloquen X objetos de un tipo en celdas vacías al azar, para arrancar rápido
-  diseños con muchos enemigos y después hacer el ajuste fino. ❓ ¿Solo enemigos o cualquier objeto?
+  diseños con muchos enemigos y después hacer el ajuste fino. ✅ Sirve para **cualquier objeto**.
 - **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado).
 - **Probar** ("play") en cualquier momento.
 - **Título y descripción.**
@@ -236,17 +239,28 @@ guardar la configuración del tablero **con el stock de herramientas** como un p
 después mirarlo, jugarlo o editarlo. En modo libre, los teleports común y seguro del stock y del piso no pasan al
 puzzle (no hay azar en puzzle).
 
-`editPass` (en `chase/`, para que solo el autor pudiera editar): no está escrito en piedra. 💡 Sin back no hay forma
-real de impedirlo, así que la alternativa simple es que **editar un puzzle ajeno cree una copia propia**
-("basado en *Título* de *Autor*"), y el original queda intacto. ❓
+**Editar un puzzle ajeno** ✅: no hay `editPass` (en `chase/` era para que solo el autor pudiera editar). Sin back no
+se puede hacer cumplir, y tampoco protege nada: el puzzle del autor vive en su navegador y en su link, y editarlo en
+otro navegador nunca lo modifica. En cambio, cada puzzle de la biblioteca guarda **de dónde vino** (un campo tipo
+`origin: 'own' | 'received' | 'preset'`, solo en localStorage, no viaja en el link):
+- **Propio** (creado en el editor o guardado desde una partida): se edita directo.
+- **Recibido** (entró por un link) o **preset**: es de solo lectura. "Editar" crea una **copia propia**
+  ("basado en *Título* de *Autor*") como **borrador sin solución**, y el original queda intacto. Así la copia no
+  sirve para ver la solución del autor.
+- Caso borde aceptado: si el autor abre su propio link en otro dispositivo, se lo trata como recibido (sin back no
+  hay forma de saber que es la misma persona); a lo sumo tiene que volver a resolverlo.
 
 ### Replay ✅
 
 - Ver **tu propia solución** después de resolver un puzzle.
 - Si se mantienen los desafíos: el autor puede ver la solución de quien le respondió. El desafiado **nunca** ve la
   solución del autor.
-- ❓ El botón **◀◀** de la Palm: está abajo a la derecha, junto a **Ed** y al de guardar, en las capturas de modo
-  puzzle de `puzzles.pdf` (por ejemplo la de *Easy*). Supuse que era replay, pero puede haber sido "reiniciar".
+
+### Reiniciar ✅
+
+El botón **◀◀** de la Palm (abajo a la derecha en las capturas de modo puzzle de `puzzles.pdf`, junto a **Ed** y al
+de guardar) era **reiniciar el puzzle**, para hacer otro intento si te ves perdido. Es lo mismo que morir a propósito
+y aceptar "volver a intentar", pero más directo: **se mantiene**.
 
 ### Desafíos y respuestas (modelo revisable)
 
@@ -268,6 +282,11 @@ Flujo implementado en `chase/`, como referencia:
   Puzzle + soluciones viajan completos en la URL, sin back.
 - **Verificación**: al recibir una respuesta, el motor **reproduce la solución**; si no elimina a todos los enemigos
   en la cantidad de pasos declarada, no vale. Reemplaza al MD5 de `chase/`.
+- **La solución del autor viaja solo para verificar** ✅: al abrir un desafío, el motor la reproduce en silencio y,
+  si no resuelve el puzzle en los pasos declarados, el link se rechaza. Así nadie puede desafiar a otro con un puzzle
+  sin solución armando un link a mano. La interfaz **nunca** se la muestra al desafiado (no hay replay de la solución
+  del autor y la copia del editor sale sin solución). Espiarla exige decodificar el link a mano; se acepta, porque
+  solo perjudica al que espía, mientras que un puzzle sin solución perjudicaría al que lo recibe.
 - **Ofuscación liviana**: alcanza con que la solución no se pueda leer mirando la URL. La compresión + base64url ya lo
   logra; no hace falta un cifrado propio. Si algún día hay miles de jugadores desafiándose por dinero, se refuerza.
 
@@ -349,10 +368,7 @@ Para cambiar:
 
 ## 10. Preguntas pendientes
 
-1. **Turno de la muerte**: ¿se completa siempre el turno (los enemigos terminan de moverse y mueren al llegar al héroe muerto)? ¿Esos choques suman puntos?
-2. **Caminar**: además de frenar un paso antes de morir, ¿frena al juntar una herramienta, al llegar al borde o cuando ya no quedan enemigos?
-3. **Deshacer** en modo puzzle: ¿lo queremos? ¿Descuenta el paso?
-4. **Editor**: el relleno al azar, ¿solo para enemigos o para cualquier objeto? ¿Editar un puzzle ajeno crea una copia propia (en lugar del `editPass`)?
-5. **Botón ◀◀ de la Palm**: ¿era replay o reiniciar?
-6. **Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.
-7. **Reacción en cadena** (idea estacionada): ¿el héroe es inmune a las explosiones encadenadas?
+Las anclas `pN` son fijas: al resolver una pregunta se borra de la lista sin renumerar las demás, y una pregunta
+nueva usa el número siguiente al más alto que se haya usado (aunque queden huecos).
+
+- <a id="p6"></a>**P6 · Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.

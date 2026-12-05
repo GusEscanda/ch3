@@ -48,4 +48,5 @@ export const Settings = {
     [Tool.BIG_BOMB]: 2,
   } satisfies Record<Tool, number>,
   DIE_BEYOND_EDGES: false,
+  WALK_STOPS_ON_TOOL: true, // walking stops right after picking up a tool
 } as const;

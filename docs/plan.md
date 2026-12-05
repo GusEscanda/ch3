@@ -5,7 +5,7 @@
 ## Estado (2026-12-03)
 
 - ✅ Reglas y decisiones de diseño reconstruidas y discutidas: [`reglas-del-juego.md`](reglas-del-juego.md).
-  Quedan 7 preguntas pendientes al final del documento; ninguna bloquea el motor del modo libre.
+  Queda 1 pregunta pendiente (P6, orientación) al final del documento; no bloquea el motor del modo libre.
 - ✅ Esqueleto del proyecto: Vite + TypeScript estricto + Vitest, Node vía nvm, repo en GitHub (`GusEscanda/ch3`).
 - ✅ Código de `chase/` y capturas de la Palm copiados en [`reference/`](../reference/README.md) para consulta.
 - ⏳ Todavía no hay código del motor: `src/engine/` tiene solo `constants.ts` y un test de prueba.
