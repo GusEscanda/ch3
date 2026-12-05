@@ -27,6 +27,7 @@ reference/  old code from previous attempts, read-only, for reference only
 ## Commands
 
 ```bash
+nvm install        # once: installs the Node version in .nvmrc (then `nvm use` in each new terminal)
 npm install        # once
 npm run dev        # dev server with live reload
 npm test           # unit tests in watch mode
