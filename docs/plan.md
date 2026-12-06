@@ -49,6 +49,11 @@
 - ✅ Motor de puzzles, etapa B (2026-12-06, rama `puzzle-engine`): `puzzleCodec.ts` con `encodePuzzle` /
   `decodePuzzle` (async; código `1.<base64url>`, sin el `#p=`, que lo arma la UI) y `encodeActions` /
   `decodeActions`. `decodePuzzle` valida el puzzle pero no verifica la solución (eso es `verifySolution`).
+- ✅ Motor de puzzles, etapa C (2026-12-06, rama `puzzle-engine`): `presets.ts` con los 12 presets de `chase/`, cada
+  tablero dibujado como texto (formato de `textBoard.ts`), sin solución todavía; un comentario dice cuántos pasos
+  tenía la solución en `chase/`. `transposePuzzle` en `puzzle.ts` (tablero y solución). La conversión se hizo una
+  sola vez con un script que no quedó en el repo: de acá en adelante los presets se editan en `presets.ts`.
+  **El motor de puzzles está completo** (falta grabar las soluciones de los presets, jugándolos con la UI).
 - Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo sigue con el modo puzzle (casi todo motor, no se pisan).
@@ -93,16 +98,16 @@ Lo que el motor ya da y conviene aprovechar:
 
 Plan del motor de puzzles (acordado 2026-12-05; formato del link en la sección 7 de las reglas):
 - **A. ✅ `puzzle.ts`**: tipo `Puzzle` (título, autor, descripción, tablero, objetos, stock, `solution?: Action[]`);
-  `validatePuzzle` (un héroe, al menos un enemigo, sin superposiciones ni héroe muerto, solo herramientas sin azar,
+  `puzzleProblems` (un héroe, al menos un enemigo, sin superposiciones ni héroe muerto, solo herramientas sin azar,
   stock entre 0 y `MAX_TOOL_STOCK`); `startPuzzle`; `verifySolution` (reproduce: ninguna jugada vacía, sin errores,
   nada después de terminar, termina `cleared`; los pasos son el largo de la solución); `puzzleFromState` (para
   "guardar el tablero actual").
 - **B. ✅ `puzzleCodec.ts`**: `encodePuzzle` / `decodePuzzle` (async por `CompressionStream`, sin dependencias
   nuevas). La compresión se quedó (ver la sección 7 de las reglas).
-- **C. Presets**: decodificador del formato de `chase/` (uso único) → `presets.ts`; `transposePuzzle` (tablero y
-  solución) para cuando se decida P6. Las soluciones se graban después, jugándolos con la UI.
-- **Presets:** están en `reference/chase/puzzle.py` y `reference/chase/Puzzles.txt`. No tienen soluciones reales (son
-  relleno), así que hay que resolverlos de nuevo. Están en horizontal (22×26): si P6 queda vertical, se transponen.
+- **C. ✅ Presets**: `presets.ts` (convertidos una vez desde `chase/`); `transposePuzzle` (tablero y solución) para
+  cuando se decida P6. Las soluciones se graban después, jugándolos con la UI.
+- **Presets:** vienen de `reference/chase/puzzle.py`. No tienen soluciones reales (eran relleno), así que hay que
+  resolverlos de nuevo. Están en horizontal (22×26): si P6 queda vertical, se transponen.
 - **Orden sugerido:**
   1. Motor, con tests: modelo de puzzle, codificar y decodificar, verificación por replay.
   2. Presets.

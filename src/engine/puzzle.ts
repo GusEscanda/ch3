@@ -1,7 +1,7 @@
 // Puzzle mode: a fixed board with no randomness and its author's solution. See docs/reglas-del-juego.md, section 7.
 import { Settings, Tool } from './constants';
 import { applyAction, createGame } from './game';
-import { GameStatus, ObjectKind, type Action, type GameState, type ObjectSpec } from './types';
+import { GameStatus, ObjectKind, type Action, type GameState, type ObjectSpec, type Pos } from './types';
 
 // The only tools in a puzzle, in the stock or on the floor: the others are random
 export const PUZZLE_TOOLS = [Tool.SMALL_BOMB, Tool.BIG_BOMB, Tool.GUIDED_TELEPORT] as const;
@@ -97,6 +97,35 @@ export function puzzleFromState(state: GameState): Puzzle {
     PUZZLE_TOOLS.map((tool) => [tool, Math.min(state.toolStock[tool] ?? 0, Settings.MAX_TOOL_STOCK)]),
   ) as Record<PuzzleTool, number>;
   return { title: '', author: '', description: '', rows: state.rows, cols: state.cols, objects, toolStock };
+}
+
+// Rows and columns swapped, the solution too. The foes move the same way along both axes, so the transposed
+// solution solves the transposed puzzle in the same steps. For the presets, if the board orientation changes (P6).
+export function transposePuzzle(puzzle: Puzzle): Puzzle {
+  const { solution, ...rest } = puzzle;
+  const transposed: Puzzle = {
+    ...rest,
+    rows: puzzle.cols,
+    cols: puzzle.rows,
+    objects: puzzle.objects.map((obj) => ({ ...obj, pos: transposePos(obj.pos) })),
+    toolStock: { ...puzzle.toolStock },
+  };
+  if (solution) transposed.solution = solution.map(transposeAction);
+  return transposed;
+}
+
+function transposeAction(action: Action): Action {
+  switch (action.type) {
+    case 'move':
+    case 'walk':
+      return { type: action.type, dir: { dr: action.dir.dc, dc: action.dir.dr } };
+    case 'useTool':
+      return action.tool === Tool.GUIDED_TELEPORT ? { ...action, target: transposePos(action.target) } : { ...action };
+  }
+}
+
+function transposePos(pos: Pos): Pos {
+  return { row: pos.col, col: pos.row };
 }
 
 export function isPuzzleTool(tool: string): tool is PuzzleTool {

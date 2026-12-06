@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Settings, Tool, type ToolStock } from './constants';
 import { applyAction, createGame } from './game';
-import { puzzleFromState, puzzleProblems, startPuzzle, verifySolution, type Puzzle } from './puzzle';
-import { parseBoard } from './textBoard';
+import { puzzleFromState, puzzleProblems, startPuzzle, transposePuzzle, verifySolution, type Puzzle } from './puzzle';
+import { boardToText, parseBoard } from './textBoard';
 import { GameStatus, ObjectKind, type Action, type Direction, type ObjectSpec } from './types';
 
 const NO_TOOLS = { [Tool.SMALL_BOMB]: 0, [Tool.BIG_BOMB]: 0, [Tool.GUIDED_TELEPORT]: 0 };
@@ -144,3 +144,72 @@ describe('puzzleFromState', () => {
     expect(p.objects.filter((obj) => obj.kind === ObjectKind.HERO)).toEqual([{ kind: ObjectKind.HERO, pos: { row: 0, col: 0 } }]);
   });
 });
+
+describe('transposePuzzle', () => {
+  const ROUND_TRIP: Puzzle = {
+    ...puzzle('H.vF\n.F#g', { [Tool.SMALL_BOMB]: 1 }),
+    solution: [move(1, 0), { type: 'walk', dir: { dr: 0, dc: 1 } }, { type: 'useTool', tool: Tool.SMALL_BOMB }],
+  };
+
+  it('swaps rows and columns of the board, the objects and the solution', () => {
+    const p: Puzzle = {
+      ...ROUND_TRIP,
+      solution: [move(1, -1), { type: 'walk', dir: { dr: 0, dc: 1 } }, { type: 'useTool', tool: Tool.GUIDED_TELEPORT, target: { row: 2, col: 5 } }],
+    };
+    const t = transposePuzzle(p);
+    expect([t.rows, t.cols]).toEqual([Settings.BOARD_COLS, Settings.BOARD_ROWS]);
+    expect(t.objects).toEqual(p.objects.map((obj) => ({ ...obj, pos: { row: obj.pos.col, col: obj.pos.row } })));
+    expect(t.toolStock).toEqual(p.toolStock);
+    expect(t.solution).toEqual([
+      move(-1, 1),
+      { type: 'walk', dir: { dr: 1, dc: 0 } },
+      { type: 'useTool', tool: Tool.GUIDED_TELEPORT, target: { row: 5, col: 2 } },
+    ]);
+  });
+
+  it('twice gives back the same puzzle, and never changes the original', () => {
+    const copy = structuredClone(ROUND_TRIP);
+    expect(transposePuzzle(transposePuzzle(ROUND_TRIP))).toEqual(ROUND_TRIP);
+    expect(ROUND_TRIP).toEqual(copy);
+  });
+
+  it('the transposed actions play the same game, transposed', () => {
+    const original = {
+      ...parseBoard(`
+        F......F
+        ..H..v..
+        F...#...
+        .F....F.
+        ...b...F
+        F.....F.
+      `),
+      toolStock: { [Tool.SMALL_BOMB]: 1, [Tool.GUIDED_TELEPORT]: 1 },
+    };
+    const actions: Action[] = [
+      move(1, 1),
+      { type: 'walk', dir: { dr: 0, dc: 1 } },
+      { type: 'useTool', tool: Tool.GUIDED_TELEPORT, target: { row: 5, col: 3 } },
+      { type: 'useTool', tool: Tool.SMALL_BOMB },
+      move(-1, 0),
+      STAY,
+      STAY,
+    ];
+    const p: Puzzle = { title: '', author: '', description: '', ...original, toolStock: { ...NO_TOOLS, ...original.toolStock }, solution: actions };
+    const t = transposePuzzle(p);
+    let a = createGame(p);
+    let b = createGame(t);
+    for (const [i, action] of actions.entries()) {
+      if (a.status !== GameStatus.PLAYING) break;
+      a = applyAction(a, action).state;
+      b = applyAction(b, t.solution![i]!).state;
+      expect(boardToText(b)).toBe(transposeText(boardToText(a)));
+      expect([b.status, b.steps, b.score]).toEqual([a.status, a.steps, a.score]);
+    }
+    expect(a.steps).toBeGreaterThan(3); // the game went on long enough to mean something
+  });
+});
+
+function transposeText(text: string): string {
+  const lines = text.split('\n');
+  return [...lines[0]!].map((_, col) => lines.map((line) => line[col]).join('')).join('\n');
+}
