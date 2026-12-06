@@ -46,6 +46,9 @@
   `puzzleProblems` (lista de problemas, vacía = válido; un borrador se puede guardar igual), `startPuzzle`,
   `verifySolution` y `puzzleFromState`. El tablero tiene que ser `BOARD_ROWS` × `BOARD_COLS` (por eso el link no
   necesita llevar el tamaño: lo implica la versión del formato).
+- ✅ Motor de puzzles, etapa B (2026-12-06, rama `puzzle-engine`): `puzzleCodec.ts` con `encodePuzzle` /
+  `decodePuzzle` (async; código `1.<base64url>`, sin el `#p=`, que lo arma la UI) y `encodeActions` /
+  `decodeActions`. `decodePuzzle` valida el puzzle pero no verifica la solución (eso es `verifySolution`).
 - Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo sigue con el modo puzzle (casi todo motor, no se pisan).
@@ -94,8 +97,8 @@ Plan del motor de puzzles (acordado 2026-12-05; formato del link en la sección 
   stock entre 0 y `MAX_TOOL_STOCK`); `startPuzzle`; `verifySolution` (reproduce: ninguna jugada vacía, sin errores,
   nada después de terminar, termina `cleared`; los pasos son el largo de la solución); `puzzleFromState` (para
   "guardar el tablero actual").
-- **B. `puzzleCodec.ts`**: `encodePuzzle` / `decodePuzzle` (async por `CompressionStream`, sin dependencias nuevas).
-  Medir si la compresión achica con puzzles grandes; si no, se saca.
+- **B. ✅ `puzzleCodec.ts`**: `encodePuzzle` / `decodePuzzle` (async por `CompressionStream`, sin dependencias
+  nuevas). La compresión se quedó (ver la sección 7 de las reglas).
 - **C. Presets**: decodificador del formato de `chase/` (uso único) → `presets.ts`; `transposePuzzle` (tablero y
   solución) para cuando se decida P6. Las soluciones se graban después, jugándolos con la UI.
 - **Presets:** están en `reference/chase/puzzle.py` y `reference/chase/Puzzles.txt`. No tienen soluciones reales (son
