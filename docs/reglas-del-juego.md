@@ -237,9 +237,10 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
 Al ser todo determinístico, un puzzle + una secuencia de jugadas siempre da el mismo resultado →
 **una solución se puede reproducir y verificar** con el motor.
 
-💡 Idea estacionada: **deshacer** (volver una jugada atrás). ✅ **Por ahora no**; tal vez más adelante. Como todo es
-reproducible, no tendría costo de implementación: es volver a jugar la lista de jugadas sin la última. Si se retoma,
-falta decidir si deshacer descuenta el paso.
+✅ **Deshacer** (volver una jugada atrás, se puede repetir): **solo en el modo puzzle** (en el modo libre permitiría
+deshacer una muerte o un teleport con mala suerte). **Descuenta el paso**: deshacer es volver a jugar la lista de
+jugadas sin la última, así que los pasos siguen siendo el largo de la solución. No tiene costo en el motor: es
+`startPuzzle` + `applyAction` con las jugadas que quedan.
 
 ### Biblioteca de puzzles ✅
 

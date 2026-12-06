@@ -81,8 +81,8 @@ celdas seguras).
 
 Decidido (sección 7 de las reglas): la solución del autor viaja en el link solo para verificar en silencio que el
 puzzle tiene solución y nunca se muestra al desafiado; cada puzzle de la biblioteca guarda su `origin` (propio /
-recibido / preset) y editar uno recibido o un preset crea una copia borrador sin solución; no hay `editPass`; no hay
-deshacer por ahora.
+recibido / preset) y editar uno recibido o un preset crea una copia borrador sin solución; no hay `editPass`; hay
+deshacer, solo en puzzle, y descuenta el paso.
 
 #### 3a. ✅ Motor de puzzles (Gustavo)
 
@@ -118,5 +118,6 @@ Lo que el front mínimo deja afuera a propósito, para que lo haga Nico (ver la 
 - **Editor** de puzzles: pinceles, goma, héroe único, relleno al azar, stock, título y descripción, probar, grabar la
   solución al resolverlo; y "guardar el tablero actual" desde cualquier modo.
 - **Replay** de la solución propia.
+- **Deshacer** la última jugada (descuenta el paso; ver la sección 7 de las reglas).
 - **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).
