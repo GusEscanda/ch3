@@ -78,3 +78,20 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - `main` siempre funciona: compila, tests en verde y build OK.
 - Si un cambio toca la API del motor (`src/engine/`: tipos, acciones, eventos), el PR lo dice explícitamente,
   porque afecta a la UI.
+
+### Decisiones y documentos entre ramas
+
+Las decisiones no pueden quedar encerradas en una rama de código: el otro trabaja desde `main` y no las ve.
+- **Las decisiones van a `main` enseguida, separadas del código**: cuando se decide algo en `docs/reglas-del-juego.md`
+  o en este `CLAUDE.md`, va en una rama corta solo de docs con su propio PR. Ese PR lo puede mergear enseguida
+  quien lo hizo, sin esperar la revisión del otro (es la excepción a la regla general de PRs).
+- **El estado de la tarea en curso** (lo que dice `docs/plan.md` sobre cómo va) puede quedar en la rama y entrar con
+  su PR.
+- **Al empezar una rama, o si una dura varios días, traer lo nuevo de `main`** (actualizar `main` y mergearlo a la
+  rama), para ver las decisiones del otro.
+- **Al juntar decisiones, comparar conceptos, no líneas.** Que git mergee sin conflictos no significa que las
+  decisiones sean compatibles: dos cambios en párrafos distintos pueden contradecirse (por ejemplo, uno fija el tamaño
+  del tablero y el otro supone que es variable). Al mergear `main` a una rama, o al revisar un PR que trae decisiones,
+  Claude lee las decisiones que llegan, las compara con las de la rama y con el código que las usa, y señala las
+  contradicciones o supuestos rotos. No elige una por su cuenta: la contradicción se le plantea a la persona, y se
+  resuelve entre los dos como una decisión nueva (que se anota con ✅).
