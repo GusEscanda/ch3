@@ -56,7 +56,8 @@
   **El motor de puzzles está completo** (falta grabar las soluciones de los presets, jugándolos con la UI).
 - Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
-  es el click del sonido. Mientras tanto Gustavo sigue con el modo puzzle (casi todo motor, no se pisan).
+  es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
+  del modo puzzle (3c) es de Nico.
 
 ## Próximos pasos
 
@@ -74,45 +75,46 @@ precisa del teleport guiado, swipes, orientación (P6: hoy es horizontal y en el
 Al tenerlo jugable, revisar las decisiones provisorias de `reglas-del-juego.md` (por ahora, P7: teleport seguro sin
 celdas seguras).
 
-### 3. Modo puzzle (Gustavo): lo próximo
+### 3. Modo puzzle
 
-**Cómo arrancar:** en una sesión nueva y en una rama propia desde `main` (por ejemplo `puzzle-engine`), siguiendo
-"Tareas, ramas y Pull Requests" de `CLAUDE.md`. Antes de escribir código, leer la sección 7 de las reglas y proponerle
-el plan a Gustavo (orden de trabajo y formato del link).
+Decidido (sección 7 de las reglas): la solución del autor viaja en el link solo para verificar en silencio que el
+puzzle tiene solución y nunca se muestra al desafiado; cada puzzle de la biblioteca guarda su `origin` (propio /
+recibido / preset) y editar uno recibido o un preset crea una copia borrador sin solución; no hay `editPass`; no hay
+deshacer por ahora.
 
-Formato y codificación de puzzles (JSON → compresión → base64url), carga de presets (transpuestos si hace falta),
-verificación por replay, biblioteca en localStorage, tabla de mejores marcas, editor, replay, reiniciar.
-Decidido (sección 7): la solución del autor viaja en el link solo para verificar en silencio que el puzzle tiene
-solución y nunca se muestra al desafiado; cada puzzle de la biblioteca guarda su `origin` (propio / recibido / preset)
-y editar uno recibido o un preset crea una copia borrador sin solución; no hay `editPass`; no hay deshacer por ahora.
+#### 3a. ✅ Motor de puzzles (Gustavo)
 
-Lo que el motor ya da y conviene aprovechar:
-- Un puzzle se arma con `createGame({ rows, cols, objects, toolStock })` **sin `seed`**. Así, si se intenta usar un
-  teleport al azar, el motor tira error, y el cero azar queda garantizado. El stock y las herramientas del piso son solo
-  `smallBomb`, `bigBomb` y `guidedTeleport`.
+Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da a la UI:
+- `startPuzzle(puzzle)` arma la partida **sin `seed`** (cero azar: un teleport al azar tira error). El stock y las
+  herramientas del piso son solo `smallBomb`, `bigBomb` y `guidedTeleport`.
 - Cada jugada es una `Action` (`move`, `walk`, `useTool`; el guiado lleva `target`). La solución es la lista de
-  jugadas, y verificarla es reproducirla con `applyAction` y comprobar `status === 'cleared'` y `steps`.
-- Una jugada que devuelve `turns` vacío no hizo nada: no cuenta paso y no se graba en la solución.
-- `steps` ya cuenta 1 por jugada, caminar incluido. `Infinity` no se puede guardar en JSON, pero un puzzle nunca lo
-  tiene.
+  jugadas que devolvieron `turns` no vacío (una jugada vacía no cuenta paso y no se graba).
+- `verifySolution(puzzle, actions)` la reproduce y dice si resuelve el puzzle y en cuántos pasos.
+- `encodePuzzle` / `decodePuzzle` (async) pasan de `Puzzle` al código del link y al revés; el link es
+  `#p=<código>`. Al abrir un link: `decodePuzzle` y después `verifySolution` con la solución del autor.
+- `puzzleProblems(puzzle)` dice por qué un puzzle no se puede jugar (para el editor); `puzzleFromState(state)` es
+  "guardar el tablero actual".
+- `PRESETS`: los 12 presets, todavía sin solución.
 
-Plan del motor de puzzles (acordado 2026-12-05; formato del link en la sección 7 de las reglas):
-- **A. ✅ `puzzle.ts`**: tipo `Puzzle` (título, autor, descripción, tablero, objetos, stock, `solution?: Action[]`);
-  `puzzleProblems` (un héroe, al menos un enemigo, sin superposiciones ni héroe muerto, solo herramientas sin azar,
-  stock entre 0 y `MAX_TOOL_STOCK`); `startPuzzle`; `verifySolution` (reproduce: ninguna jugada vacía, sin errores,
-  nada después de terminar, termina `cleared`; los pasos son el largo de la solución); `puzzleFromState` (para
-  "guardar el tablero actual").
-- **B. ✅ `puzzleCodec.ts`**: `encodePuzzle` / `decodePuzzle` (async por `CompressionStream`, sin dependencias
-  nuevas). La compresión se quedó (ver la sección 7 de las reglas).
-- **C. ✅ Presets**: `presets.ts` (convertidos una vez desde `chase/`); `transposePuzzle` (tablero y solución) para
-  cuando se decida P6. Las soluciones se graban después, jugándolos con la UI.
-- **Presets:** vienen de `reference/chase/puzzle.py`. No tienen soluciones reales (eran relleno), así que hay que
-  resolverlos de nuevo. Están en horizontal (22×26): si P6 queda vertical, se transponen.
-- **Orden sugerido:**
-  1. Motor, con tests: modelo de puzzle, codificar y decodificar, verificación por replay.
-  2. Presets.
-  3. UI: jugar un puzzle (con enemigos restantes y pasos en vez de nivel y puntaje), reiniciar, biblioteca, mejores
-     marcas y compartir por URL.
-  4. Editor y "guardar el tablero actual".
+#### 3b. Front mínimo del modo puzzle (Gustavo): lo próximo
 
-  La UI es terreno compartido con Nico: coordinarlo con issues.
+Como el front mínimo del modo libre: **provisorio**, para verlo andar y para **grabar las soluciones de los presets**
+(no se pueden grabar sin jugarlos). Nico lo reemplaza o lo rehace (3c). Por tocar `src/ui/`, el PR espera el OK de
+Nico (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`). Incluye solo:
+- Entrar: un botón "Puzzles" con la lista de presets, y abrir un link `#p=…`.
+- Jugar con el tablero y los controles del modo libre, mostrando enemigos restantes y pasos en vez de nivel y puntaje;
+  reiniciar; volver al modo libre.
+- Al resolverlo: mostrar los pasos y copiar el link con la solución grabada (así se graban las de los presets: se
+  resuelve, se copia el link y la solución se pasa a `presets.ts`).
+
+#### 3c. UI completa del modo puzzle (Nico, issue #5)
+
+Lo que el front mínimo deja afuera a propósito, para que lo haga Nico (ver la sección 7 de las reglas):
+- **Biblioteca** en localStorage: presets (solo lectura), propios y recibidos, con su `origin`; cargar, jugar,
+  editar, guardar, borrar y compartir (copiar el link; solo si tiene solución).
+- **Tabla de mejores marcas** local por puzzle (nombre y pasos).
+- **Editor** de puzzles: pinceles, goma, héroe único, relleno al azar, stock, título y descripción, probar, grabar la
+  solución al resolverlo; y "guardar el tablero actual" desde cualquier modo.
+- **Replay** de la solución propia.
+- **Mira precisa del teleport guiado** (también sirve para el modo libre).
+- **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).

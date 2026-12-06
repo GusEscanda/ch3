@@ -73,8 +73,11 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - **Una rama corta por tarea** (no una por persona), desde `main` actualizado, con nombre en inglés que diga qué
   hace (`sound-click`, `puzzle-format`). Claude propone el nombre; los comandos git que modifican el repo los
   confirma la persona.
-- La tarea entra a `main` con un **Pull Request** que el otro mira antes de mergear. Si resuelve un issue, el PR
-  dice `Fixes #N` para que se cierre solo.
+- La tarea entra a `main` con un **Pull Request**, siempre: aunque nadie lo revise, queda como registro de qué entró
+  y por qué, y su descripción le avisa al otro. Si resuelve un issue, el PR dice `Fixes #N` para que se cierre solo.
+- **Cada uno mergea sus propios PRs**, sin esperar al otro: trabajan en partes separadas del código (motor y UI) y
+  casi nunca se pisan. **Excepción:** si el PR cambia la API del motor o toca código del área del otro (`src/ui/` para
+  Gustavo, `src/engine/` para Nico, o `src/main.ts`, que conecta las dos partes), espera el OK del otro.
 - `main` siempre funciona: compila, tests en verde y build OK.
 - Si un cambio toca la API del motor (`src/engine/`: tipos, acciones, eventos), el PR lo dice explícitamente,
   porque afecta a la UI.
@@ -83,8 +86,7 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 
 Las decisiones no pueden quedar encerradas en una rama de código: el otro trabaja desde `main` y no las ve.
 - **Las decisiones van a `main` enseguida, separadas del código**: cuando se decide algo en `docs/reglas-del-juego.md`
-  o en este `CLAUDE.md`, va en una rama corta solo de docs con su propio PR. Ese PR lo puede mergear enseguida
-  quien lo hizo, sin esperar la revisión del otro (es la excepción a la regla general de PRs).
+  o en este `CLAUDE.md`, va en una rama corta solo de docs con su propio PR, que quien lo hizo mergea enseguida.
 - **El estado de la tarea en curso** (lo que dice `docs/plan.md` sobre cómo va) puede quedar en la rama y entrar con
   su PR.
 - **Al empezar una rama, o si una dura varios días, traer lo nuevo de `main`** (actualizar `main` y mergearlo a la
