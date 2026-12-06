@@ -14,14 +14,19 @@ export type HudHandlers = {
   onTool: (tool: Tool) => void;
   onWalk: () => void;
   onNewGame: () => void;
+  onPuzzles: () => void;
+  onRestart: () => void;
   onSound: () => void;
 };
 
+// One of the stats over the board. The live one changes while the turns of an action are animated.
+export type Stat = { label: string; value: string | number; live?: boolean };
+
+export type MessageButton = { label: string; onClick: (button: HTMLButtonElement) => void };
+
 export type HudData = {
-  level: number;
-  score: number;
-  highScore: number;
-  safety: number; // 0..1
+  stats: Stat[];
+  puzzle: boolean; // playing a puzzle: it can be restarted
   toolStock: ToolStock;
   walk: boolean;
   aiming: boolean;
@@ -33,6 +38,7 @@ export class Hud {
   private readonly message: HTMLElement;
   private readonly walkButton: HTMLButtonElement;
   private readonly soundButton: HTMLButtonElement;
+  private readonly restartButton: HTMLButtonElement;
   private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
   private messageToken = 0;
 
@@ -48,20 +54,27 @@ export class Hud {
       this.toolButtons.set(tool, b);
     }
     button(controls, '<kbd>N</kbd> new game', 'New game').addEventListener('click', handlers.onNewGame);
+    button(controls, '<kbd>P</kbd> puzzles', 'Puzzles').addEventListener('click', handlers.onPuzzles);
+    this.restartButton = button(controls, '<kbd>R</kbd> restart', 'Restart the puzzle');
+    this.restartButton.addEventListener('click', handlers.onRestart);
     this.soundButton = button(controls, '<img alt=""><kbd>M</kbd>', 'Sound on/off');
     this.soundButton.addEventListener('click', handlers.onSound);
   }
 
   update(data: HudData): void {
-    this.stats.innerHTML = [
-      `Level <b>${data.level}</b>`,
-      `Score <b class="score">${data.score}</b>`,
-      `Best <b>${data.highScore}</b>`,
-      `Safety <b>${Math.round(data.safety * 100)}%</b>`,
-    ]
-      .map((text) => `<span>${text}</span>`)
-      .join('');
+    // textContent, not innerHTML: a puzzle title comes from a link, anyone could have written it
+    this.stats.replaceChildren(
+      ...data.stats.map(({ label, value, live }) => {
+        const span = document.createElement('span');
+        const b = document.createElement('b');
+        b.textContent = String(value);
+        if (live) b.className = 'live';
+        span.append(`${label} `, b);
+        return span;
+      }),
+    );
     this.walkButton.classList.toggle('active', data.walk);
+    this.restartButton.hidden = !data.puzzle;
     this.soundButton.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
     for (const [tool, b] of this.toolButtons) {
       const stock = data.toolStock[tool];
@@ -72,24 +85,28 @@ export class Hud {
     }
   }
 
-  // Updates the score while the turns of an action are being animated
-  setScore(score: number): void {
-    const el = this.stats.querySelector('.score');
-    if (el) el.textContent = String(score);
+  // Updates the live stat while the turns of an action are being animated
+  setLiveStat(value: number): void {
+    const el = this.stats.querySelector('.live');
+    if (el) el.textContent = String(value);
   }
 
-  // A message over the board, with an optional button. With `ms`, it hides by itself.
-  showMessage(text: string, options: { button?: { label: string; onClick: () => void }; ms?: number } = {}): void {
+  // A message over the board (one line per \n), with optional buttons. With `ms`, it hides by itself.
+  showMessage(text: string, options: { buttons?: MessageButton[]; ms?: number } = {}): void {
     const token = ++this.messageToken;
     const card = document.createElement('div');
     card.className = 'card';
     card.textContent = text;
-    if (options.button) {
-      const { label, onClick } = options.button;
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.addEventListener('click', onClick);
-      card.append(document.createElement('br'), b);
+    if (options.buttons) {
+      const row = document.createElement('div');
+      row.className = 'buttons';
+      for (const { label, onClick } of options.buttons) {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.addEventListener('click', () => onClick(b));
+        row.append(b);
+      }
+      card.append(row);
     }
     this.message.replaceChildren(card);
     this.message.hidden = false;

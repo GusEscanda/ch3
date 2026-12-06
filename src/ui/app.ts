@@ -1,11 +1,23 @@
-// Controller of the free mode screen: keeps the game state, sends the player's actions to the engine and
+// Controller of the game screen: keeps the game state, sends the player's actions to the engine and
 // animates the resulting events. The engine knows nothing about this.
+// Puzzle mode here is a minimal, temporary front (docs/plan.md, 3b): Nico replaces it with the full one (3c).
 import { Tool } from '../engine/constants';
 import { newFreeGame, nextLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
-import { GameStatus, type Action, type Delta, type Direction, type GameState, type Pos } from '../engine/types';
+import { PRESETS } from '../engine/presets';
+import { startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
+import { decodePuzzle, encodeActions, encodePuzzle } from '../engine/puzzleCodec';
+import {
+  GameStatus,
+  ObjectKind,
+  type Action,
+  type Delta,
+  type Direction,
+  type GameState,
+  type Pos,
+} from '../engine/types';
 import { BoardView, sleep, STEP_MS } from './boardView';
-import { Hud } from './hud';
+import { Hud, type Stat } from './hud';
 import { Sound } from './sound';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
@@ -45,8 +57,12 @@ const KEY_TOOLS: Record<string, Tool> = {
   KeyB: Tool.BIG_BOMB,
 };
 
+// The puzzle being played and the actions played so far (the ones that did something)
+type PuzzleRun = { puzzle: Puzzle; actions: Action[] };
+
 export class App {
   private state: GameState;
+  private puzzleRun: PuzzleRun | undefined; // undefined = free mode
   private busy = false; // animating: input is ignored
   private walk = false; // the W button: the next move walks
   private aiming = false; // waiting for the target of the guided teleport
@@ -71,6 +87,8 @@ export class App {
       onTool: (tool) => this.useTool(tool),
       onWalk: () => this.toggleWalk(),
       onNewGame: () => this.newGame(),
+      onPuzzles: () => this.showPuzzles(),
+      onRestart: () => this.restartPuzzle(),
       onSound: () => this.toggleSound(),
     });
     document.addEventListener('keydown', (event) => this.onKey(event));
@@ -80,10 +98,13 @@ export class App {
     this.state = newFreeGame(randomSeed());
     this.board.render(this.state);
     this.refresh();
+    window.addEventListener('hashchange', () => void this.openLink());
+    void this.openLink();
   }
 
   private newGame(): void {
     if (this.busy) return;
+    this.puzzleRun = undefined;
     this.state = newFreeGame(randomSeed());
     this.walk = false;
     this.aiming = false;
@@ -100,6 +121,8 @@ export class App {
     else if (tool) this.useTool(tool);
     else if (event.code === 'KeyW') this.toggleWalk();
     else if (event.code === 'KeyN') this.newGame();
+    else if (event.code === 'KeyP') this.showPuzzles();
+    else if (event.code === 'KeyR') this.restartPuzzle();
     else if (event.code === 'KeyM') this.toggleSound();
     else if (event.code === 'Escape') this.setAiming(false);
     else return;
@@ -157,25 +180,31 @@ export class App {
     if (this.busy || this.state.status !== GameStatus.PLAYING) return;
     this.busy = true;
     try {
+      this.hud.hideMessage();
       const { state, turns } = applyAction(this.state, action);
       if (turns.length === 0 && action.type === 'useTool') {
         this.hud.showMessage(action.tool === Tool.SAFE_TELEPORT ? 'No safe cell' : 'No empty cell', { ms: LEVEL_MESSAGE_MS });
       }
-      let score = this.state.score;
+      if (turns.length > 0) this.puzzleRun?.actions.push(action);
+      // The live stat: the score in free mode, the foes left in a puzzle
+      let live = this.puzzleRun ? foesLeft(this.state) : this.state.score;
       for (const events of turns) {
         await this.board.playTurn(events);
         const deaths = events.filter((event) => event.type === 'foeDied').length;
         this.sound.foeDeaths(deaths, STEP_MS);
         if (events.some((event) => event.type === 'toolPicked')) this.sound.play('toolPicked');
-        score += deaths;
-        this.hud.setScore(score);
+        live += this.puzzleRun ? -deaths : deaths;
+        this.hud.setLiveStat(live);
       }
       this.state = state;
       this.refresh();
-      if (state.status === GameStatus.CLEARED) await this.levelCleared();
-      else if (state.status === GameStatus.LOST) {
+      if (state.status === GameStatus.CLEARED) {
+        if (this.puzzleRun) this.puzzleSolved(this.puzzleRun);
+        else await this.levelCleared();
+      } else if (state.status === GameStatus.LOST) {
         this.sound.play('lost');
-        this.hud.showMessage('Game over', { button: { label: 'New game', onClick: () => this.newGame() } });
+        if (this.puzzleRun) this.hud.showMessage('You died', { buttons: [{ label: 'Restart', onClick: () => this.restartPuzzle() }] });
+        else this.hud.showMessage('Game over', { buttons: [{ label: 'New game', onClick: () => this.newGame() }] });
       }
     } finally {
       this.busy = false;
@@ -192,22 +221,121 @@ export class App {
     this.refresh();
   }
 
+  // A link to a puzzle (#p=<code>) opens it, if its solution solves it
+  private async openLink(): Promise<void> {
+    const code = new URLSearchParams(location.hash.slice(1)).get('p');
+    if (!code) return;
+    // Without the hash, opening the same link again is a hashchange too
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const puzzle = await decodePuzzle(code);
+      if (!puzzle.solution) throw new Error('The puzzle has no solution');
+      const verification = verifySolution(puzzle, puzzle.solution);
+      if (!verification.ok) throw new Error(verification.reason);
+      this.openPuzzle(puzzle);
+    } catch (error) {
+      console.warn('Invalid puzzle link:', error);
+      this.hud.showMessage('Invalid puzzle link', { ms: LEVEL_MESSAGE_MS * 2 });
+    }
+  }
+
+  private showPuzzles(): void {
+    if (this.busy) return;
+    this.hud.showMessage('Puzzles', {
+      buttons: [
+        ...PRESETS.map((puzzle) => ({ label: puzzle.title, onClick: () => this.openPuzzle(puzzle) })),
+        { label: 'Cancel', onClick: () => this.hud.hideMessage() },
+      ],
+    });
+  }
+
+  private openPuzzle(puzzle: Puzzle, intro = true): void {
+    if (this.busy) return;
+    this.puzzleRun = { puzzle, actions: [] };
+    this.state = startPuzzle(puzzle);
+    this.walk = false;
+    this.aiming = false;
+    this.hud.hideMessage();
+    this.board.render(this.state);
+    this.refresh();
+    if (!intro) return;
+    const solved = puzzle.solution ? `solved in ${steps(puzzle.solution.length)}` : 'not solved yet';
+    const lines = [puzzle.title, puzzle.description, `by ${puzzle.author}, ${solved}`].filter((line) => line !== '');
+    this.hud.showMessage(lines.join('\n'), { buttons: [{ label: 'Play', onClick: () => this.hud.hideMessage() }] });
+  }
+
+  private restartPuzzle(): void {
+    if (this.puzzleRun) this.openPuzzle(this.puzzleRun.puzzle, false);
+  }
+
+  private puzzleSolved({ puzzle, actions }: PuzzleRun): void {
+    this.sound.play('levelCleared');
+    const author = puzzle.solution ? `\nThe author did it in ${puzzle.solution.length}` : '';
+    this.hud.showMessage(`Solved in ${steps(actions.length)}!${author}`, {
+      buttons: [
+        {
+          label: 'Copy link',
+          onClick: (button) => {
+            void encodePuzzle({ ...puzzle, solution: actions }).then((code) =>
+              copy(`${location.origin}${location.pathname}#p=${code}`, button),
+            );
+          },
+        },
+        { label: 'Copy solution', onClick: (button) => void copy(encodeActions(actions), button) },
+        { label: 'Restart', onClick: () => this.restartPuzzle() },
+      ],
+    });
+  }
+
   private refresh(): void {
-    if (this.state.score > this.highScore) {
-      this.highScore = this.state.score;
-      saveHighScore(this.highScore);
+    let stats: Stat[];
+    if (this.puzzleRun) {
+      const { puzzle } = this.puzzleRun;
+      stats = [
+        { label: 'Puzzle', value: puzzle.title },
+        { label: 'Foes', value: foesLeft(this.state), live: true },
+        { label: 'Steps', value: this.state.steps },
+      ];
+      if (puzzle.solution) stats.push({ label: 'Author', value: puzzle.solution.length });
+    } else {
+      if (this.state.score > this.highScore) {
+        this.highScore = this.state.score;
+        saveHighScore(this.highScore);
+      }
+      stats = [
+        { label: 'Level', value: this.state.level ?? 0 },
+        { label: 'Score', value: this.state.score, live: true },
+        { label: 'Best', value: this.highScore },
+        { label: 'Safety', value: `${Math.round(boardSafety(this.state) * 100)}%` },
+      ];
     }
     this.hud.update({
-      level: this.state.level ?? 0,
-      score: this.state.score,
-      highScore: this.highScore,
-      safety: boardSafety(this.state),
+      stats,
+      puzzle: this.puzzleRun !== undefined,
       toolStock: this.state.toolStock,
       walk: this.walk,
       aiming: this.aiming,
       sound: this.sound.enabled,
     });
     this.board.setAiming(this.aiming);
+  }
+}
+
+function steps(count: number): string {
+  return count === 1 ? '1 step' : `${count} steps`;
+}
+
+function foesLeft(state: GameState): number {
+  return state.objects.filter((obj) => obj.kind === ObjectKind.FOE).length;
+}
+
+// The clipboard can be unavailable (an old browser, no permission): then the text is shown to copy it by hand
+async function copy(text: string, button: HTMLButtonElement): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied!';
+  } catch {
+    window.prompt('Copy this:', text);
   }
 }
 

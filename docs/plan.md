@@ -60,6 +60,13 @@
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
   del modo puzzle (3c) es de Nico.
+- ✅ Front mínimo del modo puzzle (2026-12-06, PR #9; mergeado sin el OK de Nico como excepción, porque todavía no
+  había empezado): un modo puzzle
+  dentro del mismo `App` (`app.ts`), sin pantalla aparte. Botón y tecla P (lista de presets), R (reiniciar), N
+  (vuelve al modo libre); abre links `#p=…` al cargar la página o al cambiar el `#` (un link inválido o sin solución
+  muestra "Invalid puzzle link" y deja la partida como estaba). Al resolverlo: "Copy link" (el link con la solución
+  propia) y "Copy solution" (la cadena de jugadas, para `presets.ts`). `hud.ts`: los datos de arriba los arma `App`
+  (con `textContent`, porque el título viene de un link) y los mensajes aceptan varios botones.
 
 ## Próximos pasos
 
@@ -98,11 +105,14 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
   "guardar el tablero actual".
 - `PRESETS`: los 12 presets; los que tienen solución la traen como la del autor (la mejor conocida).
 
-#### 3b. Front mínimo del modo puzzle (Gustavo): lo próximo
+#### 3b. ✅ Front mínimo del modo puzzle (Gustavo)
+
+Hecho (ver "Estado"). Con él se grabaron las soluciones de 8 presets: se resuelve, "Copy solution", y la cadena va
+como argumento de `preset(...)` en `presets.ts`; el test de `presets.test.ts` las verifica.
 
 Como el front mínimo del modo libre: **provisorio**, para verlo andar y para **grabar las soluciones de los presets**
-(no se pueden grabar sin jugarlos). Nico lo reemplaza o lo rehace (3c). Por tocar `src/ui/`, el PR espera el OK de
-Nico (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`). Incluye solo:
+(no se pueden grabar sin jugarlos). Nico lo reemplaza o lo rehace (3c); mientras tanto le sirve de ejemplo de cómo
+la UI llama al motor de puzzles. Incluye solo:
 - Entrar: un botón "Puzzles" con la lista de presets, y abrir un link `#p=…`.
 - Jugar con el tablero y los controles del modo libre, mostrando enemigos restantes y pasos en vez de nivel y puntaje;
   reiniciar; volver al modo libre.
