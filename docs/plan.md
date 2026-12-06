@@ -58,6 +58,12 @@
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
   del modo puzzle (3c) es de Nico.
+- ✅ Front mínimo del modo puzzle (2026-12-06, rama `puzzle-ui-minimal`, esperando el OK de Nico): un modo puzzle
+  dentro del mismo `App` (`app.ts`), sin pantalla aparte. Botón y tecla P (lista de presets), R (reiniciar), N
+  (vuelve al modo libre); abre links `#p=…` al cargar la página o al cambiar el `#` (un link inválido o sin solución
+  muestra "Invalid puzzle link" y deja la partida como estaba). Al resolverlo: "Copy link" (el link con la solución
+  propia) y "Copy solution" (la cadena de jugadas, para `presets.ts`). `hud.ts`: los datos de arriba los arma `App`
+  (con `textContent`, porque el título viene de un link) y los mensajes aceptan varios botones.
 
 ## Próximos pasos
 
@@ -96,7 +102,10 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
   "guardar el tablero actual".
 - `PRESETS`: los 12 presets, todavía sin solución.
 
-#### 3b. Front mínimo del modo puzzle (Gustavo): lo próximo
+#### 3b. ✅ Front mínimo del modo puzzle (Gustavo)
+
+Hecho (ver "Estado"). Lo próximo: **grabar las soluciones de los presets**: resolver cada uno, "Copy solution", y
+agregarla a `preset(...)` en `presets.ts` (decodificada con `decodeActions`), con un test que la verifique.
 
 Como el front mínimo del modo libre: **provisorio**, para verlo andar y para **grabar las soluciones de los presets**
 (no se pueden grabar sin jugarlos). Nico lo reemplaza o lo rehace (3c). Por tocar `src/ui/`, el PR espera el OK de

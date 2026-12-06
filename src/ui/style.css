@@ -138,11 +138,18 @@ body {
   background: rgb(0 0 0 / 80%);
   text-align: center;
   font-size: 1.2em;
+  white-space: pre-line;
+  max-width: 80%;
   pointer-events: auto;
 }
 
-.message .card button {
+.message .card .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   margin-top: 12px;
+  white-space: normal;
 }
 
 .controls {
