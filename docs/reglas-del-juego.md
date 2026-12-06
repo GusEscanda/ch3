@@ -222,10 +222,14 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
 ### Qué es un puzzle
 
 - **Cero azar** ✅. Por eso no existen el teleport común ni el seguro (ni en el stock ni en el piso).
+- ✅ El tablero es siempre del tamaño del juego (`BOARD_ROWS` × `BOARD_COLS`, el mismo del modo libre): con esas
+  medidas están calibrados la dificultad y los presets. Si algún día cambia, se cambia para todos.
 - Posición inicial fija de: héroe, enemigos, fuegos y herramientas en el piso (bomba chica, bomba grande, teleport guiado).
-- Stock inicial de **bomba chica, bomba grande y teleport guiado**.
+- Stock inicial de **bomba chica, bomba grande y teleport guiado**, entre 0 y `MAX_TOOL_STOCK` de cada una ✅
+  (el mismo tope que al juntar herramientas).
 - Título, autor, descripción ("Try this one first...").
-- Solución del autor (y por lo tanto su cantidad de pasos).
+- Solución del autor. ✅ **Su cantidad de pasos no se declara aparte**: es el largo de la solución (cada jugada es
+  un paso), así un link no puede traer pasos que no coincidan con la solución.
 - Objetivo: eliminar a todos los enemigos sin morir, en la menor cantidad de pasos. **Se gana igual con más pasos**,
   pero la gracia es igualar o mejorar al autor.
 - En pantalla, en vez de nivel/puntaje se muestra: enemigos restantes y pasos.
@@ -240,6 +244,8 @@ falta decidir si deshacer descuenta el paso.
 ### Biblioteca de puzzles ✅
 
 - Un único lugar donde están los **presets** (marcados como solo lectura) y los **puzzles del usuario**.
+- ✅ **Al modo puzzle se entra desde la biblioteca** (un botón o menú en la pantalla), para jugar un preset, uno
+  propio o uno recibido. Abrir un link es la otra entrada: juega ese puzzle y lo agrega a la biblioteca como recibido.
 - Acciones: cargar, jugar, editar, guardar, borrar, **compartir** (copiar el link al portapapeles para mandarlo,
   por ejemplo por WhatsApp).
 - Se guarda en el navegador (localStorage). Sin back ✅: es un hobby, no se paga una base de datos.
@@ -261,6 +267,10 @@ Como en la Palm, funciona como un programa de dibujo:
 - **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado).
 - **Probar** ("play") en cualquier momento.
 - **Título y descripción.**
+- ✅ **El editor solo arma tableros válidos** por construcción: un único héroe, un objeto por celda, solo herramientas
+  sin azar y stock entre 0 y `MAX_TOOL_STOCK`. Lo que sí puede faltar mientras se edita (el héroe o los enemigos) deja
+  al puzzle como borrador: se guarda, pero no se juega ni se comparte. El motor igual valida todo
+  (`puzzleProblems`), para defenderse de un link armado a mano o de un error nuestro al guardar.
 - 💡 La solución del autor se graba al resolverlo jugando desde el editor (queda la mejor). Si después se modifica
   el tablero, esa solución deja de valer y el puzzle vuelve a ser borrador hasta resolverlo de nuevo.
 
@@ -310,6 +320,14 @@ Flujo implementado en `chase/`, como referencia:
 
 - El puzzle como objeto (JSON) → comprimido → **base64url** (caracteres seguros para URL), con un número de versión.
   Puzzle + soluciones viajan completos en la URL, sin back.
+  - ✅ El link va en el fragmento (`#p=<versión>.<código>`), que no llega al servidor.
+  - ✅ Dentro del JSON, objetos y jugadas van compactos: una letra por coordenada (`a`=0 … `z`=25), los objetos
+    agrupados por tipo; un carácter por `move`/`walk` (teclado numérico `1`–`9`, `5` = quieto, y otros 9 símbolos
+    para caminar), `V`/`B` para las bombas y `G` + fila + columna para el teleport guiado.
+  - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado); se agregan después
+    como un campo opcional sin romper los links viejos.
+  - Compresión: se mide con puzzles grandes (muchos objetos y soluciones largas, que son los que se van a compartir),
+    no con los presets sencillos; si no achica, se saca y queda solo base64url.
 - **Verificación**: al recibir una respuesta, el motor **reproduce la solución**; si no elimina a todos los enemigos
   en la cantidad de pasos declarada, no vale. Reemplaza al MD5 de `chase/`.
 - **La solución del autor viaja solo para verificar** ✅: al abrir un desafío, el motor la reproduce en silencio y,
