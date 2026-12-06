@@ -106,8 +106,8 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
 
 #### 3b. ✅ Front mínimo del modo puzzle (Gustavo)
 
-Hecho (ver "Estado"). Lo próximo: **grabar las soluciones de los presets**: resolver cada uno, "Copy solution", y
-agregarla a `preset(...)` en `presets.ts` (decodificada con `decodeActions`), con un test que la verifique.
+Hecho (ver "Estado"). Con él se grabaron las soluciones de 8 presets: se resuelve, "Copy solution", y la cadena va
+como argumento de `preset(...)` en `presets.ts`; el test de `presets.test.ts` las verifica.
 
 Como el front mínimo del modo libre: **provisorio**, para verlo andar y para **grabar las soluciones de los presets**
 (no se pueden grabar sin jugarlos). Nico lo reemplaza o lo rehace (3c). Por tocar `src/ui/`, el PR espera el OK de
