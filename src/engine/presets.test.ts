@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Tool } from './constants';
 import { PRESETS } from './presets';
-import { puzzleProblems } from './puzzle';
+import { puzzleProblems, verifySolution } from './puzzle';
 import { ObjectKind } from './types';
 
 describe('the presets', () => {
@@ -22,11 +22,31 @@ describe('the presets', () => {
     ]);
   });
 
-  it('are valid puzzles, with no solution yet', () => {
-    for (const preset of PRESETS) {
-      expect(puzzleProblems(preset), preset.title).toEqual([]);
-      expect(preset.solution, preset.title).toBeUndefined();
-    }
+  it('are valid puzzles', () => {
+    for (const preset of PRESETS) expect(puzzleProblems(preset), preset.title).toEqual([]);
+  });
+
+  it('are solved by their solutions, in the known steps', () => {
+    const steps = Object.fromEntries(
+      PRESETS.map((p) => {
+        const verification = p.solution && verifySolution(p, p.solution);
+        return [p.title, verification ? verification.ok && verification.steps : undefined];
+      }),
+    );
+    expect(steps).toEqual({
+      Easy: 6,
+      Wait: 1,
+      Lothlorien: undefined,
+      Tronador: 10,
+      Gravity: 10,
+      Snow: 7,
+      'Solve this one': 12,
+      Mendieta: 8,
+      'Two ways': undefined,
+      'El Renegau': undefined,
+      'Taxi!!': undefined,
+      Walk: 1,
+    });
   });
 
   it('keep the boards of chase/', () => {

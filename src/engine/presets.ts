@@ -1,22 +1,26 @@
 // The puzzles that come with the game, ported from chase/ (reference/chase/puzzle.py).
-// They have no solution yet: chase/ only had filler with the right length, so they must be solved again
-// (the comment over each one says how many steps the author's solution had there).
+// chase/ only had filler with the right length as solutions, so they were solved again (the comment over each one
+// says how many steps the author's solution had there). The solution is the best one known, in the link format
+// (see puzzleCodec.ts); '' = not solved yet.
 // Boards as in textBoard.ts: H hero, F foe, # fire, v small bomb, b big bomb, g guided teleport.
 import { Settings } from './constants';
 import { PUZZLE_TOOLS, type Puzzle } from './puzzle';
+import { decodeActions } from './puzzleCodec';
 import { parseBoard } from './textBoard';
 
 // stock: small bomb, big bomb, guided teleport (the order of PUZZLE_TOOLS)
-function preset(title: string, description: string, stock: number[], board: string): Puzzle {
+function preset(title: string, description: string, stock: number[], solution: string, board: string): Puzzle {
   const { rows, cols, objects } = parseBoard(board);
   if (rows !== Settings.BOARD_ROWS || cols !== Settings.BOARD_COLS) throw new Error(`The preset ${title} is ${rows}x${cols}`);
   const toolStock = Object.fromEntries(PUZZLE_TOOLS.map((tool, i) => [tool, stock[i] ?? 0])) as Puzzle['toolStock'];
-  return { title, author: 'Gustavo', description, rows, cols, objects, toolStock };
+  const puzzle: Puzzle = { title, author: 'Gustavo', description, rows, cols, objects, toolStock };
+  if (solution !== '') puzzle.solution = decodeActions(solution);
+  return puzzle;
 }
 
 export const PRESETS: readonly Puzzle[] = [
   // 6 steps in chase/
-  preset('Easy', 'Try this one first...', [0, 0, 0], `
+  preset('Easy', 'Try this one first...', [0, 0, 0], '351S39', `
     ..........................
     ..........................
     ..........................
@@ -41,7 +45,7 @@ export const PRESETS: readonly Puzzle[] = [
     ..........................
   `),
   // 1 step in chase/
-  preset('Wait', 'Just sit down and wait for them', [0, 0, 0], `
+  preset('Wait', 'Just sit down and wait for them', [0, 0, 0], 'S', `
     .F.......................F
     .F.......................F
     ..F.....................F.
@@ -66,7 +70,7 @@ export const PRESETS: readonly Puzzle[] = [
     .............H............
   `),
   // 11 steps in chase/
-  preset('Lothlorien', '', [0, 0, 0], `
+  preset('Lothlorien', '', [0, 0, 0], '', `
     ..........................
     ..........................
     ...............F..........
@@ -91,7 +95,7 @@ export const PRESETS: readonly Puzzle[] = [
     ...FF.F...................
   `),
   // 10 steps in chase/
-  preset('Tronador', '', [0, 0, 0], `
+  preset('Tronador', '', [0, 0, 0], '632419159S', `
     ..........................
     ..........................
     .....F........F....F......
@@ -116,7 +120,7 @@ export const PRESETS: readonly Puzzle[] = [
     ..........................
   `),
   // 10 steps in chase/
-  preset('Gravity', '', [0, 0, 0], `
+  preset('Gravity', '', [0, 0, 0], '41V95V1753', `
     ..........................
     ...........F..............
     F.....F..........F...F...F
@@ -141,7 +145,7 @@ export const PRESETS: readonly Puzzle[] = [
     ..........................
   `),
   // 7 steps in chase/
-  preset('Snow', 'Find at least 2 solutions in 7 steps!!', [0, 0, 1], `
+  preset('Snow', 'Find at least 2 solutions in 7 steps!!', [0, 0, 1], 'WGqx391S9', `
     .....F.......F............
     ..............F..........F
     ......................F.F.
@@ -166,7 +170,7 @@ export const PRESETS: readonly Puzzle[] = [
     ..............F...........
   `),
   // 5 steps in chase/
-  preset('Solve this one', 'if you can...', [0, 0, 1], `
+  preset('Solve this one', 'if you can...', [0, 0, 1], '8475Gnv67S91S9', `
     ......F.....F.............
     ....F...F.........F..F.F..
     .F..............H..F......
@@ -191,7 +195,7 @@ export const PRESETS: readonly Puzzle[] = [
     F....................F....
   `),
   // 3 steps in chase/
-  preset('Mendieta', '', [0, 0, 1], `
+  preset('Mendieta', '', [0, 0, 1], '259116GexS', `
     ...F........F..F.F........
     .......FF.........F...F...
     ...FF........FF....FF..F..
@@ -216,7 +220,7 @@ export const PRESETS: readonly Puzzle[] = [
     ....F.FF.F.....F.F.F....F.
   `),
   // 11 steps in chase/
-  preset('Two ways', 'to do the same score. Find them!!', [0, 0, 1], `
+  preset('Two ways', 'to do the same score. Find them!!', [0, 0, 1], '', `
     .............F.....FF..F..
     .....F.F............FFF...
     ...F...F.........FF.......
@@ -241,7 +245,7 @@ export const PRESETS: readonly Puzzle[] = [
     ...F..F..FF.....FF........
   `),
   // 6 steps in chase/
-  preset('El Renegau', '', [0, 0, 1], `
+  preset('El Renegau', '', [0, 0, 1], '', `
     .........F..F.............
     F..F..F...F......F........
     F.........F...........F...
@@ -266,7 +270,7 @@ export const PRESETS: readonly Puzzle[] = [
     .......F..................
   `),
   // 7 steps in chase/
-  preset('Taxi!!', '', [0, 0, 1], `
+  preset('Taxi!!', '', [0, 0, 1], '', `
     .F..FF........F...........
     ...F......F..FF.......F...
     .....F.....F......F...F.F.
@@ -291,7 +295,7 @@ export const PRESETS: readonly Puzzle[] = [
     F..........FF.............
   `),
   // 1 step in chase/
-  preset('Walk', 'just walk and see', [0, 0, 0], `
+  preset('Walk', 'just walk and see', [0, 0, 0], 'C', `
     .FFFFFFFFFFFFFFF.....F...F
     FH...................F....
     F....................F....
