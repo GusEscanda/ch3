@@ -53,7 +53,9 @@
   tablero dibujado como texto (formato de `textBoard.ts`), sin solución todavía; un comentario dice cuántos pasos
   tenía la solución en `chase/`. `transposePuzzle` en `puzzle.ts` (tablero y solución). La conversión se hizo una
   sola vez con un script que no quedó en el repo: de acá en adelante los presets se editan en `presets.ts`.
-  **El motor de puzzles está completo** (falta grabar las soluciones de los presets, jugándolos con la UI).
+  **El motor de puzzles está completo.** Soluciones de los presets (2026-12-06, rama `preset-solutions`): 8 de 12,
+  verificadas por un test. Faltan Lothlorien, Two ways, El Renegau y Taxi!!; Solve this one (12 pasos) y Mendieta
+  (8) quedaron lejos de lo que decía `chase/` (5 y 3): vale la pena seguir buscando.
 - Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
@@ -85,8 +87,8 @@ celdas seguras).
 
 Decidido (sección 7 de las reglas): la solución del autor viaja en el link solo para verificar en silencio que el
 puzzle tiene solución y nunca se muestra al desafiado; cada puzzle de la biblioteca guarda su `origin` (propio /
-recibido / preset) y editar uno recibido o un preset crea una copia borrador sin solución; no hay `editPass`; no hay
-deshacer por ahora.
+recibido / preset) y editar uno recibido o un preset crea una copia borrador sin solución; no hay `editPass`; hay
+deshacer, solo en puzzle, y descuenta el paso.
 
 #### 3a. ✅ Motor de puzzles (Gustavo)
 
@@ -100,7 +102,7 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
   `#p=<código>`. Al abrir un link: `decodePuzzle` y después `verifySolution` con la solución del autor.
 - `puzzleProblems(puzzle)` dice por qué un puzzle no se puede jugar (para el editor); `puzzleFromState(state)` es
   "guardar el tablero actual".
-- `PRESETS`: los 12 presets, todavía sin solución.
+- `PRESETS`: los 12 presets; los que tienen solución la traen como la del autor (la mejor conocida).
 
 #### 3b. ✅ Front mínimo del modo puzzle (Gustavo)
 
@@ -125,5 +127,6 @@ Lo que el front mínimo deja afuera a propósito, para que lo haga Nico (ver la 
 - **Editor** de puzzles: pinceles, goma, héroe único, relleno al azar, stock, título y descripción, probar, grabar la
   solución al resolverlo; y "guardar el tablero actual" desde cualquier modo.
 - **Replay** de la solución propia.
+- **Deshacer** la última jugada (descuenta el paso; ver la sección 7 de las reglas).
 - **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).
