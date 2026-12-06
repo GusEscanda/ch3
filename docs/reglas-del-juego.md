@@ -322,12 +322,16 @@ Flujo implementado en `chase/`, como referencia:
   Puzzle + soluciones viajan completos en la URL, sin back.
   - ✅ El link va en el fragmento (`#p=<versión>.<código>`), que no llega al servidor.
   - ✅ Dentro del JSON, objetos y jugadas van compactos: una letra por coordenada (`a`=0 … `z`=25), los objetos
-    agrupados por tipo; un carácter por `move`/`walk` (teclado numérico `1`–`9`, `5` = quieto, y otros 9 símbolos
-    para caminar), `V`/`B` para las bombas y `G` + fila + columna para el teleport guiado.
+    agrupados por tipo; un carácter por `move`/`walk`, dispuestos como el teclado numérico (`move`: `789`/`456`/`123`,
+    `5` = quieto; `walk`: `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el
+    teleport guiado.
+  - ✅ El tamaño del tablero no viaja en el link: es siempre el del juego. Si cambiara, sería una versión nueva del
+    formato.
   - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado); se agregan después
     como un campo opcional sin romper los links viejos.
-  - Compresión: se mide con puzzles grandes (muchos objetos y soluciones largas, que son los que se van a compartir),
-    no con los presets sencillos; si no achica, se saca y queda solo base64url.
+  - ✅ **Compresión (deflate-raw): se queda.** Medida con los presets y con tableros al azar, con soluciones de 40
+    jugadas: el código queda entre 11% y 25% más corto en los presets (25% en los de ~100 objetos) y 29% con 250
+    enemigos. Un puzzle de ~100 objetos queda en unos 330 caracteres, y uno de 250 en unos 600.
 - **Verificación**: al recibir una respuesta, el motor **reproduce la solución**; si no elimina a todos los enemigos
   en la cantidad de pasos declarada, no vale. Reemplaza al MD5 de `chase/`.
 - **La solución del autor viaja solo para verificar** ✅: al abrir un desafío, el motor la reproduce en silencio y,
