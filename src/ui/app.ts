@@ -38,6 +38,7 @@ import {
 } from '../engine/types';
 import { BoardView, sleep, STEP_MS } from './boardView';
 import { EditorView } from './editorView';
+import { ReplayView } from './replayView';
 import { Hud, type MessageButton, type Stat } from './hud';
 import { libraryList, steps } from './libraryView';
 import { Sound } from './sound';
@@ -87,10 +88,22 @@ type PuzzleRun = { puzzle: Puzzle; entryId?: string; actions: Action[] };
 // The puzzle in the editor: entryId is its own puzzle in the library (none until it's saved: a new one or a copy)
 type EditSession = { puzzle: Puzzle; entryId?: string; dirty: boolean };
 
+// A solution shown on the board, step by step: the state after the first `index` actions. It doesn't touch the game
+// underneath (state, puzzleRun, edit): exiting shows it again and calls onExit.
+type ReplaySession = {
+  puzzle: Puzzle;
+  actions: Action[];
+  index: number;
+  state: GameState;
+  playing: boolean;
+  onExit: () => void;
+};
+
 export class App {
   private state: GameState;
   private puzzleRun: PuzzleRun | undefined; // undefined = free mode or editing
   private edit: EditSession | undefined; // editing, or testing it if there is a puzzleRun too
+  private replay: ReplaySession | undefined; // over any of the other modes
   private busy = false; // animating: input is ignored
   private walk = false; // the W button: the next move walks
   private aiming = false; // waiting for the target of the guided teleport
@@ -101,6 +114,8 @@ export class App {
   private readonly controls: HTMLElement;
   private readonly editorControls: HTMLElement;
   private readonly editor: EditorView;
+  private readonly replayControls: HTMLElement;
+  private readonly replayView: ReplayView;
   private readonly sound = new Sound();
 
   constructor(root: HTMLElement) {
@@ -113,6 +128,7 @@ export class App {
         </div>
         <nav class="controls"></nav>
         <nav class="controls editor" hidden></nav>
+        <nav class="controls replay" hidden></nav>
       </div>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     this.board = new BoardView($('.board'), (pos) => this.onCellClick(pos));
@@ -136,6 +152,13 @@ export class App {
       onTest: () => this.testPuzzle(),
       onSave: () => this.savePuzzle(),
       onClose: () => this.closeEditor(),
+    });
+    this.replayControls = $('.controls.replay');
+    this.replayView = new ReplayView(this.replayControls, {
+      onBack: () => this.replayBack(),
+      onPlay: () => void this.replayPlay(),
+      onForward: () => void this.replayForward(),
+      onExit: () => this.exitReplay(),
     });
     document.addEventListener('keydown', (event) => this.onKey(event));
     // Audio can only start after a user gesture
@@ -162,6 +185,10 @@ export class App {
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if (this.replay) {
+      this.onReplayKey(event);
+      return;
+    }
     if (this.editing) return; // the editor has no keys
     const dir = KEY_DIRECTIONS[event.code];
     const tool = KEY_TOOLS[event.code];
@@ -180,6 +207,7 @@ export class App {
 
   // A click on the board: the target of the guided teleport, or one step towards the clicked cell
   private onCellClick(pos: Pos): void {
+    if (this.replay) return;
     if (this.editing) {
       const { brush } = this.editor;
       this.changePuzzle((puzzle) => (brush === 'eraser' ? removeObject(puzzle, pos) : placeObject(puzzle, brush, pos)));
@@ -315,6 +343,10 @@ export class App {
       onDelete: (id) => this.deletePuzzle(id),
       onScores: (id) => this.showScores(id, [{ label: 'Back', onClick: () => this.showLibrary() }]),
       onEdit: (id) => this.openEditor(id),
+      onReplay: (id) => {
+        const puzzle = getEntry(this.library, id)?.puzzle;
+        if (puzzle?.solution) this.startReplay(puzzle, puzzle.solution, () => this.showLibrary());
+      },
       onNew: () => this.openEditor(),
       onClose: () => this.hud.hideMessage(),
     });
@@ -385,7 +417,7 @@ export class App {
     const run = this.puzzleRun;
     if (this.busy || !run || run.actions.length === 0 || this.state.status === GameStatus.CLEARED) return;
     run.actions.pop();
-    this.state = run.actions.reduce((state, action) => applyAction(state, action).state, startPuzzle(run.puzzle));
+    this.state = playActions(run.puzzle, run.actions);
     this.walk = false;
     this.aiming = false;
     this.hud.hideMessage();
@@ -401,13 +433,15 @@ export class App {
     }
     const author = puzzle.solution ? `\nThe author did it in ${puzzle.solution.length}` : '';
     const text = `Solved in ${steps(actions.length)}!${author}`;
+    const showSolved = () => this.hud.showMessage(text, { buttons });
     const buttons: MessageButton[] = [
+      { label: 'Replay', onClick: () => this.startReplay(puzzle, actions, showSolved) },
       { label: 'Restart', onClick: () => this.restartPuzzle() },
       { label: 'Library', onClick: () => this.showLibrary() },
     ];
     const entry = entryId === undefined ? undefined : getEntry(this.library, entryId);
     if (!entry || !entersBestScores(entry, actions.length)) {
-      this.hud.showMessage(text, { buttons });
+      showSolved();
       return;
     }
     // Into the best scores: the name, or skip
@@ -427,7 +461,7 @@ export class App {
       content: [input],
       buttons: [
         { label: 'Save', onClick: save },
-        { label: 'Skip', onClick: () => this.hud.showMessage(text, { buttons }) },
+        { label: 'Skip', onClick: showSolved },
       ],
     });
     input.focus();
@@ -547,12 +581,13 @@ export class App {
     } else if (edit.puzzle.solution) {
       text += `\nThe recorded solution is better or the same: ${steps(edit.puzzle.solution.length)}`;
     }
-    this.hud.showMessage(text, {
-      buttons: [
-        { label: 'Back to editor', onClick: () => this.backToEditor() },
-        { label: 'Restart', onClick: () => this.restartPuzzle() },
-      ],
-    });
+    const showSolved = () => this.hud.showMessage(text, { buttons });
+    const buttons: MessageButton[] = [
+      { label: 'Back to editor', onClick: () => this.backToEditor() },
+      { label: 'Replay', onClick: () => this.startReplay(edit.puzzle, actions, showSolved) },
+      { label: 'Restart', onClick: () => this.restartPuzzle() },
+    ];
+    showSolved();
   }
 
   private savePuzzle(): void {
@@ -583,11 +618,109 @@ export class App {
     return true;
   }
 
+  // The actions were played on that puzzle before: they solve it
+  private startReplay(puzzle: Puzzle, actions: Action[], onExit: () => void): void {
+    if (this.busy) return;
+    const state = startPuzzle(puzzle);
+    this.replay = { puzzle, actions: [...actions], index: 0, state, playing: false, onExit };
+    this.aiming = false;
+    this.hud.hideMessage();
+    this.board.render(state);
+    this.refresh();
+  }
+
+  private onReplayKey(event: KeyboardEvent): void {
+    if (event.code === 'ArrowLeft') this.replayBack();
+    else if (event.code === 'ArrowRight') void this.replayForward();
+    else if (event.code === 'Space') void this.replayPlay();
+    else if (event.code === 'Escape') this.exitReplay();
+    else return;
+    event.preventDefault();
+  }
+
+  // One step forward, animated. False if there was none.
+  private async replayForward(): Promise<boolean> {
+    const replay = this.replay;
+    if (!replay || this.busy || replay.index >= replay.actions.length) return false;
+    this.busy = true;
+    try {
+      const { state, turns } = applyAction(replay.state, replay.actions[replay.index]!);
+      let foes = foesLeft(replay.state);
+      for (const events of turns) {
+        await this.board.playTurn(events);
+        const deaths = events.filter((event) => event.type === 'foeDied').length;
+        this.sound.foeDeaths(deaths, STEP_MS);
+        foes -= deaths;
+        this.hud.setLiveStat(foes);
+      }
+      replay.state = state;
+      replay.index++;
+    } finally {
+      this.busy = false;
+    }
+    if (this.replay === replay) this.refresh();
+    return true;
+  }
+
+  // One step back, not animated: the actions before it are played again
+  private replayBack(): void {
+    const replay = this.replay;
+    if (!replay || this.busy || replay.index === 0) return;
+    replay.playing = false;
+    replay.index--;
+    replay.state = playActions(replay.puzzle, replay.actions.slice(0, replay.index));
+    this.board.render(replay.state);
+    this.refresh();
+  }
+
+  private async replayPlay(): Promise<void> {
+    const replay = this.replay;
+    if (!replay) return;
+    if (replay.playing) {
+      replay.playing = false;
+      this.refresh();
+      return;
+    }
+    if (this.busy || replay.index >= replay.actions.length) return;
+    replay.playing = true;
+    this.refresh();
+    while (replay.playing && this.replay === replay && (await this.replayForward())) await sleep(STEP_MS * 2);
+    replay.playing = false;
+    if (this.replay === replay) this.refresh();
+  }
+
+  // Back to what was there before the replay
+  private exitReplay(): void {
+    const replay = this.replay;
+    if (!replay) return;
+    replay.playing = false;
+    if (this.busy) {
+      setTimeout(() => this.exitReplay(), STEP_MS); // a step is being animated: exit once it's over
+      return;
+    }
+    this.replay = undefined;
+    if (this.editing) this.renderEdit();
+    else {
+      this.board.render(this.state);
+      this.refresh();
+    }
+    replay.onExit();
+  }
+
   private refresh(): void {
-    this.controls.hidden = this.editing;
-    this.editorControls.hidden = !this.editing;
+    this.controls.hidden = this.editing || this.replay !== undefined;
+    this.editorControls.hidden = !this.editing || this.replay !== undefined;
+    this.replayControls.hidden = this.replay === undefined;
     let stats: Stat[];
-    if (this.edit && this.editing) {
+    if (this.replay) {
+      const { puzzle, actions, index, state, playing } = this.replay;
+      stats = [
+        { label: 'Replay', value: puzzle.title || 'Untitled' },
+        { label: 'Foes', value: foesLeft(state), live: true },
+        { label: 'Step', value: `${index} / ${actions.length}` },
+      ];
+      this.replayView.update(index, actions.length, playing);
+    } else if (this.edit && this.editing) {
       const { puzzle, dirty } = this.edit;
       stats = [
         { label: 'Editing', value: `${puzzle.title || 'Untitled'}${dirty ? ' *' : ''}` },
@@ -627,6 +760,11 @@ export class App {
     });
     this.board.setAiming(this.aiming);
   }
+}
+
+// The state after playing the actions from the start of the puzzle
+function playActions(puzzle: Puzzle, actions: Action[]): GameState {
+  return actions.reduce((state, action) => applyAction(state, action).state, startPuzzle(puzzle));
 }
 
 function foesLeft(state: GameState): number {
