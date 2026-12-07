@@ -254,3 +254,44 @@ button[hidden] {
   float: right;
   margin-left: 24px;
 }
+
+.controls .group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.controls .group + .group {
+  padding-left: 8px;
+  border-left: 1px solid #333;
+}
+
+.controls input[type='number'] {
+  width: 4em;
+  padding: 6px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.stock-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.stock-control img {
+  height: 22px;
+}
+
+.stock-control b {
+  min-width: 1em;
+  text-align: center;
+}
+
+nav[hidden] {
+  display: none;
+}

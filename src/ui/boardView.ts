@@ -22,7 +22,7 @@ export class BoardView {
     });
   }
 
-  render(state: GameState): void {
+  render(state: Pick<GameState, 'rows' | 'cols' | 'objects'>): void {
     this.rows = state.rows;
     this.cols = state.cols;
     this.el.style.setProperty('--rows', String(state.rows));

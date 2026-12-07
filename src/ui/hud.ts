@@ -18,6 +18,7 @@ export type HudHandlers = {
   onSaveBoard: () => void;
   onRestart: () => void;
   onUndo: () => void;
+  onBackToEditor: () => void;
   onSound: () => void;
 };
 
@@ -30,6 +31,7 @@ export type HudData = {
   stats: Stat[];
   puzzle: boolean; // playing a puzzle: it can be restarted
   undo: boolean; // there is an action to undo
+  testing: boolean; // playing a puzzle from the editor
   toolStock: ToolStock;
   walk: boolean;
   aiming: boolean;
@@ -43,6 +45,7 @@ export class Hud {
   private readonly soundButton: HTMLButtonElement;
   private readonly restartButton: HTMLButtonElement;
   private readonly undoButton: HTMLButtonElement;
+  private readonly editorButton: HTMLButtonElement;
   private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
   private messageToken = 0;
 
@@ -67,6 +70,8 @@ export class Hud {
     this.restartButton.addEventListener('click', handlers.onRestart);
     this.undoButton = button(controls, '<kbd>U</kbd> undo', 'Undo the last action (it takes the step back too)');
     this.undoButton.addEventListener('click', handlers.onUndo);
+    this.editorButton = button(controls, 'back to editor', 'Back to the editor');
+    this.editorButton.addEventListener('click', handlers.onBackToEditor);
     this.soundButton = button(controls, '<img alt=""><kbd>M</kbd>', 'Sound on/off');
     this.soundButton.addEventListener('click', handlers.onSound);
   }
@@ -87,6 +92,7 @@ export class Hud {
     this.restartButton.hidden = !data.puzzle;
     this.undoButton.hidden = !data.puzzle;
     this.undoButton.disabled = !data.undo;
+    this.editorButton.hidden = !data.testing;
     this.soundButton.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
     for (const [tool, b] of this.toolButtons) {
       const stock = data.toolStock[tool];

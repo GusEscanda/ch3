@@ -3,6 +3,16 @@
 // Puzzle mode, the library and the editor here are a minimal, temporary front (docs/plan.md, 3b and 3e): Nico replaces
 // it with the full one (3c).
 import { Tool } from '../engine/constants';
+import {
+  editCopy,
+  fillRandom,
+  newPuzzle,
+  placeObject,
+  recordSolution,
+  removeObject,
+  setTexts,
+  setToolStock,
+} from '../engine/editor';
 import { newFreeGame, nextLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
 import {
@@ -12,9 +22,10 @@ import {
   entersBestScores,
   getEntry,
   removePuzzle,
+  updatePuzzle,
   type Library,
 } from '../engine/library';
-import { puzzleFromState, startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
+import { puzzleFromState, puzzleProblems, startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
 import { decodePuzzle, encodePuzzle } from '../engine/puzzleCodec';
 import {
   GameStatus,
@@ -26,6 +37,7 @@ import {
   type Pos,
 } from '../engine/types';
 import { BoardView, sleep, STEP_MS } from './boardView';
+import { EditorView } from './editorView';
 import { Hud, type MessageButton, type Stat } from './hud';
 import { libraryList, steps } from './libraryView';
 import { Sound } from './sound';
@@ -72,9 +84,13 @@ const KEY_TOOLS: Record<string, Tool> = {
 // far (the ones that did something)
 type PuzzleRun = { puzzle: Puzzle; entryId?: string; actions: Action[] };
 
+// The puzzle in the editor: entryId is its own puzzle in the library (none until it's saved: a new one or a copy)
+type EditSession = { puzzle: Puzzle; entryId?: string; dirty: boolean };
+
 export class App {
   private state: GameState;
-  private puzzleRun: PuzzleRun | undefined; // undefined = free mode
+  private puzzleRun: PuzzleRun | undefined; // undefined = free mode or editing
+  private edit: EditSession | undefined; // editing, or testing it if there is a puzzleRun too
   private busy = false; // animating: input is ignored
   private walk = false; // the W button: the next move walks
   private aiming = false; // waiting for the target of the guided teleport
@@ -82,6 +98,9 @@ export class App {
   private library = loadLibrary();
   private readonly board: BoardView;
   private readonly hud: Hud;
+  private readonly controls: HTMLElement;
+  private readonly editorControls: HTMLElement;
+  private readonly editor: EditorView;
   private readonly sound = new Sound();
 
   constructor(root: HTMLElement) {
@@ -93,6 +112,7 @@ export class App {
           <div class="message" hidden></div>
         </div>
         <nav class="controls"></nav>
+        <nav class="controls editor" hidden></nav>
       </div>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     this.board = new BoardView($('.board'), (pos) => this.onCellClick(pos));
@@ -104,7 +124,18 @@ export class App {
       onSaveBoard: () => this.saveBoard(),
       onRestart: () => this.restartPuzzle(),
       onUndo: () => this.undo(),
+      onBackToEditor: () => this.backToEditor(),
       onSound: () => this.toggleSound(),
+    });
+    this.controls = $('.controls');
+    this.editorControls = $('.controls.editor');
+    this.editor = new EditorView(this.editorControls, {
+      onFill: (brush, count) => this.changePuzzle((puzzle) => fillRandom(puzzle, brush, count, randomSeed())),
+      onStock: (tool, count) => this.changePuzzle((puzzle) => setToolStock(puzzle, tool, count)),
+      onTexts: () => this.editTexts(),
+      onTest: () => this.testPuzzle(),
+      onSave: () => this.savePuzzle(),
+      onClose: () => this.closeEditor(),
     });
     document.addEventListener('keydown', (event) => this.onKey(event));
     // Audio can only start after a user gesture
@@ -118,7 +149,7 @@ export class App {
   }
 
   private newGame(): void {
-    if (this.busy) return;
+    if (this.busy || !this.leaveEditor()) return;
     this.puzzleRun = undefined;
     this.state = newFreeGame(randomSeed());
     this.walk = false;
@@ -131,6 +162,7 @@ export class App {
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if (this.editing) return; // the editor has no keys
     const dir = KEY_DIRECTIONS[event.code];
     const tool = KEY_TOOLS[event.code];
     if (dir) this.move(dir, event.shiftKey);
@@ -148,6 +180,11 @@ export class App {
 
   // A click on the board: the target of the guided teleport, or one step towards the clicked cell
   private onCellClick(pos: Pos): void {
+    if (this.editing) {
+      const { brush } = this.editor;
+      this.changePuzzle((puzzle) => (brush === 'eraser' ? removeObject(puzzle, pos) : placeObject(puzzle, brush, pos)));
+      return;
+    }
     if (this.aiming) {
       this.setAiming(false);
       void this.play({ type: 'useTool', tool: Tool.GUIDED_TELEPORT, target: pos });
@@ -277,6 +314,8 @@ export class App {
       onShare: (id) => void this.share(id),
       onDelete: (id) => this.deletePuzzle(id),
       onScores: (id) => this.showScores(id, [{ label: 'Back', onClick: () => this.showLibrary() }]),
+      onEdit: (id) => this.openEditor(id),
+      onNew: () => this.openEditor(),
       onClose: () => this.hud.hideMessage(),
     });
     this.hud.showMessage('Puzzles', { content: [list] });
@@ -318,8 +357,9 @@ export class App {
     if (puzzle) this.startRun({ puzzle, entryId, actions: [] }, true);
   }
 
+  // From the library (with an entryId) it leaves the editor; without one, it's a test from the editor
   private startRun(run: PuzzleRun, intro: boolean): void {
-    if (this.busy) return;
+    if (this.busy || (run.entryId !== undefined && !this.leaveEditor())) return;
     const { puzzle } = run;
     this.puzzleRun = run;
     this.state = startPuzzle(puzzle);
@@ -355,6 +395,10 @@ export class App {
 
   private puzzleSolved({ puzzle, entryId, actions }: PuzzleRun): void {
     this.sound.play('levelCleared');
+    if (this.edit) {
+      this.solvedInEditor(this.edit, actions);
+      return;
+    }
     const author = puzzle.solution ? `\nThe author did it in ${puzzle.solution.length}` : '';
     const text = `Solved in ${steps(actions.length)}!${author}`;
     const buttons: MessageButton[] = [
@@ -405,9 +449,153 @@ export class App {
     this.hud.showMessage(`Best scores\n${entry.puzzle.title || 'Untitled'}`, { content: [list], buttons });
   }
 
+  private get editing(): boolean {
+    return this.edit !== undefined && this.puzzleRun === undefined;
+  }
+
+  // An own puzzle is edited as it is; a received one or a preset, as an own copy (saved only with Save).
+  // Without an id, a new puzzle.
+  private openEditor(entryId?: string): void {
+    if (this.busy || !this.leaveEditor()) return;
+    const entry = entryId === undefined ? undefined : getEntry(this.library, entryId);
+    if (entry?.origin === 'own') this.edit = { puzzle: entry.puzzle, entryId: entry.id, dirty: false };
+    else {
+      const puzzle = entry ? editCopy(entry.puzzle) : newPuzzle();
+      this.edit = { puzzle: { ...puzzle, author: loadName() }, dirty: entry !== undefined };
+    }
+    this.puzzleRun = undefined;
+    this.walk = false;
+    this.aiming = false;
+    this.hud.hideMessage();
+    this.renderEdit();
+  }
+
+  private renderEdit(): void {
+    if (!this.edit) return;
+    const { rows, cols, objects } = this.edit.puzzle;
+    this.board.render({ rows, cols, objects: objects.map((obj, id) => ({ ...obj, id })) });
+    this.refresh();
+  }
+
+  // The engine returns the same puzzle when nothing changes
+  private changePuzzle(change: (puzzle: Puzzle) => Puzzle): void {
+    if (!this.edit) return;
+    const puzzle = change(this.edit.puzzle);
+    if (puzzle === this.edit.puzzle) return;
+    this.edit = { ...this.edit, puzzle, dirty: true };
+    this.renderEdit();
+  }
+
+  private editTexts(): void {
+    if (!this.edit) return;
+    const { title, author, description } = this.edit.puzzle;
+    const field = <K extends 'input' | 'textarea'>(tag: K, value: string, placeholder: string) => {
+      const el = document.createElement(tag);
+      el.value = value;
+      el.placeholder = placeholder;
+      return el;
+    };
+    const titleEl = field('input', title, 'Title');
+    const authorEl = field('input', author, 'Author');
+    const descriptionEl = field('textarea', description, 'Description');
+    descriptionEl.rows = 3;
+    this.hud.showMessage('Puzzle texts', {
+      content: [titleEl, authorEl, descriptionEl],
+      buttons: [
+        {
+          label: 'OK',
+          onClick: () => {
+            this.hud.hideMessage();
+            const texts = { title: titleEl.value.trim(), author: authorEl.value.trim(), description: descriptionEl.value.trim() };
+            this.changePuzzle((puzzle) => setTexts(puzzle, texts));
+          },
+        },
+        { label: 'Cancel', onClick: () => this.hud.hideMessage() },
+      ],
+    });
+    titleEl.focus();
+  }
+
+  private testPuzzle(): void {
+    if (!this.edit) return;
+    const problems = puzzleProblems(this.edit.puzzle);
+    if (problems.length > 0) {
+      this.hud.showMessage(`It can't be played yet:\n${problems.join('\n')}`, {
+        buttons: [{ label: 'OK', onClick: () => this.hud.hideMessage() }],
+      });
+      return;
+    }
+    this.startRun({ puzzle: this.edit.puzzle, actions: [] }, false);
+  }
+
+  private backToEditor(): void {
+    if (this.busy || !this.edit) return;
+    this.puzzleRun = undefined;
+    this.walk = false;
+    this.aiming = false;
+    this.hud.hideMessage();
+    this.renderEdit();
+  }
+
+  // Solving it while testing records the solution, if it's better than the one it had
+  private solvedInEditor(edit: EditSession, actions: Action[]): void {
+    const recorded = recordSolution(edit.puzzle, actions);
+    let text = `Solved in ${steps(actions.length)}!`;
+    if (recorded !== edit.puzzle) {
+      this.edit = { ...edit, puzzle: recorded, dirty: true };
+      text += '\nSolution recorded (save the puzzle to keep it)';
+    } else if (edit.puzzle.solution) {
+      text += `\nThe recorded solution is better or the same: ${steps(edit.puzzle.solution.length)}`;
+    }
+    this.hud.showMessage(text, {
+      buttons: [
+        { label: 'Back to editor', onClick: () => this.backToEditor() },
+        { label: 'Restart', onClick: () => this.restartPuzzle() },
+      ],
+    });
+  }
+
+  private savePuzzle(): void {
+    if (!this.edit) return;
+    const { puzzle, entryId } = this.edit;
+    let id = entryId;
+    if (id !== undefined && getEntry(this.library, id)) this.setLibrary(updatePuzzle(this.library, id, puzzle));
+    else {
+      const added = addPuzzle(this.library, puzzle);
+      this.setLibrary(added.library);
+      id = added.id;
+    }
+    if (puzzle.author) saveName(puzzle.author);
+    this.edit = { puzzle, entryId: id, dirty: false };
+    this.refresh();
+    this.hud.showMessage('Saved to the library', { ms: LEVEL_MESSAGE_MS });
+  }
+
+  private closeEditor(): void {
+    if (!this.leaveEditor()) return;
+    this.newGame();
+  }
+
+  // Leaves the editor, asking first if there are unsaved changes. False if the player wants to stay.
+  private leaveEditor(): boolean {
+    if (this.edit?.dirty && !confirm('Discard the changes to the puzzle?')) return false;
+    this.edit = undefined;
+    return true;
+  }
+
   private refresh(): void {
+    this.controls.hidden = this.editing;
+    this.editorControls.hidden = !this.editing;
     let stats: Stat[];
-    if (this.puzzleRun) {
+    if (this.edit && this.editing) {
+      const { puzzle, dirty } = this.edit;
+      stats = [
+        { label: 'Editing', value: `${puzzle.title || 'Untitled'}${dirty ? ' *' : ''}` },
+        { label: 'Foes', value: puzzle.objects.filter((obj) => obj.kind === ObjectKind.FOE).length },
+        { label: 'Solution', value: puzzle.solution ? steps(puzzle.solution.length) : 'none (draft)' },
+      ];
+      this.editor.update(puzzle, dirty);
+    } else if (this.puzzleRun) {
       const { puzzle } = this.puzzleRun;
       stats = [
         { label: 'Puzzle', value: puzzle.title },
@@ -430,6 +618,7 @@ export class App {
     this.hud.update({
       stats,
       puzzle: this.puzzleRun !== undefined,
+      testing: this.edit !== undefined,
       undo: (this.puzzleRun?.actions.length ?? 0) > 0 && this.state.status !== GameStatus.CLEARED,
       toolStock: this.state.toolStock,
       walk: this.walk,
