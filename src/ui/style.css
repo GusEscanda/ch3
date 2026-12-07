@@ -229,3 +229,28 @@ button[hidden] {
 .library li button {
   padding: 2px 8px;
 }
+
+.message .card input,
+.message .card textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 6px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.scores {
+  margin: 12px 0 0;
+  padding-left: 1.5em;
+  text-align: left;
+}
+
+.scores b {
+  float: right;
+  margin-left: 24px;
+}

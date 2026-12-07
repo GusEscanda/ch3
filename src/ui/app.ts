@@ -5,7 +5,15 @@
 import { Tool } from '../engine/constants';
 import { newFreeGame, nextLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
-import { addPuzzle, addReceived, getEntry, removePuzzle, type Library } from '../engine/library';
+import {
+  addBestScore,
+  addPuzzle,
+  addReceived,
+  entersBestScores,
+  getEntry,
+  removePuzzle,
+  type Library,
+} from '../engine/library';
 import { puzzleFromState, startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
 import { decodePuzzle, encodePuzzle } from '../engine/puzzleCodec';
 import {
@@ -18,10 +26,10 @@ import {
   type Pos,
 } from '../engine/types';
 import { BoardView, sleep, STEP_MS } from './boardView';
-import { Hud, type Stat } from './hud';
+import { Hud, type MessageButton, type Stat } from './hud';
 import { libraryList, steps } from './libraryView';
 import { Sound } from './sound';
-import { loadLibrary, loadName, saveLibrary } from './storage';
+import { loadLibrary, loadName, saveLibrary, saveName } from './storage';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
@@ -95,6 +103,7 @@ export class App {
       onLibrary: () => this.showLibrary(),
       onSaveBoard: () => this.saveBoard(),
       onRestart: () => this.restartPuzzle(),
+      onUndo: () => this.undo(),
       onSound: () => this.toggleSound(),
     });
     document.addEventListener('keydown', (event) => this.onKey(event));
@@ -121,6 +130,7 @@ export class App {
 
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
     const dir = KEY_DIRECTIONS[event.code];
     const tool = KEY_TOOLS[event.code];
     if (dir) this.move(dir, event.shiftKey);
@@ -129,6 +139,7 @@ export class App {
     else if (event.code === 'KeyN') this.newGame();
     else if (event.code === 'KeyP') this.showLibrary();
     else if (event.code === 'KeyR') this.restartPuzzle();
+    else if (event.code === 'KeyU') this.undo();
     else if (event.code === 'KeyM') this.toggleSound();
     else if (event.code === 'Escape') this.setAiming(false);
     else return;
@@ -209,7 +220,14 @@ export class App {
         else await this.levelCleared();
       } else if (state.status === GameStatus.LOST) {
         this.sound.play('lost');
-        if (this.puzzleRun) this.hud.showMessage('You died', { buttons: [{ label: 'Restart', onClick: () => this.restartPuzzle() }] });
+        if (this.puzzleRun) {
+          this.hud.showMessage('You died', {
+            buttons: [
+              { label: 'Undo', onClick: () => this.undo() },
+              { label: 'Restart', onClick: () => this.restartPuzzle() },
+            ],
+          });
+        }
         else this.hud.showMessage('Game over', { buttons: [{ label: 'New game', onClick: () => this.newGame() }] });
       }
     } finally {
@@ -258,6 +276,7 @@ export class App {
       onPlay: (id) => this.openPuzzle(id),
       onShare: (id) => void this.share(id),
       onDelete: (id) => this.deletePuzzle(id),
+      onScores: (id) => this.showScores(id, [{ label: 'Back', onClick: () => this.showLibrary() }]),
       onClose: () => this.hud.hideMessage(),
     });
     this.hud.showMessage('Puzzles', { content: [list] });
@@ -320,12 +339,70 @@ export class App {
     if (this.puzzleRun) this.startRun({ ...this.puzzleRun, actions: [] }, false);
   }
 
-  private puzzleSolved({ puzzle, actions }: PuzzleRun): void {
+  // Back one action: the puzzle is played again without the last one, so the step is undone too.
+  // Also after dying, but not once solved.
+  private undo(): void {
+    const run = this.puzzleRun;
+    if (this.busy || !run || run.actions.length === 0 || this.state.status === GameStatus.CLEARED) return;
+    run.actions.pop();
+    this.state = run.actions.reduce((state, action) => applyAction(state, action).state, startPuzzle(run.puzzle));
+    this.walk = false;
+    this.aiming = false;
+    this.hud.hideMessage();
+    this.board.render(this.state);
+    this.refresh();
+  }
+
+  private puzzleSolved({ puzzle, entryId, actions }: PuzzleRun): void {
     this.sound.play('levelCleared');
     const author = puzzle.solution ? `\nThe author did it in ${puzzle.solution.length}` : '';
-    this.hud.showMessage(`Solved in ${steps(actions.length)}!${author}`, {
-      buttons: [{ label: 'Restart', onClick: () => this.restartPuzzle() }],
+    const text = `Solved in ${steps(actions.length)}!${author}`;
+    const buttons: MessageButton[] = [
+      { label: 'Restart', onClick: () => this.restartPuzzle() },
+      { label: 'Library', onClick: () => this.showLibrary() },
+    ];
+    const entry = entryId === undefined ? undefined : getEntry(this.library, entryId);
+    if (!entry || !entersBestScores(entry, actions.length)) {
+      this.hud.showMessage(text, { buttons });
+      return;
+    }
+    // Into the best scores: the name, or skip
+    const input = document.createElement('input');
+    input.value = loadName();
+    input.placeholder = 'Your name';
+    input.maxLength = 30;
+    const save = () => {
+      const name = input.value.trim();
+      if (!name) return;
+      saveName(name);
+      this.setLibrary(addBestScore(this.library, entry.id, name, actions.length));
+      this.showScores(entry.id, buttons);
+    };
+    input.addEventListener('keydown', (event) => event.key === 'Enter' && save());
+    this.hud.showMessage(`${text}\nYou made the best scores:`, {
+      content: [input],
+      buttons: [
+        { label: 'Save', onClick: save },
+        { label: 'Skip', onClick: () => this.hud.showMessage(text, { buttons }) },
+      ],
     });
+    input.focus();
+    input.select();
+  }
+
+  private showScores(id: string, buttons: MessageButton[]): void {
+    const entry = getEntry(this.library, id);
+    if (!entry) return;
+    const list = document.createElement('ol');
+    list.className = 'scores';
+    for (const { name, steps } of entry.bestScores) {
+      const item = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = String(steps);
+      item.append(`${name} `, b);
+      list.append(item);
+    }
+    this.hud.showMessage(`Best scores\n${entry.puzzle.title || 'Untitled'}`, { content: [list], buttons });
   }
 
   private refresh(): void {
@@ -353,6 +430,7 @@ export class App {
     this.hud.update({
       stats,
       puzzle: this.puzzleRun !== undefined,
+      undo: (this.puzzleRun?.actions.length ?? 0) > 0 && this.state.status !== GameStatus.CLEARED,
       toolStock: this.state.toolStock,
       walk: this.walk,
       aiming: this.aiming,
