@@ -59,7 +59,8 @@
   Es una herramienta de desarrollo, no parte del juego (no está en el `tsconfig`, corre con `vite-node`).
 - ✅ Publicado en GitHub Pages (2026-12-07): https://gusescanda.github.io/ch3/, con un workflow de GitHub Actions
   (`.github/workflows/pages.yml`) que en cada push a `main` corre los tests, hace el build y lo publica.
-- Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
+- Nico (front/UI) todavía no empezó a trabajar (2026-12-07: todavía no aceptó la invitación como colaborador del
+  repo). Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
   del modo puzzle (3c) es de Nico.
@@ -123,7 +124,8 @@ la UI llama al motor de puzzles. Incluye solo:
 
 #### 3c. UI completa del modo puzzle (Nico, issue #5)
 
-Lo que el front mínimo deja afuera a propósito, para que lo haga Nico (ver la sección 7 de las reglas):
+Lo que el front mínimo deja afuera a propósito, para que lo haga Nico (ver la sección 7 de las reglas). La lógica
+de la biblioteca y del editor la da el motor (3d): la UI muestra, recibe los clics y guarda en localStorage.
 - **Biblioteca** en localStorage: presets (solo lectura), propios y recibidos, con su `origin`; cargar, jugar,
   editar, guardar, borrar y compartir (copiar el link; solo si tiene solución).
 - **Tabla de mejores marcas** local por puzzle (nombre y pasos).
@@ -133,3 +135,35 @@ Lo que el front mínimo deja afuera a propósito, para que lo haga Nico (ver la 
 - **Deshacer** la última jugada (descuenta el paso; ver la sección 7 de las reglas).
 - **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).
+
+#### 3d. Motor del editor y de la biblioteca (Gustavo): lo próximo
+
+**Cómo arrancar:** en una sesión nueva, en una rama desde `main` actualizado (por ejemplo `editor-engine`). Leer la
+sección 7 de las reglas (biblioteca, editor, editar un puzzle ajeno) y este diseño, acordado el 2026-12-07.
+Primero `editor.ts`, después `library.ts`, cada uno con sus tests (un commit por cada uno).
+
+El editor es un modo del motor, como el libre y el puzzle: las operaciones son reglas del juego y van en el motor,
+con tests; la UI (Nico) solo las conecta con la pantalla.
+
+**`editor.ts`**: funciones puras, reciben un `Puzzle` y devuelven uno nuevo (no modifican el que reciben):
+- `newPuzzle()`: tablero vacío del tamaño del juego, stock en 0, textos vacíos.
+- `placeObject(puzzle, objeto)`: si la celda está ocupada, reemplaza lo que había; si es el héroe, lo saca de donde
+  estaba. Rechaza el héroe muerto y las herramientas con azar.
+- `removeObject(puzzle, pos)`: la goma.
+- `fillRandom(puzzle, objeto, cantidad, seed)`: en celdas vacías al azar (con `Rng`); si no hay lugar para todos,
+  pone los que entren.
+- `setToolStock(puzzle, herramienta, cantidad)`: entre 0 y `MAX_TOOL_STOCK`.
+- `setTexts(puzzle, { title, author, description })`.
+- `recordSolution(puzzle, jugadas)`: la verifica y la guarda solo si es mejor que la que había.
+- `editCopy(puzzle)`: la copia propia de un recibido o un preset: borrador sin solución, con "Based on *Título* by
+  *Autor*" al principio de la descripción.
+- Cualquier cambio en el tablero o el stock borra la solución (vuelve a borrador); cambiar los textos no.
+
+**`library.ts`**: la biblioteca como datos (el motor no puede usar localStorage: la UI guarda y lee el texto):
+- Cada entrada: id, puzzle, `origin` (`own` / `received` / `preset`) y tabla de mejores marcas.
+- `addPuzzle`, `updatePuzzle`, `removePuzzle` (los presets no se borran ni se modifican).
+- `addReceived(library, puzzle)`: al abrir un link; si ya estaba, no lo duplica.
+- `addBestScore(entrada, nombre, pasos)`: hasta 10 entradas, de menos a más pasos; en un empate, primero el que llegó
+  antes.
+- `serializeLibrary` / `parseLibrary`: con número de versión y tolerante a datos dañados.
+- Los presets no se guardan (vienen con el código; la lista los combina); solo se guarda su tabla de mejores marcas.
