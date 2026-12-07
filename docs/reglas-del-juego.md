@@ -253,7 +253,8 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
   Si algún día hay muchos usuarios, se reevalúa.
 - **Se puede guardar siempre**, con o sin solución (un borrador). **Solo se puede compartir si tiene solución.**
 - **Tabla de mejores marcas local por puzzle** ✅ (como la de la Palm: "Solved by / Steps"): al resolverlo te pide
-  el nombre para agregarte, o "cancelar" para no registrarte.
+  el nombre para agregarte, o "cancelar" para no registrarte. ✅ Hasta **10 entradas** por puzzle, de menos a más
+  pasos; en un empate queda primero el que llegó antes. La de los presets también se guarda (el preset no).
 - Presets conocidos: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways,
   El Renegau, Taxi!!, Walk (codificados en `chase/puzzle.py` y `Puzzles.txt`).
 
@@ -261,19 +262,22 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
 
 Como en la Palm, funciona como un programa de dibujo:
 - Todos los objetos del tablero se ofrecen como **"pinceles"**: elegís uno y lo vas poniendo en las celdas que quieras.
+- ✅ Poner un objeto en una celda ocupada **reemplaza** lo que había.
 - Una **goma** para quitar un objeto.
 - El **héroe es único**: al ponerlo en una celda se quita de donde estaba.
 - **Relleno al azar**: pedir que se coloquen X objetos de un tipo en celdas vacías al azar, para arrancar rápido
   diseños con muchos enemigos y después hacer el ajuste fino. ✅ Sirve para **cualquier objeto**.
 - **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado).
 - **Probar** ("play") en cualquier momento.
-- **Título y descripción.**
+- **Título y descripción.** ✅ El **autor** es un texto más del puzzle: la UI recuerda el último nombre usado y lo
+  propone.
 - ✅ **El editor solo arma tableros válidos** por construcción: un único héroe, un objeto por celda, solo herramientas
   sin azar y stock entre 0 y `MAX_TOOL_STOCK`. Lo que sí puede faltar mientras se edita (el héroe o los enemigos) deja
   al puzzle como borrador: se guarda, pero no se juega ni se comparte. El motor igual valida todo
   (`puzzleProblems`), para defenderse de un link armado a mano o de un error nuestro al guardar.
-- 💡 La solución del autor se graba al resolverlo jugando desde el editor (queda la mejor). Si después se modifica
-  el tablero, esa solución deja de valer y el puzzle vuelve a ser borrador hasta resolverlo de nuevo.
+- ✅ La solución del autor se graba al resolverlo jugando desde el editor (queda la mejor). Si después se modifica
+  el tablero **o el stock**, esa solución deja de valer y el puzzle vuelve a ser borrador hasta resolverlo de nuevo.
+  Cambiar el título, el autor o la descripción no la borra.
 
 **Guardar el tablero actual** ✅ (botón de la Palm): desde **cualquier modo** y en cualquier momento de una partida,
 guardar la configuración del tablero **con el stock de herramientas** como un puzzle borrador en la biblioteca, para
@@ -287,7 +291,8 @@ otro navegador nunca lo modifica. En cambio, cada puzzle de la biblioteca guarda
 - **Propio** (creado en el editor o guardado desde una partida): se edita directo.
 - **Recibido** (entró por un link) o **preset**: es de solo lectura. "Editar" crea una **copia propia**
   ("basado en *Título* de *Autor*") como **borrador sin solución**, y el original queda intacto. Así la copia no
-  sirve para ver la solución del autor.
+  sirve para ver la solución del autor. ✅ El "basado en…" va al principio de la **descripción** (texto editable, que
+  viaja en el link sin cambiar el formato).
 - Caso borde aceptado: si el autor abre su propio link en otro dispositivo, se lo trata como recibido (sin back no
   hay forma de saber que es la misma persona); a lo sumo tiene que volver a resolverlo.
 
