@@ -14,7 +14,8 @@ export type HudHandlers = {
   onTool: (tool: Tool) => void;
   onWalk: () => void;
   onNewGame: () => void;
-  onPuzzles: () => void;
+  onLibrary: () => void;
+  onSaveBoard: () => void;
   onRestart: () => void;
   onSound: () => void;
 };
@@ -54,7 +55,11 @@ export class Hud {
       this.toolButtons.set(tool, b);
     }
     button(controls, '<kbd>N</kbd> new game', 'New game').addEventListener('click', handlers.onNewGame);
-    button(controls, '<kbd>P</kbd> puzzles', 'Puzzles').addEventListener('click', handlers.onPuzzles);
+    button(controls, '<kbd>P</kbd> puzzles', 'Puzzle library').addEventListener('click', handlers.onLibrary);
+    button(controls, 'save board', 'Save the board to the library, as a draft puzzle').addEventListener(
+      'click',
+      handlers.onSaveBoard,
+    );
     this.restartButton = button(controls, '<kbd>R</kbd> restart', 'Restart the puzzle');
     this.restartButton.addEventListener('click', handlers.onRestart);
     this.soundButton = button(controls, '<img alt=""><kbd>M</kbd>', 'Sound on/off');
@@ -91,12 +96,13 @@ export class Hud {
     if (el) el.textContent = String(value);
   }
 
-  // A message over the board (one line per \n), with optional buttons. With `ms`, it hides by itself.
-  showMessage(text: string, options: { buttons?: MessageButton[]; ms?: number } = {}): void {
+  // A message over the board (one line per \n), with optional content and buttons. With `ms`, it hides by itself.
+  showMessage(text: string, options: { content?: Node[]; buttons?: MessageButton[]; ms?: number } = {}): void {
     const token = ++this.messageToken;
     const card = document.createElement('div');
     card.className = 'card';
     card.textContent = text;
+    if (options.content) card.append(...options.content);
     if (options.buttons) {
       const row = document.createElement('div');
       row.className = 'buttons';

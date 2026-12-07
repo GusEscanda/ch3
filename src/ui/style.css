@@ -194,3 +194,38 @@ button:disabled {
 button[hidden] {
   display: none;
 }
+
+.library {
+  max-height: 60vh;
+  overflow-y: auto;
+  font-size: 0.85em;
+  text-align: left;
+}
+
+.library ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-top: 1px solid #333;
+}
+
+.library li span {
+  opacity: 0.7;
+}
+
+.library li .buttons {
+  margin: 0 0 0 auto;
+  gap: 4px;
+}
+
+.library li button {
+  padding: 2px 8px;
+}

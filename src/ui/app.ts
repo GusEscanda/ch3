@@ -1,12 +1,13 @@
 // Controller of the game screen: keeps the game state, sends the player's actions to the engine and
 // animates the resulting events. The engine knows nothing about this.
-// Puzzle mode here is a minimal, temporary front (docs/plan.md, 3b): Nico replaces it with the full one (3c).
+// Puzzle mode, the library and the editor here are a minimal, temporary front (docs/plan.md, 3b and 3e): Nico replaces
+// it with the full one (3c).
 import { Tool } from '../engine/constants';
 import { newFreeGame, nextLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
-import { PRESETS } from '../engine/presets';
-import { startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
-import { decodePuzzle } from '../engine/puzzleCodec';
+import { addPuzzle, addReceived, getEntry, removePuzzle, type Library } from '../engine/library';
+import { puzzleFromState, startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
+import { decodePuzzle, encodePuzzle } from '../engine/puzzleCodec';
 import {
   GameStatus,
   ObjectKind,
@@ -18,7 +19,9 @@ import {
 } from '../engine/types';
 import { BoardView, sleep, STEP_MS } from './boardView';
 import { Hud, type Stat } from './hud';
+import { libraryList, steps } from './libraryView';
 import { Sound } from './sound';
+import { loadLibrary, loadName, saveLibrary } from './storage';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
@@ -57,8 +60,9 @@ const KEY_TOOLS: Record<string, Tool> = {
   KeyB: Tool.BIG_BOMB,
 };
 
-// The puzzle being played and the actions played so far (the ones that did something)
-type PuzzleRun = { puzzle: Puzzle; actions: Action[] };
+// The puzzle being played, its id in the library (none while testing it from the editor) and the actions played so
+// far (the ones that did something)
+type PuzzleRun = { puzzle: Puzzle; entryId?: string; actions: Action[] };
 
 export class App {
   private state: GameState;
@@ -67,6 +71,7 @@ export class App {
   private walk = false; // the W button: the next move walks
   private aiming = false; // waiting for the target of the guided teleport
   private highScore = loadHighScore();
+  private library = loadLibrary();
   private readonly board: BoardView;
   private readonly hud: Hud;
   private readonly sound = new Sound();
@@ -87,7 +92,8 @@ export class App {
       onTool: (tool) => this.useTool(tool),
       onWalk: () => this.toggleWalk(),
       onNewGame: () => this.newGame(),
-      onPuzzles: () => this.showPuzzles(),
+      onLibrary: () => this.showLibrary(),
+      onSaveBoard: () => this.saveBoard(),
       onRestart: () => this.restartPuzzle(),
       onSound: () => this.toggleSound(),
     });
@@ -121,7 +127,7 @@ export class App {
     else if (tool) this.useTool(tool);
     else if (event.code === 'KeyW') this.toggleWalk();
     else if (event.code === 'KeyN') this.newGame();
-    else if (event.code === 'KeyP') this.showPuzzles();
+    else if (event.code === 'KeyP') this.showLibrary();
     else if (event.code === 'KeyR') this.restartPuzzle();
     else if (event.code === 'KeyM') this.toggleSound();
     else if (event.code === 'Escape') this.setAiming(false);
@@ -221,7 +227,7 @@ export class App {
     this.refresh();
   }
 
-  // A link to a puzzle (#p=<code>) opens it, if its solution solves it
+  // A link to a puzzle (#p=<code>) opens it, if its solution solves it, and adds it to the library
   private async openLink(): Promise<void> {
     const code = new URLSearchParams(location.hash.slice(1)).get('p');
     if (!code) return;
@@ -232,26 +238,71 @@ export class App {
       if (!puzzle.solution) throw new Error('The puzzle has no solution');
       const verification = verifySolution(puzzle, puzzle.solution);
       if (!verification.ok) throw new Error(verification.reason);
-      this.openPuzzle(puzzle);
+      const { library, id } = addReceived(this.library, puzzle);
+      this.setLibrary(library);
+      this.openPuzzle(id);
     } catch (error) {
       console.warn('Invalid puzzle link:', error);
       this.hud.showMessage('Invalid puzzle link', { ms: LEVEL_MESSAGE_MS * 2 });
     }
   }
 
-  private showPuzzles(): void {
-    if (this.busy) return;
-    this.hud.showMessage('Puzzles', {
-      buttons: [
-        ...PRESETS.map((puzzle) => ({ label: puzzle.title, onClick: () => this.openPuzzle(puzzle) })),
-        { label: 'Cancel', onClick: () => this.hud.hideMessage() },
-      ],
-    });
+  private setLibrary(library: Library): void {
+    this.library = library;
+    saveLibrary(library);
   }
 
-  private openPuzzle(puzzle: Puzzle, intro = true): void {
+  private showLibrary(): void {
     if (this.busy) return;
-    this.puzzleRun = { puzzle, actions: [] };
+    const list = libraryList(this.library, {
+      onPlay: (id) => this.openPuzzle(id),
+      onShare: (id) => void this.share(id),
+      onDelete: (id) => this.deletePuzzle(id),
+      onClose: () => this.hud.hideMessage(),
+    });
+    this.hud.showMessage('Puzzles', { content: [list] });
+  }
+
+  // Copies the link to the puzzle (it has a solution: the library only offers it then)
+  private async share(id: string): Promise<void> {
+    const puzzle = getEntry(this.library, id)?.puzzle;
+    if (!puzzle) return;
+    const link = `${location.origin}${location.pathname}#p=${await encodePuzzle(puzzle)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.hud.showMessage('Link copied', { ms: LEVEL_MESSAGE_MS });
+    } catch {
+      this.hud.showMessage(`Copy this link:\n${link}`, { buttons: [{ label: 'OK', onClick: () => this.hud.hideMessage() }] });
+    }
+  }
+
+  private deletePuzzle(id: string): void {
+    const title = getEntry(this.library, id)?.puzzle.title || 'Untitled';
+    if (!confirm(`Delete "${title}"?`)) return;
+    this.setLibrary(removePuzzle(this.library, id));
+    this.showLibrary();
+  }
+
+  // The board and stock as a draft puzzle in the library, from any mode
+  private saveBoard(): void {
+    if (this.busy) return;
+    const title = this.puzzleRun
+      ? `${this.puzzleRun.puzzle.title || 'Untitled'}, step ${this.state.steps}`
+      : `Level ${this.state.level ?? 0}, step ${this.state.steps}`;
+    const puzzle: Puzzle = { ...puzzleFromState(this.state), title, author: loadName() };
+    this.setLibrary(addPuzzle(this.library, puzzle).library);
+    this.hud.showMessage(`Saved to the library as "${title}"`, { ms: LEVEL_MESSAGE_MS * 2 });
+  }
+
+  private openPuzzle(entryId: string): void {
+    const puzzle = getEntry(this.library, entryId)?.puzzle;
+    if (puzzle) this.startRun({ puzzle, entryId, actions: [] }, true);
+  }
+
+  private startRun(run: PuzzleRun, intro: boolean): void {
+    if (this.busy) return;
+    const { puzzle } = run;
+    this.puzzleRun = run;
     this.state = startPuzzle(puzzle);
     this.walk = false;
     this.aiming = false;
@@ -260,12 +311,13 @@ export class App {
     this.refresh();
     if (!intro) return;
     const solved = puzzle.solution ? `solved in ${steps(puzzle.solution.length)}` : 'not solved yet';
-    const lines = [puzzle.title, puzzle.description, `by ${puzzle.author}, ${solved}`].filter((line) => line !== '');
+    const by = puzzle.author ? `by ${puzzle.author}, ${solved}` : solved;
+    const lines = [puzzle.title, puzzle.description, by].filter((line) => line !== '');
     this.hud.showMessage(lines.join('\n'), { buttons: [{ label: 'Play', onClick: () => this.hud.hideMessage() }] });
   }
 
   private restartPuzzle(): void {
-    if (this.puzzleRun) this.openPuzzle(this.puzzleRun.puzzle, false);
+    if (this.puzzleRun) this.startRun({ ...this.puzzleRun, actions: [] }, false);
   }
 
   private puzzleSolved({ puzzle, actions }: PuzzleRun): void {
@@ -308,10 +360,6 @@ export class App {
     });
     this.board.setAiming(this.aiming);
   }
-}
-
-function steps(count: number): string {
-  return count === 1 ? '1 step' : `${count} steps`;
 }
 
 function foesLeft(state: GameState): number {
