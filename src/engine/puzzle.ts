@@ -22,6 +22,14 @@ export type Verification = { ok: true; steps: number } | { ok: false; reason: st
 
 // What keeps the puzzle from being played. Empty means it's a valid puzzle (it may still have no solution).
 export function puzzleProblems(puzzle: Puzzle): string[] {
+  const problems = draftProblems(puzzle);
+  if (!puzzle.objects.some((obj) => obj.kind === ObjectKind.HERO)) problems.push('A puzzle needs exactly one hero, got 0');
+  if (!puzzle.objects.some((obj) => obj.kind === ObjectKind.FOE)) problems.push('A puzzle needs at least one foe');
+  return problems;
+}
+
+// What keeps the puzzle from being even a draft, as the editor builds them: a draft may have no hero or no foes
+export function draftProblems(puzzle: Puzzle): string[] {
   const problems: string[] = [];
   const { rows, cols } = puzzle;
   if (rows !== Settings.BOARD_ROWS || cols !== Settings.BOARD_COLS) {
@@ -41,8 +49,7 @@ export function puzzleProblems(puzzle: Puzzle): string[] {
     if (obj.kind === ObjectKind.TOOL && !isPuzzleTool(obj.tool)) problems.push(`A ${obj.tool} at ${row},${col}`);
   }
   const heroes = puzzle.objects.filter((obj) => obj.kind === ObjectKind.HERO).length;
-  if (heroes !== 1) problems.push(`A puzzle needs exactly one hero, got ${heroes}`);
-  if (!puzzle.objects.some((obj) => obj.kind === ObjectKind.FOE)) problems.push('A puzzle needs at least one foe');
+  if (heroes > 1) problems.push(`A puzzle needs exactly one hero, got ${heroes}`);
 
   for (const [tool, count] of Object.entries(puzzle.toolStock)) {
     if (!isPuzzleTool(tool)) problems.push(`A ${tool} in the stock`);
