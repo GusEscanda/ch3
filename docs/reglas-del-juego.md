@@ -266,7 +266,8 @@ Como en la Palm, funciona como un programa de dibujo:
 - Una **goma** para quitar un objeto.
 - El **héroe es único**: al ponerlo en una celda se quita de donde estaba.
 - **Relleno al azar**: pedir que se coloquen X objetos de un tipo en celdas vacías al azar, para arrancar rápido
-  diseños con muchos enemigos y después hacer el ajuste fino. ✅ Sirve para **cualquier objeto**.
+  diseños con muchos enemigos y después hacer el ajuste fino. ✅ Sirve para **cualquier objeto salvo el héroe**
+  (es único: se pone con el pincel).
 - **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado).
 - **Probar** ("play") en cualquier momento.
 - **Título y descripción.** ✅ El **autor** es un texto más del puzzle: la UI recuerda el último nombre usado y lo
