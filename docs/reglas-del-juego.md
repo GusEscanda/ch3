@@ -169,9 +169,10 @@ Simular el paso igual es la mejor implementación: es simple y va a seguir siend
   acertar, y en tableros muy llenos podía terminar en una celda ocupada).
 - ✅ El teleport guiado puede ir a cualquier celda, también ocupada: el héroe "llega" y se aplica la tabla de choques
   (junta una herramienta, muere en un enemigo o un fuego). Como en `chase/`.
-- ✅ **Provisorio**: si no hay ninguna celda candidata (ninguna segura para el teleport seguro, o ninguna vacía),
-  **el teleport no se usa**: no transcurre el turno, no cuenta paso y no se gasta la herramienta. La UI debería avisar.
-  Hay que revisarlo jugando. [❓](#p7)
+- ✅ Si no hay ninguna celda candidata (ninguna segura para el teleport seguro, o ninguna vacía), **el teleport no
+  se usa**: es como si no se hubiera tocado el botón (no transcurre el turno, no cuenta paso y no se gasta la
+  herramienta). La UI debería avisar. Decidido el 2026-12-07 (era P7, provisorio); se descartó que el seguro se
+  comportara como un teleport común.
 - La interfaz muestra el stock con 5 circulitos (o un símbolo de infinito).
 
 Cómo estaba en `chase/`: el stock era un número por herramienta con dos valores mágicos: `100` = infinito
@@ -309,7 +310,7 @@ El botón **◀◀** de la Palm (abajo a la derecha en las capturas de modo puzz
 de guardar) era **reiniciar el puzzle**, para hacer otro intento si te ves perdido. Es lo mismo que morir a propósito
 y aceptar "volver a intentar", pero más directo: **se mantiene**.
 
-### Desafíos y respuestas (modelo revisable)
+### Desafíos y respuestas (modelo revisable) [❓](#p8)
 
 La idea de `chase/`: alguien crea un puzzle y desafía a otro mandándole el link; el que lo resuelve en ≤ pasos que
 el autor puede "responder" mandando otro link con su nombre, un mensaje y su solución, que el autor puede
@@ -433,7 +434,6 @@ Para cambiar:
 Las anclas `pN` son fijas: al resolver una pregunta se borra de la lista sin renumerar las demás, y una pregunta
 nueva usa el número siguiente al más alto que se haya usado (aunque queden huecos).
 
-- <a id="p7"></a>**P7 · Teleport seguro sin celdas seguras** (decisión provisoria, revisar con el juego funcionando):
-  por ahora **no se usa** (implementado). La alternativa es que se comporte como un teleport común, gastando el seguro.
-  Decidir jugando, cuando se vean sus consecuencias.
+- <a id="p8"></a>**P8 · Respuestas a desafíos**: cómo le manda el desafiado su solución al autor (y si se mantiene
+  la idea de `chase/`). Ver "Desafíos y respuestas" en la sección 7. Pendiente de discutir; no bloquea nada.
 - <a id="p6"></a>**P6 · Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.

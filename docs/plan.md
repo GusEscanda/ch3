@@ -2,10 +2,11 @@
 
 > Dónde estamos y qué sigue. Se actualiza al cerrar cada etapa.
 
-## Estado (2026-12-05)
+## Estado (2026-12-07)
 
 - ✅ Reglas y decisiones de diseño reconstruidas y discutidas: [`reglas-del-juego.md`](reglas-del-juego.md).
-  Queda 1 pregunta pendiente (P6, orientación) al final del documento; no bloquea el motor del modo libre.
+  Quedan 2 preguntas pendientes al final del documento: P6 (orientación, con el diseño de Nico) y P8 (respuestas a
+  desafíos, a discutir). Ninguna bloquea el motor.
 - ✅ Esqueleto del proyecto: Vite + TypeScript estricto + Vitest, Node vía nvm, repo en GitHub (`GusEscanda/ch3`).
 - ✅ Código de `chase/` y capturas de la Palm copiados en [`reference/`](../reference/README.md) para consulta.
 - ✅ Motor, etapa 1 (2026-12-05): modelo, tabla de choques y turno (héroe + enemigos simultáneos), con tests.
@@ -20,7 +21,8 @@
   Si `turns` está vacío, la acción no hizo nada (no cuenta paso).
 - ✅ Motor, etapa 3 (2026-12-05): herramientas (acción `useTool`): bombas chica y grande, teleports común, seguro y
   guiado. `random.ts`: generador con semilla (mulberry32); su estado va en `GameState.rngState` (`createGame({ seed })`),
-  y sin semilla los teleports al azar tiran error (puzzle). P7 (teleport seguro sin celdas seguras) quedó con una decisión provisoria: revisarla al tener el juego jugable.
+  y sin semilla los teleports al azar tiran error (puzzle). P7 (teleport sin celdas candidatas: no se usa) quedó
+  decidida el 2026-12-07.
 - ✅ Motor, etapa 4 (2026-12-05): niveles del modo libre (`freeMode.ts`: `newFreeGame(seed)`, `nextLevel(state)`,
   `foeCount(level)`) y seguridad del tablero (`boardSafety(state)` en `game.ts`). `GameState.level` solo en modo libre.
   `Rng` en `random.ts` agrega enteros, distribución normal y muestreo sin repetición.
@@ -62,8 +64,10 @@
 - Nico (front/UI) todavía no empezó a trabajar (2026-12-07: todavía no aceptó la invitación como colaborador del
   repo). Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
-  es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
-  del modo puzzle (3c) es de Nico.
+  es el click del sonido. Mientras tanto Gustavo hace fronts mínimos y provisorios del modo puzzle (3b) y del editor
+  y la biblioteca (3e); la UI completa del modo puzzle (3c) es de Nico.
+- ✅ Motor del editor y de la biblioteca (2026-12-07, PR #16): `editor.ts` y `library.ts` (ver 3d).
+  **El motor está completo** salvo las respuestas a desafíos (P8, a discutir).
 - ✅ Front mínimo del modo puzzle (2026-12-06, PR #9; mergeado sin el OK de Nico como excepción, porque todavía no
   había empezado): un modo puzzle
   dentro del mismo `App` (`app.ts`), sin pantalla aparte. Botón y tecla P (lista de presets), R (reiniciar), N
@@ -86,8 +90,7 @@ Lo justo para jugar el modo libre en el browser: dibujar el tablero, teclado, bo
 básica a partir de los eventos. Nico lo pule después. Pendiente para pulir: mira
 precisa del teleport guiado, swipes, orientación (P6: hoy es horizontal y en el teléfono queda chico), diseño.
 
-Al tenerlo jugable, revisar las decisiones provisorias de `reglas-del-juego.md` (por ahora, P7: teleport seguro sin
-celdas seguras).
+Las decisiones provisorias de `reglas-del-juego.md` se revisaron con el juego jugable (P7 quedó como estaba).
 
 ### 3. Modo puzzle
 
@@ -136,62 +139,67 @@ de la biblioteca y del editor la da el motor (3d): la UI muestra, recibe los cli
 - **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).
 
-#### 3d. ✅ Motor del editor y de la biblioteca (Gustavo, rama `editor-engine`)
+#### 3d. ✅ Motor del editor y de la biblioteca (Gustavo)
 
-- ✅ `editor.ts` (2026-12-07), con tests. Como lo planeado abajo, con estos detalles:
-  - Los pinceles son un `Brush` (un objeto sin posición): `placeObject(puzzle, pincel, pos)` y
-    `fillRandom(puzzle, pincel, cantidad, seed)`.
-  - Lo que el editor no permite (héroe muerto, herramientas con azar, fuera del tablero, stock fuera de rango,
-    `fillRandom` con el héroe) tira error: la UI solo ofrece pinceles válidos.
-  - Un cambio que no cambia nada (poner lo que ya estaba, borrar una celda vacía, el mismo stock) devuelve el mismo
-    puzzle, con su solución.
-  - `recordSolution` devuelve el mismo puzzle si la solución no vale o no es mejor (en un empate queda la vieja).
-  - `editCopy`: autor vacío (la UI propone el último usado) y la descripción empieza con
-    `Based on "Título" by Autor` (sin " by …" si no tiene autor) y un salto de línea.
-- ✅ `library.ts` (2026-12-07), con tests. Como lo planeado abajo, con estos detalles:
-  - `Library` = puzzles guardados (propios y recibidos) + mejores marcas de los presets + `nextId` (los ids no se
-    reusan). `libraryEntries` da la lista completa (presets primero) y `getEntry(library, id)` una entrada; el id de
-    un preset es `preset:` + su título.
-  - `addPuzzle` / `addReceived` devuelven `{ library, id }`. `addReceived` no duplica: si ya hay un puzzle igual
-    (propio, recibido o preset; mismo tablero, stock y textos, sin importar la solución), devuelve el id que tenía.
-  - `updatePuzzle` solo modifica propios (un recibido o un preset se edita con `editCopy`); `removePuzzle` borra
-    propios y recibidos. Los dos tiran error con un preset.
-  - `addBestScore(library, id, nombre, pasos)` (por id, porque las marcas de los presets se guardan aparte) y
-    `entersBestScores(entrada, pasos)`, para que la UI pida el nombre solo si entra en la tabla.
-  - En localStorage cada puzzle va en el formato del link sin comprimir (`puzzleToPayload` / `puzzleFromPayload`,
-    ahora exportadas por `puzzleCodec.ts`). `parseLibrary` nunca tira error: deja afuera lo dañado y, si el texto no
-    es una biblioteca (o es de otra versión), devuelve una vacía.
-  - `puzzle.ts` agrega `draftProblems`: lo que impide que sea siquiera un borrador (lo que el editor nunca arma).
-    `puzzleProblems` = `draftProblems` + que falte el héroe o los enemigos.
+Completo (2026-12-07, PR #16). El editor es un modo del motor, como el libre y el puzzle: las operaciones son reglas
+del juego y van en el motor, con tests; la UI solo las conecta con la pantalla.
 
-**3d completo** (falta el PR).
-
-**Cómo arrancar:** en una sesión nueva, en una rama desde `main` actualizado (por ejemplo `editor-engine`). Leer la
-sección 7 de las reglas (biblioteca, editor, editar un puzzle ajeno) y este diseño, acordado el 2026-12-07.
-Primero `editor.ts`, después `library.ts`, cada uno con sus tests (un commit por cada uno).
-
-El editor es un modo del motor, como el libre y el puzzle: las operaciones son reglas del juego y van en el motor,
-con tests; la UI (Nico) solo las conecta con la pantalla.
-
-**`editor.ts`**: funciones puras, reciben un `Puzzle` y devuelven uno nuevo (no modifican el que reciben):
+**`editor.ts`**: funciones puras, reciben un `Puzzle` y devuelven uno nuevo (no modifican el que reciben).
 - `newPuzzle()`: tablero vacío del tamaño del juego, stock en 0, textos vacíos.
-- `placeObject(puzzle, objeto)`: si la celda está ocupada, reemplaza lo que había; si es el héroe, lo saca de donde
-  estaba. Rechaza el héroe muerto y las herramientas con azar.
-- `removeObject(puzzle, pos)`: la goma.
-- `fillRandom(puzzle, objeto, cantidad, seed)`: en celdas vacías al azar (con `Rng`); si no hay lugar para todos,
-  pone los que entren.
-- `setToolStock(puzzle, herramienta, cantidad)`: entre 0 y `MAX_TOOL_STOCK`.
-- `setTexts(puzzle, { title, author, description })`.
-- `recordSolution(puzzle, jugadas)`: la verifica y la guarda solo si es mejor que la que había.
-- `editCopy(puzzle)`: la copia propia de un recibido o un preset: borrador sin solución, con "Based on *Título* by
-  *Autor*" al principio de la descripción.
-- Cualquier cambio en el tablero o el stock borra la solución (vuelve a borrador); cambiar los textos no.
+- Los pinceles son un `Brush` (un objeto sin posición). `placeObject(puzzle, pincel, pos)`: si la celda está ocupada,
+  reemplaza lo que había; el héroe es único (lo saca de donde estaba). `removeObject(puzzle, pos)`: la goma.
+- `fillRandom(puzzle, pincel, cantidad, seed)`: en celdas vacías al azar; si no hay lugar para todos, pone los que
+  entren. No acepta el héroe.
+- `setToolStock(puzzle, herramienta, cantidad)` (entre 0 y `MAX_TOOL_STOCK`) y
+  `setTexts(puzzle, { title, author, description })`.
+- `recordSolution(puzzle, jugadas)`: la verifica y la guarda solo si es mejor que la que había (en un empate queda
+  la vieja); si no, devuelve el mismo puzzle.
+- `editCopy(puzzle)`: la copia propia de un recibido o un preset: borrador sin solución, autor vacío (la UI propone
+  el último usado) y la descripción empieza con `Based on "Título" by Autor` y un salto de línea.
+- Cualquier cambio en el tablero o el stock borra la solución (vuelve a borrador); cambiar los textos no. Un cambio
+  que no cambia nada devuelve el mismo puzzle, con su solución.
+- Lo que el editor no permite (héroe muerto, herramientas con azar, fuera del tablero, stock fuera de rango) tira
+  error: la UI solo ofrece pinceles válidos.
 
-**`library.ts`**: la biblioteca como datos (el motor no puede usar localStorage: la UI guarda y lee el texto):
-- Cada entrada: id, puzzle, `origin` (`own` / `received` / `preset`) y tabla de mejores marcas.
-- `addPuzzle`, `updatePuzzle`, `removePuzzle` (los presets no se borran ni se modifican).
-- `addReceived(library, puzzle)`: al abrir un link; si ya estaba, no lo duplica.
-- `addBestScore(entrada, nombre, pasos)`: hasta 10 entradas, de menos a más pasos; en un empate, primero el que llegó
-  antes.
-- `serializeLibrary` / `parseLibrary`: con número de versión y tolerante a datos dañados.
-- Los presets no se guardan (vienen con el código; la lista los combina); solo se guarda su tabla de mejores marcas.
+**`library.ts`**: la biblioteca como datos (el motor no puede usar localStorage: la UI guarda y lee el texto).
+- `Library` = puzzles guardados (propios y recibidos) + mejores marcas de los presets + `nextId` (los ids no se
+  reusan). Los presets no se guardan: vienen con el código. `libraryEntries` da la lista completa (presets primero) y
+  `getEntry(library, id)` una entrada (id, `origin`, puzzle y mejores marcas); el id de un preset es `preset:` + su
+  título.
+- `addPuzzle` / `addReceived` devuelven `{ library, id }`. `addReceived` (al abrir un link) no duplica: si ya hay un
+  puzzle igual (propio, recibido o preset; mismo tablero, stock y textos, sin importar la solución), devuelve el id
+  que tenía.
+- `updatePuzzle` solo modifica propios (un recibido o un preset se edita con `editCopy`); `removePuzzle` borra
+  propios y recibidos. Los dos tiran error con un preset.
+- `addBestScore(library, id, nombre, pasos)`: hasta 10, de menos a más pasos; en un empate, primero el que llegó
+  antes. `entersBestScores(entrada, pasos)`, para que la UI pida el nombre solo si entra en la tabla.
+- `serializeLibrary` / `parseLibrary`: con número de versión; cada puzzle va en el formato del link sin comprimir
+  (`puzzleToPayload` / `puzzleFromPayload`, de `puzzleCodec.ts`). `parseLibrary` nunca tira error: deja afuera lo
+  dañado y, si el texto no es una biblioteca (o es de otra versión), devuelve una vacía.
+- `puzzle.ts`: `draftProblems` es lo que impide que sea siquiera un borrador (lo que el editor nunca arma);
+  `puzzleProblems` = `draftProblems` + que falte el héroe o los enemigos.
+
+#### 3e. Front mínimo del editor y de la biblioteca (Gustavo): lo próximo
+
+Decidido el 2026-12-07: como el 3b, **provisorio**. Nico todavía no empezó y no va a empezar pronto, y un front que
+ya usa todo el motor le sirve de ejemplo de la API y de para qué es cada función; él lo reemplaza o lo mejora en el
+3c. Toca `src/ui/` (el área de Nico): mientras él no haya empezado, se mergea sin su OK, como el PR #9.
+
+Alcance (acordado el 2026-12-07):
+- **Biblioteca** en localStorage: la lista (presets, propios y recibidos) con jugar, editar, borrar y compartir
+  (copiar el link, solo si tiene solución). Abrir un link lo agrega como recibido.
+- **Guardar el tablero actual** como borrador, desde cualquier modo.
+- **Editor**: pinceles, goma, relleno al azar, stock, título, autor y descripción, probar, grabar la solución al
+  resolverlo, guardar.
+- **Mejores marcas**: al resolver, pedir el nombre si entra en la tabla; mostrar la tabla.
+- **Deshacer** (solo al jugar un puzzle, también al probarlo desde el editor): vuelve una jugada atrás y descuenta
+  el paso (`startPuzzle` + las jugadas que quedan).
+- **Replay** de tu propia solución (sección 7 de las reglas): al resolver cualquier puzzle, la que acabás de jugar;
+  en un puzzle propio, también la solución grabada. Nunca la del autor de un recibido o un preset. Se mira en el
+  tablero, avanzando y retrocediendo de a un paso.
+- Queda para el 3c (Nico): la mira precisa del teleport guiado y el diseño.
+
+### 4. Respuestas a desafíos: pendiente de discutir
+
+Mandarle al autor tu solución (ver "Desafíos y respuestas" en la sección 7 de las reglas y P8). El modelo no está
+cerrado; se discute antes de programar nada.
