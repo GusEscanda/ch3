@@ -33,6 +33,8 @@ npm run dev        # servidor de desarrollo
 npm test           # tests en modo watch
 npm run test:run   # tests una vez
 npm run build      # tsc + build estático en dist/
+npm run solve -- "<título>" [máx. pasos]   # solución más corta de un preset (scripts/solvePuzzle.ts)
+npm run solve -- "<título>" --show         # la solución del preset, paso a paso, en texto
 ```
 
 ## Arquitectura
