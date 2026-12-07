@@ -55,7 +55,8 @@
   sola vez con un script que no quedó en el repo: de acá en adelante los presets se editan en `presets.ts`.
   **El motor de puzzles está completo.** Soluciones de los presets: los 12 tienen la **más corta posible**, verificadas
   por un test. Las encontró `scripts/solvePuzzle.ts` (2026-12-06), un buscador por fuerza bruta que prueba todas las
-  jugadas paso a paso sin repetir estados (`npm run solve -- "<título>" [máx. pasos]`); cada preset tarda segundos.
+  jugadas paso a paso sin repetir estados; cada preset tarda segundos. Con `--show` muestra la solución de un preset
+  paso a paso, como tableros de texto (cómo se corre: `README.md` y `CLAUDE.md`).
   Es una herramienta de desarrollo, no parte del juego (no está en el `tsconfig`, corre con `vite-node`).
 - Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
