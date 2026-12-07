@@ -38,6 +38,5 @@ export const Settings = {
     [Tool.SMALL_BOMB]: 2,
     [Tool.BIG_BOMB]: 2,
   } satisfies ToolStock,
-  DIE_BEYOND_EDGES: false,
   WALK_STOPS_ON_TOOL: true, // walking stops just before picking up a tool, so the player decides whether to take it
 } as const;

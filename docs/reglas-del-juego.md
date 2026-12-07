@@ -36,8 +36,8 @@ Dos modos, con espíritus opuestos:
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
     (transpuesta) sigue funcionando con los mismos pasos.
 - Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre).
-  En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). Existía la
-  opción `DIE_BEYOND_EDGES` (morir al salir), desactivada.
+  En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). En `chase/` existía
+  la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
 - Cada celda contiene como mucho un objeto.
 
 ## 3. Objetos del tablero y choques
@@ -308,6 +308,9 @@ y aceptar "volver a intentar", pero más directo: **se mantiene**.
 La idea de `chase/`: alguien crea un puzzle y desafía a otro mandándole el link; el que lo resuelve en ≤ pasos que
 el autor puede "responder" mandando otro link con su nombre, un mensaje y su solución, que el autor puede
 reproducir. El modelo de interacción **no está cerrado** y puede cambiar.
+
+✅ **Por ahora, solo recibir un puzzle por link**: abrir el link juega el puzzle (y, con la biblioteca, lo guarda como
+recibido). Las respuestas (mandarle al autor tu solución) quedan para más adelante.
 
 Flujo implementado en `chase/`, como referencia:
 1. Se abre la URL → tarjeta con título, mensaje, autor y "resuelto en N pasos".

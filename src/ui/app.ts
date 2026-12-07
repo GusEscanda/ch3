@@ -6,7 +6,7 @@ import { newFreeGame, nextLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
 import { PRESETS } from '../engine/presets';
 import { startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
-import { decodePuzzle, encodeActions, encodePuzzle } from '../engine/puzzleCodec';
+import { decodePuzzle } from '../engine/puzzleCodec';
 import {
   GameStatus,
   ObjectKind,
@@ -272,18 +272,7 @@ export class App {
     this.sound.play('levelCleared');
     const author = puzzle.solution ? `\nThe author did it in ${puzzle.solution.length}` : '';
     this.hud.showMessage(`Solved in ${steps(actions.length)}!${author}`, {
-      buttons: [
-        {
-          label: 'Copy link',
-          onClick: (button) => {
-            void encodePuzzle({ ...puzzle, solution: actions }).then((code) =>
-              copy(`${location.origin}${location.pathname}#p=${code}`, button),
-            );
-          },
-        },
-        { label: 'Copy solution', onClick: (button) => void copy(encodeActions(actions), button) },
-        { label: 'Restart', onClick: () => this.restartPuzzle() },
-      ],
+      buttons: [{ label: 'Restart', onClick: () => this.restartPuzzle() }],
     });
   }
 
@@ -327,16 +316,6 @@ function steps(count: number): string {
 
 function foesLeft(state: GameState): number {
   return state.objects.filter((obj) => obj.kind === ObjectKind.FOE).length;
-}
-
-// The clipboard can be unavailable (an old browser, no permission): then the text is shown to copy it by hand
-async function copy(text: string, button: HTMLButtonElement): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    button.textContent = 'Copied!';
-  } catch {
-    window.prompt('Copy this:', text);
-  }
 }
 
 function randomSeed(): number {

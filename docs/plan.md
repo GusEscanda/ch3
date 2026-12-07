@@ -21,7 +21,6 @@
 - ✅ Motor, etapa 3 (2026-12-05): herramientas (acción `useTool`): bombas chica y grande, teleports común, seguro y
   guiado. `random.ts`: generador con semilla (mulberry32); su estado va en `GameState.rngState` (`createGame({ seed })`),
   y sin semilla los teleports al azar tiran error (puzzle). P7 (teleport seguro sin celdas seguras) quedó con una decisión provisoria: revisarla al tener el juego jugable.
-  - Pendiente: `DIE_BEYOND_EDGES` sigue en `Settings` pero no está implementado (está en `false`).
 - ✅ Motor, etapa 4 (2026-12-05): niveles del modo libre (`freeMode.ts`: `newFreeGame(seed)`, `nextLevel(state)`,
   `foeCount(level)`) y seguridad del tablero (`boardSafety(state)` en `game.ts`). `GameState.level` solo en modo libre.
   `Rng` en `random.ts` agrega enteros, distribución normal y muestreo sin repetición.
@@ -68,8 +67,9 @@
   había empezado): un modo puzzle
   dentro del mismo `App` (`app.ts`), sin pantalla aparte. Botón y tecla P (lista de presets), R (reiniciar), N
   (vuelve al modo libre); abre links `#p=…` al cargar la página o al cambiar el `#` (un link inválido o sin solución
-  muestra "Invalid puzzle link" y deja la partida como estaba). Al resolverlo: "Copy link" (el link con la solución
-  propia) y "Copy solution" (la cadena de jugadas, para `presets.ts`). `hud.ts`: los datos de arriba los arma `App`
+  muestra "Invalid puzzle link" y deja la partida como estaba). Al resolverlo muestra los pasos y "Restart" (los
+  botones "Copy link" y "Copy solution" sirvieron para grabar las soluciones y se sacaron el 2026-12-07: compartir
+  vuelve con el editor y la biblioteca). `hud.ts`: los datos de arriba los arma `App`
   (con `textContent`, porque el título viene de un link) y los mensajes aceptan varios botones.
 
 ## Próximos pasos
@@ -111,8 +111,7 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
 
 #### 3b. ✅ Front mínimo del modo puzzle (Gustavo)
 
-Hecho (ver "Estado"). Con él se grabaron las soluciones de 8 presets: se resuelve, "Copy solution", y la cadena va
-como argumento de `preset(...)` en `presets.ts`; el test de `presets.test.ts` las verifica.
+Hecho (ver "Estado"). Con él se grabaron las primeras soluciones de los presets (después las mejoró el buscador).
 
 Como el front mínimo del modo libre: **provisorio**, para verlo andar y para **grabar las soluciones de los presets**
 (no se pueden grabar sin jugarlos). Nico lo reemplaza o lo rehace (3c); mientras tanto le sirve de ejemplo de cómo
@@ -120,8 +119,7 @@ la UI llama al motor de puzzles. Incluye solo:
 - Entrar: un botón "Puzzles" con la lista de presets, y abrir un link `#p=…`.
 - Jugar con el tablero y los controles del modo libre, mostrando enemigos restantes y pasos en vez de nivel y puntaje;
   reiniciar; volver al modo libre.
-- Al resolverlo: mostrar los pasos y copiar el link con la solución grabada (así se graban las de los presets: se
-  resuelve, se copia el link y la solución se pasa a `presets.ts`).
+- Al resolverlo: mostrar los pasos y reiniciar.
 
 #### 3c. UI completa del modo puzzle (Nico, issue #5)
 
