@@ -53,9 +53,10 @@
   tablero dibujado como texto (formato de `textBoard.ts`), sin solución todavía; un comentario dice cuántos pasos
   tenía la solución en `chase/`. `transposePuzzle` en `puzzle.ts` (tablero y solución). La conversión se hizo una
   sola vez con un script que no quedó en el repo: de acá en adelante los presets se editan en `presets.ts`.
-  **El motor de puzzles está completo.** Soluciones de los presets (2026-12-06, rama `preset-solutions`): 8 de 12,
-  verificadas por un test. Faltan Lothlorien, Two ways, El Renegau y Taxi!!; Solve this one (12 pasos) y Mendieta
-  (8) quedaron lejos de lo que decía `chase/` (5 y 3): vale la pena seguir buscando.
+  **El motor de puzzles está completo.** Soluciones de los presets: los 12 tienen la **más corta posible**, verificadas
+  por un test. Las encontró `scripts/solvePuzzle.ts` (2026-12-06), un buscador por fuerza bruta que prueba todas las
+  jugadas paso a paso sin repetir estados (`npm run solve -- "<título>" [máx. pasos]`); cada preset tarda segundos.
+  Es una herramienta de desarrollo, no parte del juego (no está en el `tsconfig`, corre con `vite-node`).
 - Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
