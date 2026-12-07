@@ -8,7 +8,8 @@ import { ObjectKind, type Action, type Delta, type ObjectSpec, type Pos } from '
 export const PUZZLE_FORMAT_VERSION = 1;
 
 // The JSON inside the code. Objects are grouped by kind, 2 letters per object (row, col). See encodeActions.
-type Payload = {
+// The library stores puzzles in this format too, drafts included (see library.ts).
+export type PuzzlePayload = {
   t: string; // title
   a: string; // author
   d: string; // description
@@ -36,19 +37,7 @@ const TOOL_CHARS = { [Tool.SMALL_BOMB]: 'V', [Tool.BIG_BOMB]: 'B', [Tool.GUIDED_
 export async function encodePuzzle(puzzle: Puzzle): Promise<string> {
   const problems = puzzleProblems(puzzle);
   if (problems.length > 0) throw new Error(`Invalid puzzle: ${problems.join('; ')}`);
-  const objects: Record<string, string> = {};
-  for (const obj of puzzle.objects) {
-    const key = kindKey(obj);
-    objects[key] = (objects[key] ?? '') + encodePos(obj.pos);
-  }
-  const payload: Payload = {
-    t: puzzle.title,
-    a: puzzle.author,
-    d: puzzle.description,
-    k: PUZZLE_TOOLS.map((tool) => puzzle.toolStock[tool]),
-    o: objects,
-  };
-  if (puzzle.solution) payload.s = encodeActions(puzzle.solution);
+  const payload = puzzleToPayload(puzzle);
   const bytes = await transform(new TextEncoder().encode(JSON.stringify(payload)), new CompressionStream('deflate-raw'));
   return `${PUZZLE_FORMAT_VERSION}.${toBase64Url(bytes)}`;
 }
@@ -108,9 +97,28 @@ export function decodeActions(text: string): Action[] {
   return actions;
 }
 
-function puzzleFromPayload(payload: unknown): Puzzle {
+// Doesn't check the puzzle: see puzzleProblems
+export function puzzleToPayload(puzzle: Puzzle): PuzzlePayload {
+  const objects: Record<string, string> = {};
+  for (const obj of puzzle.objects) {
+    const key = kindKey(obj);
+    objects[key] = (objects[key] ?? '') + encodePos(obj.pos);
+  }
+  const payload: PuzzlePayload = {
+    t: puzzle.title,
+    a: puzzle.author,
+    d: puzzle.description,
+    k: PUZZLE_TOOLS.map((tool) => puzzle.toolStock[tool]),
+    o: objects,
+  };
+  if (puzzle.solution) payload.s = encodeActions(puzzle.solution);
+  return payload;
+}
+
+// Throws if the payload is damaged. Doesn't check the puzzle: see puzzleProblems and draftProblems.
+export function puzzleFromPayload(payload: unknown): Puzzle {
   if (typeof payload !== 'object' || payload === null) throw new Error('Damaged puzzle code');
-  const { t, a, d, k, o, s } = payload as Partial<Payload>;
+  const { t, a, d, k, o, s } = payload as Partial<PuzzlePayload>;
   if (typeof t !== 'string' || typeof a !== 'string' || typeof d !== 'string') throw new Error('Damaged puzzle texts');
   if (!Array.isArray(k) || k.length !== PUZZLE_TOOLS.length || !k.every((n) => typeof n === 'number')) {
     throw new Error('Damaged puzzle tool stock');

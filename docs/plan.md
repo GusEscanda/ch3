@@ -136,7 +136,35 @@ de la biblioteca y del editor la da el motor (3d): la UI muestra, recibe los cli
 - **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).
 
-#### 3d. Motor del editor y de la biblioteca (Gustavo): lo próximo
+#### 3d. ✅ Motor del editor y de la biblioteca (Gustavo, rama `editor-engine`)
+
+- ✅ `editor.ts` (2026-12-07), con tests. Como lo planeado abajo, con estos detalles:
+  - Los pinceles son un `Brush` (un objeto sin posición): `placeObject(puzzle, pincel, pos)` y
+    `fillRandom(puzzle, pincel, cantidad, seed)`.
+  - Lo que el editor no permite (héroe muerto, herramientas con azar, fuera del tablero, stock fuera de rango,
+    `fillRandom` con el héroe) tira error: la UI solo ofrece pinceles válidos.
+  - Un cambio que no cambia nada (poner lo que ya estaba, borrar una celda vacía, el mismo stock) devuelve el mismo
+    puzzle, con su solución.
+  - `recordSolution` devuelve el mismo puzzle si la solución no vale o no es mejor (en un empate queda la vieja).
+  - `editCopy`: autor vacío (la UI propone el último usado) y la descripción empieza con
+    `Based on "Título" by Autor` (sin " by …" si no tiene autor) y un salto de línea.
+- ✅ `library.ts` (2026-12-07), con tests. Como lo planeado abajo, con estos detalles:
+  - `Library` = puzzles guardados (propios y recibidos) + mejores marcas de los presets + `nextId` (los ids no se
+    reusan). `libraryEntries` da la lista completa (presets primero) y `getEntry(library, id)` una entrada; el id de
+    un preset es `preset:` + su título.
+  - `addPuzzle` / `addReceived` devuelven `{ library, id }`. `addReceived` no duplica: si ya hay un puzzle igual
+    (propio, recibido o preset; mismo tablero, stock y textos, sin importar la solución), devuelve el id que tenía.
+  - `updatePuzzle` solo modifica propios (un recibido o un preset se edita con `editCopy`); `removePuzzle` borra
+    propios y recibidos. Los dos tiran error con un preset.
+  - `addBestScore(library, id, nombre, pasos)` (por id, porque las marcas de los presets se guardan aparte) y
+    `entersBestScores(entrada, pasos)`, para que la UI pida el nombre solo si entra en la tabla.
+  - En localStorage cada puzzle va en el formato del link sin comprimir (`puzzleToPayload` / `puzzleFromPayload`,
+    ahora exportadas por `puzzleCodec.ts`). `parseLibrary` nunca tira error: deja afuera lo dañado y, si el texto no
+    es una biblioteca (o es de otra versión), devuelve una vacía.
+  - `puzzle.ts` agrega `draftProblems`: lo que impide que sea siquiera un borrador (lo que el editor nunca arma).
+    `puzzleProblems` = `draftProblems` + que falte el héroe o los enemigos.
+
+**3d completo** (falta el PR).
 
 **Cómo arrancar:** en una sesión nueva, en una rama desde `main` actualizado (por ejemplo `editor-engine`). Leer la
 sección 7 de las reglas (biblioteca, editor, editar un puzzle ajeno) y este diseño, acordado el 2026-12-07.

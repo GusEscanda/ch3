@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest';
+import { Tool } from './constants';
+import { newPuzzle, placeObject, setTexts } from './editor';
+import {
+  addBestScore,
+  addPuzzle,
+  addReceived,
+  emptyLibrary,
+  entersBestScores,
+  getEntry,
+  libraryEntries,
+  MAX_BEST_SCORES,
+  parseLibrary,
+  removePuzzle,
+  serializeLibrary,
+  updatePuzzle,
+  type Library,
+} from './library';
+import { type Puzzle } from './puzzle';
+import { decodePuzzle, encodePuzzle } from './puzzleCodec';
+import { PRESETS } from './presets';
+import { parseBoard } from './textBoard';
+import { ObjectKind, type Action } from './types';
+
+const STAY: Action = { type: 'move', dir: { dr: 0, dc: 0 } };
+const EASY = `preset:${PRESETS[0]!.title}`;
+
+function puzzle(text: string, title = 'Test'): Puzzle {
+  return { ...newPuzzle(), title, author: 'Me', objects: parseBoard(text).objects };
+}
+
+const TWO_FOES = { ...puzzle('.H.\n...\nF.F'), solution: [STAY] };
+const DRAFT = puzzle('F.F', 'Draft');
+
+function stored(library: Library) {
+  return library.entries.map(({ id, origin, puzzle }) => ({ id, origin, title: puzzle.title }));
+}
+
+describe('libraryEntries', () => {
+  it('has the presets first, read only, then the stored puzzles', () => {
+    const { library } = addPuzzle(emptyLibrary(), DRAFT);
+    const entries = libraryEntries(library);
+    expect(entries).toHaveLength(PRESETS.length + 1);
+    expect(entries[0]).toEqual({ id: EASY, origin: 'preset', puzzle: PRESETS[0], bestScores: [] });
+    expect(entries.at(-1)).toEqual({ id: '1', origin: 'own', puzzle: DRAFT, bestScores: [] });
+    expect(getEntry(library, '1')?.puzzle).toBe(DRAFT);
+    expect(getEntry(library, EASY)?.puzzle).toBe(PRESETS[0]);
+    expect(getEntry(library, '2')).toBeUndefined();
+  });
+});
+
+describe('addPuzzle', () => {
+  it('adds an own puzzle, a draft too, with a new id', () => {
+    const first = addPuzzle(emptyLibrary(), DRAFT);
+    const second = addPuzzle(first.library, TWO_FOES);
+    expect([first.id, second.id]).toEqual(['1', '2']);
+    expect(stored(second.library)).toEqual([
+      { id: '1', origin: 'own', title: 'Draft' },
+      { id: '2', origin: 'own', title: 'Test' },
+    ]);
+    expect(first.library.entries).toHaveLength(1);
+  });
+
+  it("rejects what isn't even a draft", () => {
+    expect(() => addPuzzle(emptyLibrary(), puzzle('HFH'))).toThrow('Invalid puzzle');
+  });
+});
+
+describe('addReceived', () => {
+  it('adds a received puzzle', () => {
+    const { library, id } = addReceived(emptyLibrary(), TWO_FOES);
+    expect(getEntry(library, id)?.origin).toBe('received');
+  });
+
+  it("doesn't add it again: the objects may come in another order and the solution may change", async () => {
+    const first = addReceived(emptyLibrary(), TWO_FOES);
+    const decoded = await decodePuzzle(await encodePuzzle(TWO_FOES));
+    const again = addReceived(first.library, { ...decoded, objects: [...decoded.objects].reverse(), solution: [] });
+    expect(again).toEqual(first);
+  });
+
+  it("doesn't add an own puzzle or a preset", () => {
+    const own = addPuzzle(emptyLibrary(), TWO_FOES);
+    expect(addReceived(own.library, TWO_FOES)).toEqual(own);
+    expect(addReceived(emptyLibrary(), PRESETS[0]!)).toEqual({ library: emptyLibrary(), id: EASY });
+  });
+
+  it('adds a different puzzle', () => {
+    const first = addReceived(emptyLibrary(), TWO_FOES);
+    const other = addReceived(first.library, setTexts(TWO_FOES, { title: 'Other' }));
+    expect(other.id).toBe('2');
+  });
+});
+
+describe('updatePuzzle', () => {
+  it('replaces an own puzzle and keeps its best scores', () => {
+    const { library, id } = addPuzzle(emptyLibrary(), TWO_FOES);
+    const scored = addBestScore(library, id, 'Ana', 3);
+    const edited = placeObject(TWO_FOES, { kind: ObjectKind.FIRE }, { row: 1, col: 1 });
+    const updated = updatePuzzle(scored, id, edited);
+    expect(getEntry(updated, id)).toEqual({ id, origin: 'own', puzzle: edited, bestScores: [{ name: 'Ana', steps: 3 }] });
+    expect(getEntry(scored, id)?.puzzle).toBe(TWO_FOES);
+  });
+
+  it("doesn't modify a received puzzle or a preset", () => {
+    const { library, id } = addReceived(emptyLibrary(), TWO_FOES);
+    expect(() => updatePuzzle(library, id, DRAFT)).toThrow("can't be modified");
+    expect(() => updatePuzzle(library, EASY, DRAFT)).toThrow("can't be modified");
+    expect(() => updatePuzzle(library, '9', DRAFT)).toThrow('No puzzle');
+  });
+
+  it("rejects what isn't even a draft", () => {
+    const { library, id } = addPuzzle(emptyLibrary(), DRAFT);
+    expect(() => updatePuzzle(library, id, puzzle('HFH'))).toThrow('Invalid puzzle');
+  });
+});
+
+describe('removePuzzle', () => {
+  it('removes an own or received puzzle, but not a preset', () => {
+    const own = addPuzzle(emptyLibrary(), DRAFT);
+    const received = addReceived(own.library, TWO_FOES);
+    expect(stored(removePuzzle(received.library, own.id))).toEqual([{ id: '2', origin: 'received', title: 'Test' }]);
+    expect(stored(removePuzzle(received.library, received.id))).toEqual([{ id: '1', origin: 'own', title: 'Draft' }]);
+    expect(() => removePuzzle(received.library, EASY)).toThrow("can't be modified or removed");
+    expect(() => removePuzzle(received.library, '9')).toThrow('No puzzle');
+  });
+
+  it('never reuses an id', () => {
+    const { library, id } = addPuzzle(emptyLibrary(), DRAFT);
+    expect(addPuzzle(removePuzzle(library, id), DRAFT).id).toBe('2');
+  });
+});
+
+describe('addBestScore', () => {
+  const { library, id } = addPuzzle(emptyLibrary(), TWO_FOES);
+  const names = (lib: Library, entryId = id) => getEntry(lib, entryId)!.bestScores.map((s) => `${s.name}:${s.steps}`);
+
+  it('keeps them from fewer to more steps, a tie after the ones that came earlier', () => {
+    let lib = addBestScore(library, id, 'Ana', 5);
+    lib = addBestScore(lib, id, 'Beto', 3);
+    lib = addBestScore(lib, id, 'Caro', 5);
+    lib = addBestScore(lib, id, 'Dani', 3);
+    expect(names(lib)).toEqual(['Beto:3', 'Dani:3', 'Ana:5', 'Caro:5']);
+    expect(getEntry(library, id)!.bestScores).toEqual([]);
+  });
+
+  it(`keeps the best ${MAX_BEST_SCORES}`, () => {
+    let lib = library;
+    for (let i = 1; i <= MAX_BEST_SCORES; i++) lib = addBestScore(lib, id, `P${i}`, 4);
+    expect(entersBestScores(getEntry(lib, id)!, 4)).toBe(false);
+    expect(addBestScore(lib, id, 'Late', 4)).toBe(lib);
+    expect(entersBestScores(getEntry(lib, id)!, 3)).toBe(true);
+    const better = addBestScore(lib, id, 'Best', 3);
+    expect(names(better)).toHaveLength(MAX_BEST_SCORES);
+    expect(names(better)[0]).toBe('Best:3');
+    expect(names(better).at(-1)).toBe('P9:4');
+  });
+
+  it('keeps the ones of a preset apart', () => {
+    const lib = addBestScore(library, EASY, 'Ana', 7);
+    expect(names(lib, EASY)).toEqual(['Ana:7']);
+    expect(lib.presetScores).toEqual({ [EASY]: [{ name: 'Ana', steps: 7 }] });
+    expect(lib.entries).toBe(library.entries);
+  });
+
+  it('rejects invalid steps and an unknown puzzle', () => {
+    expect(() => addBestScore(library, id, 'Ana', 0)).toThrow();
+    expect(() => addBestScore(library, id, 'Ana', 1.5)).toThrow();
+    expect(() => addBestScore(library, '9', 'Ana', 1)).toThrow('No puzzle');
+  });
+});
+
+describe('serializeLibrary and parseLibrary', () => {
+  function sample(): Library {
+    let { library } = addPuzzle(emptyLibrary(), DRAFT);
+    const received = addReceived(library, { ...TWO_FOES, toolStock: { ...TWO_FOES.toolStock, [Tool.BIG_BOMB]: 2 } });
+    library = addBestScore(received.library, received.id, 'Ana', 1);
+    library = addBestScore(library, EASY, 'Beto', 6);
+    return removePuzzle(addPuzzle(library, DRAFT).library, '3');
+  }
+
+  it('gets back the same library', () => {
+    const library = sample();
+    expect(parseLibrary(serializeLibrary(library))).toEqual(library);
+    expect(parseLibrary(serializeLibrary(library)).nextId).toBe(4);
+  });
+
+  it('gives an empty library for no text, damaged text or another version', () => {
+    expect(parseLibrary(null)).toEqual(emptyLibrary());
+    expect(parseLibrary('')).toEqual(emptyLibrary());
+    expect(parseLibrary('{"version":1,')).toEqual(emptyLibrary());
+    expect(parseLibrary('[1]')).toEqual(emptyLibrary());
+    expect(parseLibrary(serializeLibrary(sample()).replace('"version":1', '"version":2'))).toEqual(emptyLibrary());
+  });
+
+  it('leaves out the damaged parts', () => {
+    const data = JSON.parse(serializeLibrary(sample()));
+    data.entries.push(
+      { id: '7', origin: 'own', puzzle: { t: 'No stock' }, bestScores: [] },
+      { id: '8', origin: 'own', puzzle: { ...data.entries[0].puzzle, o: { H: 'aaab' } }, bestScores: [] }, // 2 heroes
+      { id: '9', origin: 'preset', puzzle: data.entries[0].puzzle, bestScores: [] },
+      { id: EASY, origin: 'own', puzzle: data.entries[0].puzzle, bestScores: [] },
+      { id: '1', origin: 'own', puzzle: data.entries[0].puzzle, bestScores: [] }, // a repeated id
+      'garbage',
+    );
+    data.entries[1].bestScores.push({ name: 'Zoe', steps: 0 }, { name: 3, steps: 2 }, { name: 'Ok', steps: 1 }, null);
+    data.presetScores['preset:Gone'] = [{ name: 'Ana', steps: 1 }];
+    data.presetScores[EASY].unshift({ name: 'Unsorted', steps: 9 });
+    data.nextId = 'x';
+    const library = parseLibrary(JSON.stringify(data));
+    expect(stored(library)).toEqual([
+      { id: '1', origin: 'own', title: 'Draft' },
+      { id: '2', origin: 'received', title: 'Test' },
+    ]);
+    expect(getEntry(library, '2')!.bestScores).toEqual([
+      { name: 'Ana', steps: 1 },
+      { name: 'Ok', steps: 1 },
+    ]);
+    expect(library.presetScores).toEqual({
+      [EASY]: [
+        { name: 'Beto', steps: 6 },
+        { name: 'Unsorted', steps: 9 },
+      ],
+    });
+    expect(library.nextId).toBe(3);
+  });
+});
