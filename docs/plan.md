@@ -136,7 +136,19 @@ de la biblioteca y del editor la da el motor (3d): la UI muestra, recibe los cli
 - **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).
 
-#### 3d. Motor del editor y de la biblioteca (Gustavo): lo próximo
+#### 3d. Motor del editor y de la biblioteca (Gustavo): en curso (rama `editor-engine`)
+
+- ✅ `editor.ts` (2026-12-07), con tests. Como lo planeado abajo, con estos detalles:
+  - Los pinceles son un `Brush` (un objeto sin posición): `placeObject(puzzle, pincel, pos)` y
+    `fillRandom(puzzle, pincel, cantidad, seed)`.
+  - Lo que el editor no permite (héroe muerto, herramientas con azar, fuera del tablero, stock fuera de rango,
+    `fillRandom` con el héroe) tira error: la UI solo ofrece pinceles válidos.
+  - Un cambio que no cambia nada (poner lo que ya estaba, borrar una celda vacía, el mismo stock) devuelve el mismo
+    puzzle, con su solución.
+  - `recordSolution` devuelve el mismo puzzle si la solución no vale o no es mejor (en un empate queda la vieja).
+  - `editCopy`: autor vacío (la UI propone el último usado) y la descripción empieza con
+    `Based on "Título" by Autor` (sin " by …" si no tiene autor) y un salto de línea.
+- `library.ts`: lo próximo.
 
 **Cómo arrancar:** en una sesión nueva, en una rama desde `main` actualizado (por ejemplo `editor-engine`). Leer la
 sección 7 de las reglas (biblioteca, editor, editar un puzzle ajeno) y este diseño, acordado el 2026-12-07.
