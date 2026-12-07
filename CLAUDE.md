@@ -80,7 +80,9 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - **Cada uno mergea sus propios PRs**, sin esperar al otro: trabajan en partes separadas del código (motor y UI) y
   casi nunca se pisan. **Excepción:** si el PR cambia la API del motor o toca código del área del otro (`src/ui/` para
   Gustavo, `src/engine/` para Nico, o `src/main.ts`, que conecta las dos partes), espera el OK del otro.
-- `main` siempre funciona: compila, tests en verde y build OK.
+- `main` siempre funciona: compila, tests en verde y build OK. **Cada push a `main` se publica** en
+  https://gusescanda.github.io/ch3/ (`.github/workflows/pages.yml`: tests, build y deploy; si los tests fallan, no
+  publica).
 - Si un cambio toca la API del motor (`src/engine/`: tipos, acciones, eventos), el PR lo dice explícitamente,
   porque afecta a la UI.
 

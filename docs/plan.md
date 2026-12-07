@@ -58,6 +58,8 @@
   jugadas paso a paso sin repetir estados; cada preset tarda segundos. Con `--show` muestra la solución de un preset
   paso a paso, como tableros de texto (cómo se corre: `README.md` y `CLAUDE.md`).
   Es una herramienta de desarrollo, no parte del juego (no está en el `tsconfig`, corre con `vite-node`).
+- ✅ Publicado en GitHub Pages (2026-12-07): https://gusescanda.github.io/ch3/, con un workflow de GitHub Actions
+  (`.github/workflows/pages.yml`) que en cada push a `main` corre los tests, hace el build y lo publica.
 - Nico (front/UI) todavía no empezó a trabajar. Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo hace un front mínimo del modo puzzle (3b), provisorio; la UI completa
