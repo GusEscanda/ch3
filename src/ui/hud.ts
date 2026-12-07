@@ -14,8 +14,11 @@ export type HudHandlers = {
   onTool: (tool: Tool) => void;
   onWalk: () => void;
   onNewGame: () => void;
-  onPuzzles: () => void;
+  onLibrary: () => void;
+  onSaveBoard: () => void;
   onRestart: () => void;
+  onUndo: () => void;
+  onBackToEditor: () => void;
   onSound: () => void;
 };
 
@@ -27,6 +30,8 @@ export type MessageButton = { label: string; onClick: (button: HTMLButtonElement
 export type HudData = {
   stats: Stat[];
   puzzle: boolean; // playing a puzzle: it can be restarted
+  undo: boolean; // there is an action to undo
+  testing: boolean; // playing a puzzle from the editor
   toolStock: ToolStock;
   walk: boolean;
   aiming: boolean;
@@ -39,6 +44,8 @@ export class Hud {
   private readonly walkButton: HTMLButtonElement;
   private readonly soundButton: HTMLButtonElement;
   private readonly restartButton: HTMLButtonElement;
+  private readonly undoButton: HTMLButtonElement;
+  private readonly editorButton: HTMLButtonElement;
   private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
   private messageToken = 0;
 
@@ -54,9 +61,17 @@ export class Hud {
       this.toolButtons.set(tool, b);
     }
     button(controls, '<kbd>N</kbd> new game', 'New game').addEventListener('click', handlers.onNewGame);
-    button(controls, '<kbd>P</kbd> puzzles', 'Puzzles').addEventListener('click', handlers.onPuzzles);
+    button(controls, '<kbd>P</kbd> puzzles', 'Puzzle library').addEventListener('click', handlers.onLibrary);
+    button(controls, 'save board', 'Save the board to the library, as a draft puzzle').addEventListener(
+      'click',
+      handlers.onSaveBoard,
+    );
     this.restartButton = button(controls, '<kbd>R</kbd> restart', 'Restart the puzzle');
     this.restartButton.addEventListener('click', handlers.onRestart);
+    this.undoButton = button(controls, '<kbd>U</kbd> undo', 'Undo the last action (it takes the step back too)');
+    this.undoButton.addEventListener('click', handlers.onUndo);
+    this.editorButton = button(controls, 'back to editor', 'Back to the editor');
+    this.editorButton.addEventListener('click', handlers.onBackToEditor);
     this.soundButton = button(controls, '<img alt=""><kbd>M</kbd>', 'Sound on/off');
     this.soundButton.addEventListener('click', handlers.onSound);
   }
@@ -75,6 +90,9 @@ export class Hud {
     );
     this.walkButton.classList.toggle('active', data.walk);
     this.restartButton.hidden = !data.puzzle;
+    this.undoButton.hidden = !data.puzzle;
+    this.undoButton.disabled = !data.undo;
+    this.editorButton.hidden = !data.testing;
     this.soundButton.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
     for (const [tool, b] of this.toolButtons) {
       const stock = data.toolStock[tool];
@@ -91,12 +109,13 @@ export class Hud {
     if (el) el.textContent = String(value);
   }
 
-  // A message over the board (one line per \n), with optional buttons. With `ms`, it hides by itself.
-  showMessage(text: string, options: { buttons?: MessageButton[]; ms?: number } = {}): void {
+  // A message over the board (one line per \n), with optional content and buttons. With `ms`, it hides by itself.
+  showMessage(text: string, options: { content?: Node[]; buttons?: MessageButton[]; ms?: number } = {}): void {
     const token = ++this.messageToken;
     const card = document.createElement('div');
     card.className = 'card';
     card.textContent = text;
+    if (options.content) card.append(...options.content);
     if (options.buttons) {
       const row = document.createElement('div');
       row.className = 'buttons';

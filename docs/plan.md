@@ -68,6 +68,8 @@
   y la biblioteca (3e); la UI completa del modo puzzle (3c) es de Nico.
 - ✅ Motor del editor y de la biblioteca (2026-12-07, PR #16): `editor.ts` y `library.ts` (ver 3d).
   **El motor está completo** salvo las respuestas a desafíos (P8, a discutir).
+- ✅ Front mínimo del editor y de la biblioteca (2026-12-07, ver 3e): biblioteca, guardar el tablero, editor,
+  mejores marcas, deshacer y replay. Provisorio, como el 3b.
 - ✅ Front mínimo del modo puzzle (2026-12-06, PR #9; mergeado sin el OK de Nico como excepción, porque todavía no
   había empezado): un modo puzzle
   dentro del mismo `App` (`app.ts`), sin pantalla aparte. Botón y tecla P (lista de presets), R (reiniciar), N
@@ -179,7 +181,7 @@ del juego y van en el motor, con tests; la UI solo las conecta con la pantalla.
 - `puzzle.ts`: `draftProblems` es lo que impide que sea siquiera un borrador (lo que el editor nunca arma);
   `puzzleProblems` = `draftProblems` + que falte el héroe o los enemigos.
 
-#### 3e. Front mínimo del editor y de la biblioteca (Gustavo): lo próximo
+#### 3e. ✅ Front mínimo del editor y de la biblioteca (Gustavo, rama `editor-front`)
 
 Decidido el 2026-12-07: como el 3b, **provisorio**. Nico todavía no empezó y no va a empezar pronto, y un front que
 ya usa todo el motor le sirve de ejemplo de la API y de para qué es cada función; él lo reemplaza o lo mejora en el
@@ -198,6 +200,19 @@ Alcance (acordado el 2026-12-07):
   en un puzzle propio, también la solución grabada. Nunca la del autor de un recibido o un preset. Se mira en el
   tablero, avanzando y retrocediendo de a un paso.
 - Queda para el 3c (Nico): la mira precisa del teleport guiado y el diseño.
+
+Hecho (2026-12-07), en `src/ui/`:
+- `storage.ts`: biblioteca y último nombre usado (autor y mejores marcas) en localStorage.
+- `libraryView.ts`: la lista de la biblioteca (tecla y botón P), con Play, Edit, Scores, Replay (propios con
+  solución), Share y Delete, y "New puzzle". Editar un recibido o un preset abre la copia (`editCopy`), que entra a
+  la biblioteca recién al guardarla. "Save board" guarda el tablero (título tipo "Level 3, step 12").
+- `editorView.ts`: la barra del editor. Clic en una celda = pincel o goma; sin arrastrar. "test" juega el puzzle
+  (o lista sus problemas) con "back to editor"; al resolverlo graba la solución si es mejor. Cerrar con cambios
+  sin guardar pide confirmación.
+- Deshacer: tecla y botón U, también después de morir.
+- `replayView.ts`: el replay (← →, Espacio = play/pausa, Esc = salir), desde el mensaje de "resuelto" (también al
+  probar en el editor) y desde la biblioteca. No toca la partida de abajo: al salir vuelve a lo que había.
+- `app.ts` tiene ahora los modos libre, puzzle, editor (y probar) y replay.
 
 ### 4. Respuestas a desafíos: pendiente de discutir
 

@@ -194,3 +194,104 @@ button:disabled {
 button[hidden] {
   display: none;
 }
+
+.library {
+  max-height: 60vh;
+  overflow-y: auto;
+  font-size: 0.85em;
+  text-align: left;
+}
+
+.library ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-top: 1px solid #333;
+}
+
+.library li span {
+  opacity: 0.7;
+}
+
+.library li .buttons {
+  margin: 0 0 0 auto;
+  gap: 4px;
+}
+
+.library li button {
+  padding: 2px 8px;
+}
+
+.message .card input,
+.message .card textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 6px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.scores {
+  margin: 12px 0 0;
+  padding-left: 1.5em;
+  text-align: left;
+}
+
+.scores b {
+  float: right;
+  margin-left: 24px;
+}
+
+.controls .group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.controls .group + .group {
+  padding-left: 8px;
+  border-left: 1px solid #333;
+}
+
+.controls input[type='number'] {
+  width: 4em;
+  padding: 6px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.stock-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.stock-control img {
+  height: 22px;
+}
+
+.stock-control b {
+  min-width: 1em;
+  text-align: center;
+}
+
+nav[hidden] {
+  display: none;
+}
