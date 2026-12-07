@@ -3,6 +3,9 @@
 A turn-based game where you must escape from an increasing number of enemies by making them crash into each other.
 Third attempt (after `chase` and `ch2`). Everything runs in the browser, no backend.
 
+Play it at **https://gusescanda.github.io/ch3/**: every push to `main` is published there by
+[a GitHub Actions workflow](.github/workflows/pages.yml) (tests, build, deploy).
+
 Game rules and design notes: [docs/reglas-del-juego.md](docs/reglas-del-juego.md).
 
 ## Stack
