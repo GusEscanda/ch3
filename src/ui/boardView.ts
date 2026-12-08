@@ -5,6 +5,7 @@ import { ObjectKind, type GameEvent, type GameState, type Pos } from '../engine/
 import { DEAD_HERO_IMAGE, imageOf } from './images';
 
 export const STEP_MS = 150; // duration of the animation of one turn (keep in sync with --step in style.css)
+const TAP_MAX_PX = 12; // a pointer that moves less than this between down and up is a tap, not a swipe
 
 export class BoardView {
   private readonly el: HTMLElement;
@@ -12,12 +13,34 @@ export class BoardView {
   private rows = 0;
   private cols = 0;
 
-  constructor(el: HTMLElement, onCellClick: (pos: Pos) => void) {
+  // A tap (or click) gives the cell under it. A swipe (touch or mouse drag) gives how far it went in cells: dc to
+  // the right and dr down, and the fraction of the board width it covered.
+  constructor(
+    el: HTMLElement,
+    onCellClick: (pos: Pos) => void,
+    onSwipe: (swipe: { dr: number; dc: number; length: number }) => void,
+  ) {
     this.el = el;
-    this.el.addEventListener('click', (event) => {
+    let start: { id: number; x: number; y: number } | undefined;
+    this.el.addEventListener('pointerdown', (event) => {
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      this.el.setPointerCapture(event.pointerId); // the swipe can end out of the board
+    });
+    this.el.addEventListener('pointercancel', () => (start = undefined));
+    this.el.addEventListener('pointerup', (event) => {
+      if (!start || start.id !== event.pointerId) return;
+      const { x, y } = start;
+      start = undefined;
       const rect = this.el.getBoundingClientRect();
-      const row = Math.floor(((event.clientY - rect.top) / rect.height) * this.rows);
-      const col = Math.floor(((event.clientX - rect.left) / rect.width) * this.cols);
+      const dx = event.clientX - x;
+      const dy = event.clientY - y;
+      if (Math.hypot(dx, dy) >= TAP_MAX_PX) {
+        const cell = rect.width / this.cols;
+        onSwipe({ dr: dy / cell, dc: dx / cell, length: Math.hypot(dx, dy) / rect.width });
+        return;
+      }
+      const row = Math.floor(((y - rect.top) / rect.height) * this.rows);
+      const col = Math.floor(((x - rect.left) / rect.width) * this.cols);
       if (row >= 0 && row < this.rows && col >= 0 && col < this.cols) onCellClick({ row, col });
     });
   }

@@ -46,6 +46,7 @@ import { loadLibrary, loadName, saveLibrary, saveName } from './storage';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
+const WALK_SWIPE = 0.25; // a swipe this long (a fraction of the board width) walks; a shorter one is one step
 
 const d = (dr: Delta, dc: Delta): Direction => ({ dr, dc });
 
@@ -131,7 +132,11 @@ export class App {
         <nav class="controls replay" hidden></nav>
       </div>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
-    this.board = new BoardView($('.board'), (pos) => this.onCellClick(pos));
+    this.board = new BoardView(
+      $('.board'),
+      (pos) => this.onCellClick(pos),
+      (swipe) => this.onSwipe(swipe),
+    );
     this.hud = new Hud($('.stats'), $('.controls'), $('.message'), {
       onTool: (tool) => this.useTool(tool),
       onWalk: () => this.toggleWalk(),
@@ -205,7 +210,8 @@ export class App {
     event.preventDefault();
   }
 
-  // A click on the board: the target of the guided teleport, or one step towards the clicked cell
+  // A click or tap on the board: the target of the guided teleport, or one step towards the clicked cell
+  // (on the hero, stay)
   private onCellClick(pos: Pos): void {
     if (this.replay) return;
     if (this.editing) {
@@ -220,7 +226,13 @@ export class App {
     }
     const hero = this.state.objects.find((obj) => obj.id === this.state.heroId);
     if (!hero) return;
-    this.move(d(Math.sign(pos.row - hero.pos.row) as Delta, Math.sign(pos.col - hero.pos.col) as Delta), false);
+    this.move(directionTowards(pos.row - hero.pos.row, pos.col - hero.pos.col), false);
+  }
+
+  // A swipe moves the hero that way: a short one, one step; a long one walks
+  private onSwipe({ dr, dc, length }: { dr: number; dc: number; length: number }): void {
+    if (this.replay || this.editing || this.aiming) return;
+    this.move(directionTowards(dr, dc), length >= WALK_SWIPE);
   }
 
   private move(dir: Direction, shift: boolean): void {
@@ -760,6 +772,13 @@ export class App {
     });
     this.board.setAiming(this.aiming);
   }
+}
+
+// The closest of the 8 directions (45° each), or staying if there is no offset
+function directionTowards(dr: number, dc: number): Direction {
+  if (dr === 0 && dc === 0) return d(0, 0);
+  const angle = (Math.round(Math.atan2(dr, dc) / (Math.PI / 4)) * Math.PI) / 4;
+  return d(Math.round(Math.sin(angle)) as Delta, Math.round(Math.cos(angle)) as Delta);
 }
 
 // The state after playing the actions from the start of the puzzle
