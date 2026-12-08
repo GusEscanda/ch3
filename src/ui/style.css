@@ -50,7 +50,7 @@ body {
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: calc(100% / var(--cols)) calc(100% / var(--rows));
   user-select: none;
-  touch-action: manipulation;
+  touch-action: none; /* the board takes the swipes: the page doesn't scroll or zoom on it */
 }
 
 .board.aiming {

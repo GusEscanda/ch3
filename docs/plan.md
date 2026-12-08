@@ -35,8 +35,12 @@
     mensajes sobre el tablero. `images.ts`: imagen de cada objeto (SVG de `public/assets/img`).
   - Teclado: flechas, numpad, Home/End/PgUp/PgDn (diagonales), Espacio/Enter/5 = quieto, Shift + movimiento =
     caminar, W = caminar en el próximo movimiento, T S G V B = herramientas, N = nueva partida, Esc = cancelar mira.
-  - Mouse/táctil: click en una celda = un paso hacia ella (caminando si W está activo); con G activo, el click elige
-    el destino del teleport guiado (sin mira precisa todavía).
+  - Mouse/táctil: click o toque en una celda = un paso hacia ella (caminando si W está activo), en la más cercana de
+    las 8 direcciones (sectores de 45° alrededor del héroe; sobre el héroe = quedarse quieto). Deslizar el dedo (o
+    arrastrar con el mouse) mueve hacia ese lado: corto = un paso, largo (un cuarto del ancho del tablero o más) =
+    caminar; el tablero no deja que la página se desplace. Con G activo, el click elige el destino del teleport
+    guiado (sin mira precisa todavía). El toque y el deslizamiento son un arreglo mínimo (2026-12-08): antes el paso
+    salía casi siempre en diagonal en el teléfono; pulirlos es de Nico.
   - `sound.ts`: sonidos con Web Audio (cada muerte de enemigo es un click independiente, repartido al azar dentro
     del turno, así muchas muertes suenan a chisporroteo); herramienta, nivel y derrota. Botón y tecla M para
     activarlo/desactivarlo (se recuerda en localStorage). El audio arranca con el primer click o tecla (regla de
@@ -90,7 +94,7 @@ motor no depende de ella porque el tamaño del tablero viaja en `GameState`.
 
 Lo justo para jugar el modo libre en el browser: dibujar el tablero, teclado, botones de herramientas, animación
 básica a partir de los eventos. Nico lo pule después. Pendiente para pulir: mira
-precisa del teleport guiado, swipes, orientación (P6: hoy es horizontal y en el teléfono queda chico), diseño.
+precisa del teleport guiado, los toques y deslizamientos, orientación (P6: hoy es horizontal y en el teléfono queda chico), diseño.
 
 Las decisiones provisorias de `reglas-del-juego.md` se revisaron con el juego jugable (P7 quedó como estaba).
 
