@@ -35,12 +35,12 @@
     mensajes sobre el tablero. `images.ts`: imagen de cada objeto (SVG de `public/assets/img`).
   - Teclado: flechas, numpad, Home/End/PgUp/PgDn (diagonales), Espacio/Enter/5 = quieto, Shift + movimiento =
     caminar, W = caminar en el próximo movimiento, T S G V B = herramientas, N = nueva partida, Esc = cancelar mira.
-  - Mouse/táctil: click o toque en una celda = un paso hacia ella (caminando si W está activo), en la más cercana de
-    las 8 direcciones (sectores de 45° alrededor del héroe; sobre el héroe = quedarse quieto). Deslizar el dedo (o
-    arrastrar con el mouse) mueve hacia ese lado: corto = un paso, largo (un cuarto del ancho del tablero o más) =
-    caminar; el tablero no deja que la página se desplace. Con G activo, el click elige el destino del teleport
-    guiado (sin mira precisa todavía). El toque y el deslizamiento son un arreglo mínimo (2026-12-08): antes el paso
-    salía casi siempre en diagonal en el teléfono; pulirlos es de Nico.
+  - Mouse/táctil: moverse es deslizar el dedo (o arrastrar con el mouse) hacia ese lado, en la más cercana de las 8
+    direcciones (sectores de 45°): muy corto (menos de 1,5 celdas) o un toque = quedarse quieto; corto = un paso;
+    largo (un cuarto del ancho del tablero o más) = caminar. W activo hace caminar el próximo movimiento. El tablero
+    no deja que la página se desplace. Con G activo, el click elige el destino del teleport guiado (sin mira precisa
+    todavía); en el editor, la celda a pintar. Es un arreglo mínimo (2026-12-08, decidido por Gustavo al probarlo en
+    el teléfono: buscar la posición del héroe con el dedo no es práctico); pulirlo es de Nico (#27).
   - `sound.ts`: sonidos con Web Audio (cada muerte de enemigo es un click independiente, repartido al azar dentro
     del turno, así muchas muertes suenan a chisporroteo); herramienta, nivel y derrota. Botón y tecla M para
     activarlo/desactivarlo (se recuerda en localStorage). El audio arranca con el primer click o tecla (regla de

@@ -46,6 +46,7 @@ import { loadLibrary, loadName, saveLibrary, saveName } from './storage';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
+const STAY_SWIPE = 1.5; // a swipe shorter than this (in cells) stays in place, like a tap
 const WALK_SWIPE = 0.25; // a swipe this long (a fraction of the board width) walks; a shorter one is one step
 
 const d = (dr: Delta, dc: Delta): Direction => ({ dr, dc });
@@ -210,8 +211,8 @@ export class App {
     event.preventDefault();
   }
 
-  // A click or tap on the board: the target of the guided teleport, or one step towards the clicked cell
-  // (on the hero, stay)
+  // A click or tap on the board: the cell to edit, the target of the guided teleport, or else stay in place
+  // (moving is swiping: see onSwipe)
   private onCellClick(pos: Pos): void {
     if (this.replay) return;
     if (this.editing) {
@@ -224,15 +225,14 @@ export class App {
       void this.play({ type: 'useTool', tool: Tool.GUIDED_TELEPORT, target: pos });
       return;
     }
-    const hero = this.state.objects.find((obj) => obj.id === this.state.heroId);
-    if (!hero) return;
-    this.move(directionTowards(pos.row - hero.pos.row, pos.col - hero.pos.col), false);
+    this.move(d(0, 0), false);
   }
 
-  // A swipe moves the hero that way: a short one, one step; a long one walks
+  // A swipe moves the hero that way: a very short one stays, like a tap; a short one, one step; a long one walks
   private onSwipe({ dr, dc, length }: { dr: number; dc: number; length: number }): void {
     if (this.replay || this.editing || this.aiming) return;
-    this.move(directionTowards(dr, dc), length >= WALK_SWIPE);
+    if (Math.hypot(dr, dc) < STAY_SWIPE) this.move(d(0, 0), false);
+    else this.move(directionTowards(dr, dc), length >= WALK_SWIPE);
   }
 
   private move(dir: Direction, shift: boolean): void {
@@ -774,9 +774,8 @@ export class App {
   }
 }
 
-// The closest of the 8 directions (45° each), or staying if there is no offset
+// The closest of the 8 directions (45° each)
 function directionTowards(dr: number, dc: number): Direction {
-  if (dr === 0 && dc === 0) return d(0, 0);
   const angle = (Math.round(Math.atan2(dr, dc) / (Math.PI / 4)) * Math.PI) / 4;
   return d(Math.round(Math.sin(angle)) as Delta, Math.round(Math.cos(angle)) as Delta);
 }
