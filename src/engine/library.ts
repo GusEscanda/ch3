@@ -34,9 +34,14 @@ export function emptyLibrary(): Library {
   return { entries: [], presetScores: {}, nextId: 1 };
 }
 
-// The presets first, then the stored puzzles
+// Own puzzles first, then received ones, the newest first in both; then the presets, in their fixed order
 export function libraryEntries(library: Library): LibraryEntry[] {
-  return [...presetEntries(library), ...library.entries];
+  const newest = [...library.entries].reverse();
+  return [
+    ...newest.filter((entry) => entry.origin === 'own'),
+    ...newest.filter((entry) => entry.origin === 'received'),
+    ...presetEntries(library),
+  ];
 }
 
 export function getEntry(library: Library, id: string): LibraryEntry | undefined {

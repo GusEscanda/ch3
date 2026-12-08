@@ -162,9 +162,9 @@ del juego y van en el motor, con tests; la UI solo las conecta con la pantalla.
 
 **`library.ts`**: la biblioteca como datos (el motor no puede usar localStorage: la UI guarda y lee el texto).
 - `Library` = puzzles guardados (propios y recibidos) + mejores marcas de los presets + `nextId` (los ids no se
-  reusan). Los presets no se guardan: vienen con el código. `libraryEntries` da la lista completa (presets primero) y
-  `getEntry(library, id)` una entrada (id, `origin`, puzzle y mejores marcas); el id de un preset es `preset:` + su
-  título.
+  reusan). Los presets no se guardan: vienen con el código. `libraryEntries` da la lista completa: propios,
+  recibidos (los dos del más nuevo al más viejo) y presets. `getEntry(library, id)` da una entrada (id, `origin`,
+  puzzle y mejores marcas); el id de un preset es `preset:` + su título.
 - `addPuzzle` / `addReceived` devuelven `{ library, id }`. `addReceived` (al abrir un link) no duplica: si ya hay un
   puzzle igual (propio, recibido o preset; mismo tablero, stock y textos, sin importar la solución), devuelve el id
   que tenía.

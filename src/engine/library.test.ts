@@ -37,15 +37,24 @@ function stored(library: Library) {
 }
 
 describe('libraryEntries', () => {
-  it('has the presets first, read only, then the stored puzzles', () => {
-    const { library } = addPuzzle(emptyLibrary(), DRAFT);
+  it('has the own puzzles first, then the received ones, the newest first, and then the presets', () => {
+    let { library } = addPuzzle(emptyLibrary(), DRAFT); // 1
+    library = addReceived(library, TWO_FOES).library; // 2
+    library = addPuzzle(library, TWO_FOES).library; // 3
+    library = addReceived(library, setTexts(TWO_FOES, { title: 'Other' })).library; // 4
     const entries = libraryEntries(library);
-    expect(entries).toHaveLength(PRESETS.length + 1);
-    expect(entries[0]).toEqual({ id: EASY, origin: 'preset', puzzle: PRESETS[0], bestScores: [] });
-    expect(entries.at(-1)).toEqual({ id: '1', origin: 'own', puzzle: DRAFT, bestScores: [] });
+    expect(entries.slice(0, 4).map(({ id, origin }) => `${id}:${origin}`)).toEqual([
+      '3:own',
+      '1:own',
+      '4:received',
+      '2:received',
+    ]);
+    expect(entries.slice(4).map((entry) => entry.puzzle)).toEqual(PRESETS);
+    expect(entries[1]).toEqual({ id: '1', origin: 'own', puzzle: DRAFT, bestScores: [] });
+    expect(entries[4]).toEqual({ id: EASY, origin: 'preset', puzzle: PRESETS[0], bestScores: [] });
     expect(getEntry(library, '1')?.puzzle).toBe(DRAFT);
     expect(getEntry(library, EASY)?.puzzle).toBe(PRESETS[0]);
-    expect(getEntry(library, '2')).toBeUndefined();
+    expect(getEntry(library, '9')).toBeUndefined();
   });
 });
 
