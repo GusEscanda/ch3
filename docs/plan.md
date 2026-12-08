@@ -129,17 +129,14 @@ la UI llama al motor de puzzles. Incluye solo:
 
 #### 3c. UI completa del modo puzzle (Nico, issue #5)
 
-Lo que el front mínimo deja afuera a propósito, para que lo haga Nico (ver la sección 7 de las reglas). La lógica
-de la biblioteca y del editor la da el motor (3d): la UI muestra, recibe los clics y guarda en localStorage.
-- **Biblioteca** en localStorage: presets (solo lectura), propios y recibidos, con su `origin`; cargar, jugar,
-  editar, guardar, borrar y compartir (copiar el link; solo si tiene solución).
-- **Tabla de mejores marcas** local por puzzle (nombre y pasos).
-- **Editor** de puzzles: pinceles, goma, héroe único, relleno al azar, stock, título y descripción, probar, grabar la
-  solución al resolverlo; y "guardar el tablero actual" desde cualquier modo.
-- **Replay** de la solución propia.
-- **Deshacer** la última jugada (descuenta el paso; ver la sección 7 de las reglas).
-- **Mira precisa del teleport guiado** (también sirve para el modo libre).
-- **Diseño** de las pantallas del modo puzzle (y la orientación, P6, que afecta a todo).
+Las versiones definitivas de lo que los fronts mínimos (3b y 3e) hacen de forma provisoria, más lo que dejaron
+afuera (ver la sección 7 de las reglas). La lógica la da el motor (3a y 3d): la UI muestra, recibe los clics y guarda
+en localStorage. El issue #5 es el índice; las tareas (2026-12-07):
+- #19 **Biblioteca**: presets, propios y recibidos; jugar, editar, borrar y compartir; guardar el tablero actual.
+- #20 **Editor**: pinceles (pintar arrastrando), goma, relleno al azar, stock, textos, probar y grabar la solución.
+- #21 **Jugar un puzzle**: tarjeta de inicio, resuelto, mejores marcas, deshacer y replay.
+- #22 **Mira precisa del teleport guiado** (también sirve para el modo libre).
+- #23 **Diseño** de las pantallas y orientación (P6, que afecta a todo: conviene decidirla primero).
 
 #### 3d. ✅ Motor del editor y de la biblioteca (Gustavo)
 
