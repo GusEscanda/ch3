@@ -128,7 +128,7 @@ para que los enemigos se movieran "simultáneamente".
 Cada jugada es **1 paso**: moverse, quedarse quieto, usar una bomba o un teleport, y también **caminar**
 (sin importar cuántas veces se repita; incentiva a usar ese recurso con ingenio).
 
-### Caminar (botón W de la Palm / Shift / swipe largo / doble tap)
+### Caminar (botón W de la Palm / Shift / deslizamiento largo)
 
 "W" = *Wait* / *Walk*. Es un modificador del siguiente movimiento: lo **repite cero o más veces, hasta un paso
 antes de morir**, así que siempre es seguro usarlo.
@@ -379,6 +379,21 @@ hay demasiadas formas de hacer lo mismo).
 | Nueva partida | N | botón |
 
 Falta un **botón W** visible (como en la Palm): en el celular no hay Shift y el swipe largo / doble tap no se descubren solos.
+
+✅ **Táctil y mouse en `ch3`** (2026-12-08, decidido por Gustavo al probar el juego en el teléfono): moverse es
+**solo deslizar** el dedo (o arrastrar con el mouse), en la más cercana de las 8 direcciones (sectores de 45°). No se
+toca una celda para ir hacia ella: buscar la posición del héroe con el dedo no es práctico, y en el teléfono las
+celdas son muy chicas.
+
+| Gesto | Efecto |
+|---|---|
+| Tocar, o deslizar muy poco (menos de 1,5 celdas) | quedarse quieto |
+| Deslizar | un paso en esa dirección |
+| Deslizar largo (un cuarto del ancho del tablero o más) | caminar en esa dirección |
+
+Sin doble toque. El botón W existe: hace caminar el próximo movimiento (W + tocar = esperar). Con el teleport guiado
+activo, tocar una celda la elige como destino (ver la mira, abajo). Los números (1,5 celdas, un cuarto del tablero)
+son provisorios: se ajustan probando (issue #27).
 
 ### Mira del teleport guiado ✅ (requisito)
 
