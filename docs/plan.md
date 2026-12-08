@@ -2,7 +2,21 @@
 
 > Dónde estamos y qué sigue. Se actualiza al cerrar cada etapa.
 
-## Estado (2026-12-07)
+## Dónde quedamos (2026-12-08)
+
+**En pausa hasta que Nico entre al proyecto.** Gustavo decidió tomar las decisiones que faltan junto con él.
+- **Hecho:** el motor está completo (salvo P8) y hay un front jugable y provisorio de todo: modo libre, puzzles,
+  biblioteca, editor, mejores marcas, deshacer, replay y controles táctiles (deslizar para moverse). Publicado en
+  https://gusescanda.github.io/ch3/ y probado en el teléfono.
+- **Decisiones pendientes, para tomar con Nico:** P6 (orientación del tablero, issue #23; conviene decidirla
+  primero porque afecta todo el diseño) y P8 (respuestas a desafíos, sección 7 de las reglas).
+- **Tareas de Nico (issues de GitHub):** #5 es el índice de la UI completa del modo puzzle (#19 biblioteca,
+  #20 editor, #21 jugar un puzzle, #22 mira precisa, #23 diseño y orientación); además #1 (sonido) y #27 (pulir
+  moverse en el celular). Los fronts provisorios de Gustavo son su punto de partida y su ejemplo de la API del motor.
+- **Mientras tanto, Gustavo:** probar el juego publicado y anotar como issues lo que encuentre (UI para Nico, motor
+  para Gustavo).
+
+## Estado (2026-12-08)
 
 - ✅ Reglas y decisiones de diseño reconstruidas y discutidas: [`reglas-del-juego.md`](reglas-del-juego.md).
   Quedan 2 preguntas pendientes al final del documento: P6 (orientación, con el diseño de Nico) y P8 (respuestas a
@@ -65,15 +79,18 @@
   Es una herramienta de desarrollo, no parte del juego (no está en el `tsconfig`, corre con `vite-node`).
 - ✅ Publicado en GitHub Pages (2026-12-07): https://gusescanda.github.io/ch3/, con un workflow de GitHub Actions
   (`.github/workflows/pages.yml`) que en cada push a `main` corre los tests, hace el build y lo publica.
-- Nico (front/UI) todavía no empezó a trabajar (2026-12-07: todavía no aceptó la invitación como colaborador del
+- Nico (front/UI) todavía no empezó a trabajar (2026-12-08: todavía no aceptó la invitación como colaborador del
   repo). Ya puede: hay un front jugable y la API del motor está estable.
   Sus tareas concretas van como issues de GitHub (ver "Tareas, ramas y Pull Requests" en `CLAUDE.md`); la primera
   es el click del sonido. Mientras tanto Gustavo hace fronts mínimos y provisorios del modo puzzle (3b) y del editor
   y la biblioteca (3e); la UI completa del modo puzzle (3c) es de Nico.
 - ✅ Motor del editor y de la biblioteca (2026-12-07, PR #16): `editor.ts` y `library.ts` (ver 3d).
   **El motor está completo** salvo las respuestas a desafíos (P8, a discutir).
-- ✅ Front mínimo del editor y de la biblioteca (2026-12-07, ver 3e): biblioteca, guardar el tablero, editor,
-  mejores marcas, deshacer y replay. Provisorio, como el 3b.
+- ✅ Front mínimo del editor y de la biblioteca (2026-12-07, PR #18, ver 3e): biblioteca, guardar el tablero,
+  editor, mejores marcas, deshacer y replay. Provisorio, como el 3b.
+- ✅ Después de probarlo en el teléfono (2026-12-08): la biblioteca lista primero los propios, después los recibidos
+  (los dos del más nuevo al más viejo) y al final los presets (PR #25); moverse en el táctil es deslizar, y tocar es
+  quedarse quieto (PRs #26 y #29; decisión en la sección 8 de las reglas, pulido en #27).
 - ✅ Front mínimo del modo puzzle (2026-12-06, PR #9; mergeado sin el OK de Nico como excepción, porque todavía no
   había empezado): un modo puzzle
   dentro del mismo `App` (`app.ts`), sin pantalla aparte. Botón y tecla P (lista de presets), R (reiniciar), N
