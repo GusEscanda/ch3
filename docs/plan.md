@@ -405,6 +405,44 @@ porcentaje de las partidas lo resuelve en el óptimo + 4 pasos.
 - Se confirma que hay dos formas de que un puzzle no guste: que perdone todo (la ven los bits, los pasos y el
   jugador tranquilo) y que sea mecánico (no la ve ninguna medida probada).
 
+**Resumen de las medidas (2026-12-11).** Se buscan contra las notas de Gustavo en `scripts/ratedPuzzles.ts` (28
+puzzles). Hay dos formas de que un puzzle no guste: que **perdone todo** y que sea **mecánico**.
+
+| Medida | Resultado |
+|---|---|
+| Mínimo de pasos | Sirve como piso; se engaña con distancia y con acercarse de a un paso |
+| Máximo de soluciones óptimas | Descartaría 3 mecánicos (240 a 360), pero los buenos se generaron con el filtro puesto |
+| Decisiones (jugadas iguales seguidas = una) | Débil |
+| Bits (cuánto hay que acertar) | Ve los que perdonan todo; no los mecánicos |
+| Pasos forzados | No separa |
+| Callejones sin salida a 1-3 pasos | No separa |
+| Jugada obvia (la que más mata) es buena | Solo en los de bomba que perdonan todo |
+| Trampas tardías | Contradictoria; la prueba a ciegas no la confirmó |
+| Jugador de vista corta que busca matar | No separa; no es monótono |
+| Jugador de vista corta tranquilo | Ve los que perdonan todo; no los mecánicos |
+
+**Cambios de dirección** (idea de Gustavo, 2026-12-11; `fewestTurns` en `solver.ts`, columna `turns`): la menor
+cantidad de cambios de dirección entre todas las soluciones óptimas (si hay una solución recta, el puzzle no obliga a
+pensar). Quedarse quieto, esperar y las herramientas no cortan la línea. Dividido por los pasos - 1:
+- No gustaron, sin herramientas (mecánicos): 0,44 · 0,67 · 0,36 · 0,60 · 0,55 (promedio 0,52).
+- Fáciles (nota 2): entre 0,60 y 0,78 (promedio 0,68).
+- Muy buenos (nota 3), sin herramientas: entre 0,44 y 0,80 (promedio 0,63); los dos más difíciles de la prueba a
+  ciegas (E y G) dan 0,44 y 0,56.
+- Algo de señal contra los mecánicos (dos de los cinco quedan abajo de todo), pero se superponen, y **no mide
+  dificultad**: los fáciles dan más que los muy buenos.
+
+**Enemigos salvados para después** (2026-12-11; `sparedFoes` en `solver.ts`, columna `spared`): enemigos que en
+algún paso se pueden matar enseguida, pero matarlos deja el puzzle sin solución, y la solución los deja vivos y
+mueren más tarde chocando con otro enemigo. Nació de lo que más le gustó a Gustavo (B y 755796290). **No separa**:
+- Con 20 enemigos, los muy buenos dan 9, 8, 5 y 2, y los fáciles 8, 8, 0, 6, 9, 2, 2, 8 y 2.
+- Sube con la cantidad de enemigos (los de 60 dan de 6 a 23, los mecánicos de 6 y 8 enemigos, de 2 a 4): en un
+  tablero lleno hay muchos enemigos así, sin que el puzzle sea mejor.
+- La definición es demasiado amplia: lo que contó Gustavo (hacer que un enemigo esquive un fuego para estrellarlo
+  contra otro) es más sutil que "se podía matar antes y muere después".
+
+Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
+tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
+
 Después: teleport con muchos enemigos y cebos en el piso.
 
 Ideas para una v2, según lo que se vea:

@@ -15,7 +15,7 @@ import { ObjectKind, type GameState } from '../src/engine/types';
 import { randomPuzzle } from './randomBoard';
 import { ShortSightedPlayer } from './player';
 import { RATED_PUZZLES, type RatedPuzzle } from './ratedPuzzles';
-import { countSolutions, safeChildren, shortestSolution, Solvability, stateKey, Survival } from './solver';
+import { countSolutions, fewestTurns, safeChildren, sparedFoes, shortestSolution, Solvability, stateKey, Survival } from './solver';
 
 type Metrics = {
   steps: number;
@@ -29,6 +29,8 @@ type Metrics = {
   lateBySteps: string[]; // along the solution: late traps / bad plays, at each step
   lateTraps: number; // bad plays along the solution after which the hero can still play `horizon` steps
   lateSteps: number; // steps along the solution with some late trap
+  spared: string; // foes spared to use later (see sparedFoes): with the optimal steps, and with the slack
+  turns: number; // the fewest changes of direction among the optimal solutions
   player: number[]; // for each lookahead (1, 2...): share of games the short-sighted player solves within the limit
   seconds: number;
 };
@@ -101,7 +103,12 @@ function measure(rated: RatedPuzzle, slack: number, depth: number, horizon: numb
     return solved / runs;
   });
 
-  return { steps, optimalSolutions, decisions, goodBySteps, bits, forced, deadEnds, obviousGood, lateBySteps, lateTraps, lateSteps, player, seconds: (performance.now() - begin) / 1000 };
+  const turns = fewestTurns(start, steps);
+  const strict = sparedFoes(start, solution, steps);
+  const loose = sparedFoes(start, solution, limit);
+  const spared = `${strict.foes}/${strict.steps} ${loose.foes}/${loose.steps}`;
+
+  return { spared, turns, steps, optimalSolutions, decisions, goodBySteps, bits, forced, deadEnds, obviousGood, lateBySteps, lateTraps, lateSteps, player, seconds: (performance.now() - begin) / 1000 };
 }
 
 function option(args: string[], name: string, fallback: number): number {
@@ -120,7 +127,7 @@ const seed = option(args, '--seed', NaN);
 const puzzles = RATED_PUZZLES.filter((rated) => Number.isNaN(seed) || rated.seed === seed).sort((a, b) => b.rating - a.rating);
 
 console.log(`slack ${slack}, dead ends up to ${depth} steps away, late traps with ${horizon} steps alive\n`);
-const header = ['rating', 'seed', 'foes', 'steps', 'optimal', 'decisions', 'bits', 'forced', ...Array.from({ length: depth }, (_, d) => `dead${d + 1}`), 'obvious', 'late', 'lateSteps', ...Array.from({ length: look }, (_, i) => `look${i + 1}`), 'time'];
+const header = ['rating', 'seed', 'foes', 'steps', 'optimal', 'decisions', 'bits', 'forced', ...Array.from({ length: depth }, (_, d) => `dead${d + 1}`), 'obvious', 'late', 'lateSteps', 'turns', 'spared', ...Array.from({ length: look }, (_, i) => `look${i + 1}`), 'time'];
 console.log(header.join('\t'));
 for (const rated of puzzles) {
   const m = measure(rated, slack, depth, horizon, look, runs, calm);
@@ -137,6 +144,8 @@ for (const rated of puzzles) {
     m.obviousGood,
     m.lateTraps,
     m.lateSteps,
+    m.turns,
+    m.spared,
     ...m.player.map((share) => `${Math.round(share * 100)}%`),
     `${m.seconds.toFixed(0)} s`,
   ];
