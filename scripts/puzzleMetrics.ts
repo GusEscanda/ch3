@@ -4,12 +4,16 @@
 //   --slack: a play counts as good if the puzzle can still be solved within the optimal steps + slack (default 4)
 //   --depth: dead ends are measured among the states 1 to depth steps away from the start (default 3)
 //   --horizon: a bad play is a late trap if the hero can still play this many steps without dying (default 3)
+//   --look:  the short-sighted player plays looking 1 to this many steps ahead (default 3; 0 = not at all)
+//   --runs:  games it plays for each lookahead (default 100)
+//   --calm:  the player doesn't go for kills, it only avoids dying
 //   --seed:  only the rated puzzle with this seed, with the details of every step
 import { startPuzzle } from '../src/engine/puzzle';
 import { encodeActions } from '../src/engine/puzzleCodec';
 import { applyAction } from '../src/engine/game';
 import { ObjectKind, type GameState } from '../src/engine/types';
 import { randomPuzzle } from './randomBoard';
+import { ShortSightedPlayer } from './player';
 import { RATED_PUZZLES, type RatedPuzzle } from './ratedPuzzles';
 import { countSolutions, safeChildren, shortestSolution, Solvability, stateKey, Survival } from './solver';
 
@@ -25,6 +29,7 @@ type Metrics = {
   lateBySteps: string[]; // along the solution: late traps / bad plays, at each step
   lateTraps: number; // bad plays along the solution after which the hero can still play `horizon` steps
   lateSteps: number; // steps along the solution with some late trap
+  player: number[]; // for each lookahead (1, 2...): share of games the short-sighted player solves within the limit
   seconds: number;
 };
 
@@ -32,7 +37,7 @@ function foesLeft(state: GameState): number {
   return state.objects.filter((obj) => obj.kind === ObjectKind.FOE).length;
 }
 
-function measure(rated: RatedPuzzle, slack: number, depth: number, horizon: number): Metrics {
+function measure(rated: RatedPuzzle, slack: number, depth: number, horizon: number, look: number, runs: number, calm: boolean): Metrics {
   const begin = performance.now();
   const start = startPuzzle(randomPuzzle(rated.board, rated.seed));
   const { solution } = shortestSolution(start, rated.steps + 2);
@@ -89,7 +94,14 @@ function measure(rated: RatedPuzzle, slack: number, depth: number, horizon: numb
   const obvious = first.filter((child) => foesLeft(child) === fewest);
   const obviousGood = `${obvious.filter((child) => oracle.solvable(child, limit - 1)).length}/${obvious.length}`;
 
-  return { steps, optimalSolutions, decisions, goodBySteps, bits, forced, deadEnds, obviousGood, lateBySteps, lateTraps, lateSteps, seconds: (performance.now() - begin) / 1000 };
+  const player = Array.from({ length: look }, (_, i) => {
+    const shortSighted = new ShortSightedPlayer(i + 1, !calm);
+    let solved = 0;
+    for (let run = 1; run <= runs; run++) if (shortSighted.play(start, limit, run) !== undefined) solved++;
+    return solved / runs;
+  });
+
+  return { steps, optimalSolutions, decisions, goodBySteps, bits, forced, deadEnds, obviousGood, lateBySteps, lateTraps, lateSteps, player, seconds: (performance.now() - begin) / 1000 };
 }
 
 function option(args: string[], name: string, fallback: number): number {
@@ -101,14 +113,17 @@ const args = process.argv.slice(2);
 const slack = option(args, '--slack', 4);
 const depth = option(args, '--depth', 3);
 const horizon = option(args, '--horizon', 3);
+const look = option(args, '--look', 3);
+const runs = option(args, '--runs', 100);
+const calm = args.includes('--calm');
 const seed = option(args, '--seed', NaN);
 const puzzles = RATED_PUZZLES.filter((rated) => Number.isNaN(seed) || rated.seed === seed).sort((a, b) => b.rating - a.rating);
 
 console.log(`slack ${slack}, dead ends up to ${depth} steps away, late traps with ${horizon} steps alive\n`);
-const header = ['rating', 'seed', 'foes', 'steps', 'optimal', 'decisions', 'bits', 'forced', ...Array.from({ length: depth }, (_, d) => `dead${d + 1}`), 'obvious', 'late', 'lateSteps', 'time'];
+const header = ['rating', 'seed', 'foes', 'steps', 'optimal', 'decisions', 'bits', 'forced', ...Array.from({ length: depth }, (_, d) => `dead${d + 1}`), 'obvious', 'late', 'lateSteps', ...Array.from({ length: look }, (_, i) => `look${i + 1}`), 'time'];
 console.log(header.join('\t'));
 for (const rated of puzzles) {
-  const m = measure(rated, slack, depth, horizon);
+  const m = measure(rated, slack, depth, horizon, look, runs, calm);
   const row = [
     rated.rating,
     rated.seed,
@@ -122,6 +137,7 @@ for (const rated of puzzles) {
     m.obviousGood,
     m.lateTraps,
     m.lateSteps,
+    ...m.player.map((share) => `${Math.round(share * 100)}%`),
     `${m.seconds.toFixed(0)} s`,
   ];
   console.log(row.join('\t'));

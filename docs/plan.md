@@ -382,7 +382,32 @@ tardías = más difícil). Pero los primeros 17 decían lo contrario, incluso co
 con 8 puzzles no se puede concluir nada: **no se confirmó**. Los 8 calificados se sumaron a `ratedPuzzles.ts`.
 
 `npm run solve` acepta ahora un link de puzzle en vez del título de un preset (con `--show`, muestra la solución del
-autor paso a paso). Ideas para una v2, según lo que se vea:
+autor paso a paso).
+
+Cómo diseñaba Gustavo los puzzles a mano, para tener en cuenta (2026-12-11):
+- **Teleport:** llenar de enemigos y una solución esquemática: hacer un poco de lugar con lo poco que se puede mover
+  al principio, teletransportarse a un lugar estratégico y terminar. El destino era bastante preciso: donde en pocas
+  jugadas se arma un "fuerte" de fuegos que protege en horizontal y vertical, casi siempre cerca de una esquina para
+  no ser atacado desde muchos lados. El solucionador, en cambio, encontró soluciones en el medio del tablero, en
+  lugares milimétricos que justo forman los fuegos necesarios.
+- **Cebos:** herramientas en el piso que tientan pero no son la solución. **No pueden ser siempre cebo**: si no, el
+  jugador aprende enseguida a no caer.
+
+**Jugador de vista corta (2026-12-11): no separa.** `scripts/player.ts`, en `npm run metrics` (`--look`, `--runs`,
+`--calm`): juega 200 veces cada puzzle mirando 1 a 4 pasos adelante, evitando morir; desempata al azar. Se mide qué
+porcentaje de las partidas lo resuelve en el óptimo + 4 pasos.
+- **Buscando matar enemigos:** resultados ruidosos y no monótonos (mirar más pasos a veces juega peor: 721312657 da
+  78 % con 3 y 40 % con 4). Resuelve muy buenos tan seguido como fáciles. Preferir matar lo lleva por mal camino.
+- **Solo evitando morir (`--calm`):** casi nunca resuelve nada. Mirando 4 pasos resuelve más los que perdonan todo
+  (los de bomba que no gustaron; D, H y F de la prueba a ciegas, 16 a 48 %) que los difíciles (E y G, 0 %). Pero A y
+  C, fáciles, también dan 0 %, y los mecánicos que no gustaron dan poco: para un jugador sin la intuición de una
+  persona, "acercarse de a un paso" no es fácil.
+- Se confirma que hay dos formas de que un puzzle no guste: que perdone todo (la ven los bits, los pasos y el
+  jugador tranquilo) y que sea mecánico (no la ve ninguna medida probada).
+
+Después: teleport con muchos enemigos y cebos en el piso.
+
+Ideas para una v2, según lo que se vea:
 - búsqueda local: tomar un tablero casi bueno, cambiarle una cosa (mover, sacar o agregar un enemigo o una
   herramienta), volver a resolverlo y quedarse con el cambio si mejora (lo que haría una persona a mano);
 - otras medidas: que la jugada "obvia" (la que mata más enemigos de entrada) no sea la buena, la proporción de
