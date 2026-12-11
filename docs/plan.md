@@ -15,6 +15,7 @@
   moverse en el celular). Los fronts provisorios de Gustavo son su punto de partida y su ejemplo de la API del motor.
 - **Mientras tanto, Gustavo:** probar el juego publicado y anotar como issues lo que encuentre (UI para Nico, motor
   para Gustavo).
+- **Generador de puzzles (2026-12-10, rama `puzzle-generator`):** v1 como script de desarrollo, ver el paso 5.
 
 ## Estado (2026-12-08)
 
@@ -236,3 +237,42 @@ Hecho (2026-12-07), en `src/ui/`:
 
 Mandarle al autor tu solución (ver "Desafíos y respuestas" en la sección 7 de las reglas y P8). El modelo no está
 cerrado; se discute antes de programar nada.
+
+### 5. Generador de puzzles (Gustavo)
+
+Idea (2026-12-10): generar tableros al azar y quedarse con los que el solucionador dice que son interesantes. Es
+una herramienta de desarrollo, como el solucionador: no está en el juego, no toca el motor ni la UI. Sirve para ver
+si salen puzzles buenos (los mejores pueden terminar como presets) antes de decidir si va al juego.
+
+**v1 (hecha, 2026-12-10):** `npm run generate -- [opciones]` (`scripts/generatePuzzle.ts`).
+- El solucionador pasó a `scripts/solver.ts`, que usan los dos scripts. Agrega un tope de esfuerzo (`--budget`,
+  jugadas probadas por búsqueda; si lo pasa, el tablero se descarta) y el conteo de soluciones óptimas.
+- Parámetros del tablero: enemigos, fuegos, stock y herramientas en el piso (bomba chica, grande, teleport guiado) y
+  semilla. Cada candidato usa su propia semilla (`--seed`, `--seed` + 1…): con la semilla y los parámetros se vuelve
+  a generar el mismo tablero, **mientras el script no cambie**.
+- Se queda con un tablero si: (1) su solución más corta tiene entre `--min-steps` y `--max-steps` pasos; (2) cada
+  herramienta del stock hace falta (con una menos no hay solución igual de corta); (3) tiene a lo sumo
+  `--max-solutions` soluciones óptimas distintas.
+- **Soluciones distintas = caminos de tableros distintos**: dos jugadas que en el mismo paso dejan exactamente el
+  mismo tablero son la misma jugada (por ejemplo, quedarse quieto y esperar cuando la espera dura un turno). El orden
+  de jugadas intercambiables y los destinos de un teleport que sirven todos igual sí cuentan como soluciones
+  distintas: eso es libertad real del jugador (lo planteó Gustavo).
+- De cada uno muestra además cuántos tableros distintos pasan las soluciones óptimas en cada paso (por ejemplo
+  `1 · 5 · 5 · 1`), para ver si un número alto de soluciones viene de libertad real o de órdenes intercambiables y
+  calibrar `--max-solutions`.
+- Muestra la semilla, el comando que lo vuelve a generar, el tablero y el link para jugarlo en el sitio publicado.
+
+Primeras corridas (2026-12-10):
+- Sin herramientas, 10 enemigos: 3 de cada 14 pasan (5 a 8 pasos); la mayoría no tiene solución (queda un enemigo
+  solo, que nunca choca).
+- Con bombas (`--stock 1,1,0`, 15 enemigos): pasan casi todos, con 5 pasos y una sola solución óptima.
+- Con teleport guiado: casi todos salen **demasiado cortos** (2 a 4 pasos), con 15 o 40 enemigos, y la búsqueda
+  tarda segundos por tablero. Al azar no salen puzzles de teleport largos.
+
+**Pendiente:** jugar los que salen y ver si son interesantes. Ideas para una v2, según lo que se vea:
+- búsqueda local: tomar un tablero casi bueno, cambiarle una cosa (mover, sacar o agregar un enemigo o una
+  herramienta), volver a resolverlo y quedarse con el cambio si mejora (lo que haría una persona a mano);
+- otras medidas: que la jugada "obvia" (la que mata más enemigos de entrada) no sea la buena, la proporción de
+  primeras jugadas que llevan al óptimo, sacar enemigos de relleno;
+- generarlos en el juego (pasarlo al motor, en un Web Worker) y un puzzle del día con la fecha como semilla, sin back.
+  Esto es una decisión de reglas y de UI para tomar con Nico.

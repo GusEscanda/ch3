@@ -35,6 +35,7 @@ npm run test:run   # tests una vez
 npm run build      # tsc + build estático en dist/
 npm run solve -- "<título>" [máx. pasos]   # solución más corta de un preset (scripts/solvePuzzle.ts)
 npm run solve -- "<título>" --show         # la solución del preset, paso a paso, en texto
+npm run generate -- [opciones]            # puzzles al azar que pasan los filtros (scripts/generatePuzzle.ts; --help)
 ```
 
 ## Arquitectura
