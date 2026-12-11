@@ -10,7 +10,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "solve": "vite-node scripts/solvePuzzle.ts",
-    "generate": "vite-node scripts/generatePuzzle.ts"
+    "generate": "vite-node scripts/generatePuzzle.ts",
+    "metrics": "vite-node scripts/puzzleMetrics.ts"
   },
   "devDependencies": {
     "typescript": "^5.8.0",

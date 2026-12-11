@@ -269,7 +269,120 @@ Primeras corridas (2026-12-10):
 - Con teleport guiado: casi todos salen **demasiado cortos** (2 a 4 pasos), con 15 o 40 enemigos, y la búsqueda
   tarda segundos por tablero. Al azar no salen puzzles de teleport largos.
 
-**Pendiente:** jugar los que salen y ver si son interesantes. Ideas para una v2, según lo que se vea:
+Jugándolos (Gustavo, 2026-12-10):
+- **Con una bomba (`--stock 1,0,0`): no gustaron mucho.** Algunos no salieron, pero muchos se resolvían en más
+  pasos que el óptimo, y bajar al óptimo no se siente como desafío ("metiendo un caminar en algún lado me ahorro el
+  paso"): una vez resuelto, el óptimo pierde importancia.
+- **Sin herramientas y largos: muy buenos**, "sacan una sonrisa" al resolverlos. Con
+  `--foes 60 --min-steps 10 --stock 0,0,0 --tries 1000` (hacen falta muchos intentos) y también con 20 enemigos.
+  Son puros: resaltan la sensación de resolver un laberinto de paredes invisibles que cambian con cada movimiento.
+- Lección: lo que entusiasma es que **cueste resolverlo**, no que cueste llegar al óptimo. La cantidad de soluciones
+  óptimas mide lo segundo.
+
+Barrido de enemigos sin herramientas (2026-12-10), para ver con cuántos salen puzzles de 10 pasos o más:
+`--stock 0,0,0 --min-steps 10 --max-steps 14 --seed 5000 --tries 200`, sin filtrar por cantidad de soluciones.
+"Sin solución" quiere decir sin solución de hasta 14 pasos.
+
+| Enemigos | Aceptados (de 200) | Sin solución | Cortos | Tiempo |
+|---:|---:|---:|---:|---:|
+| 2 | 0 | 188 | 12 | 263 s |
+| 3 | 1 | 171 | 27 | 163 s |
+| 4 | 1 | 162 | 36 | 115 s |
+| 5 | 0 | 155 | 45 | 80 s |
+| 6 | 2 | 154 | 43 | 79 s |
+| 8 | 3 | 156 | 40 | 77 s |
+| 10 | 5 | 162 | 33 | 59 s |
+| 12 | 6 | 157 | 36 | 60 s |
+| 15 | 6 | 156 | 38 | 41 s |
+| 20 | 5 | 172 | 22 | 45 s |
+
+- Los de 3 y 4 enemigos son **largos por distancia, no por difíciles**: el héroe camina 9 veces en diagonal
+  (`1111111113`). Pasar `--min-steps` no alcanza para que sea un buen puzzle; una v2 podría descartar estos casos.
+- Desde unos 6 a 8 enemigos aparecen soluciones variadas. Entre 10 y 20 pasa un 2,5 a 3 % y la tasa casi no
+  cambia; con menos enemigos se descartan más y cada tablero sin solución tarda más en descartarse.
+- Hay pocos datos (200 tableros por cantidad): son tendencias, no números firmes.
+
+- Jugados por Gustavo (2026-12-11), los de 6 y 8 enemigos (semillas 5098, 5196, 5078, 5161, 5194): **no gustaron**.
+  Son largos porque la posición de los enemigos impide resolverlos caminando o esperando: hay que avanzar de a un
+  paso y frenar antes de donde frenaría el caminar. Muchos pasos, pero no hay que pensar más que en uno de 5.
+  **La cantidad de pasos no mide la dificultad.**
+
+Medidas contra la opinión de Gustavo (2026-12-11): `npm run metrics` (`scripts/puzzleMetrics.ts`) calcula medidas
+candidatas para los puzzles calificados en `scripts/ratedPuzzles.ts` (17: 8 muy buenos, 4 buenos pero fáciles,
+5 que no gustaron). Una jugada es **buena** si después todavía se puede resolver en el óptimo + `--slack` pasos.
+- **Ninguna separa bien.** Ni los bits (cuánto hay que adivinar a lo largo de la solución: Σ log2(seguras/buenas)),
+  ni los pasos forzados (una sola jugada buena), ni los callejones sin salida (entre 33 % y 98 % en todos), ni la
+  jugada obvia (casi siempre mala, en todos).
+- Los que no gustaron dan **tanta o más "precisión"** que los buenos: frenar justo antes, de a un paso, es una sola
+  jugada buena entre muchas para el solucionador, pero para una persona es obvio porque se ve. Las medidas locales
+  miden precisión, no ingenio.
+- La que más se acerca es la **cantidad de soluciones óptimas**: 3 de los 5 que no gustaron tienen 240 a 360, y los
+  que gustaron entre 2 y 20. Pero los que gustaron se generaron con `--max-solutions 20`, así que eso no prueba que
+  la medida funcione: solo que habría descartado esos 3.
+- Decisiones (jugadas iguales seguidas cuentan como una) sobre pasos: algo más baja en los que no gustaron (0,58 a
+  1), pero también es 1 en dos de ellos.
+- Entre "muy buenos" y "buenos pero fáciles" no separa nada.
+
+**Trampas que se ven tarde** (2026-12-11): a lo largo de la solución, las jugadas malas después de las cuales el
+héroe todavía puede jugar `--horizon` pasos sin morir. La idea era que los buenos tuvieran **más**; salió **al revés**.
+Total a lo largo de la solución, con horizonte 3:
+
+| Nota | Sin herramientas | Con una bomba |
+|---|---|---|
+| 3 (muy bueno) | 60 enemigos: 7, 1, 4, 14, 12; 20 enemigos: 3 | 28, 22 |
+| 2 (fácil) | 20 enemigos: 34, 23, 16, 12 | |
+| 1 (no gustó) | 6 y 8 enemigos: 22, 23, 24, 22, 72 | |
+
+- Sin herramientas, **los buenos tienen pocas trampas tardías**: en ellos un error se paga enseguida. En los fáciles
+  y en los que no gustaron, muchos errores te dejan sin salida pero seguís vivo un rato: el tablero es un campo
+  abierto, no un laberinto. Con horizontes 2 y 5 el orden es parecido.
+- Está mezclado con la cantidad de enemigos (con 60 el tablero está lleno y equivocarse mata rápido). Lo único que
+  sugiere que no es solo eso: con 20 enemigos, el muy bueno tiene 3 y los fáciles de 12 a 34. Pero es uno solo.
+- Con bomba no funciona (28 y 22, y son muy buenos): la bomba sirve para sobrevivir, así que la medida la cuenta
+  como escape.
+- Son 17 puzzles y la medida se eligió mirándolos: hace falta probarla con puzzles nuevos, a ciegas.
+
+Los de una bomba que no gustaron (2026-12-11), reconstruidos con la biblioteca de Gustavo: 663338261, 262 y 268
+(la corrida empezó en 663338261 y Gustavo jugó los 5). Agregados a `ratedPuzzles.ts` (ahora son 20).
+
+| Nota | Semilla | Pasos | Bits | Callejones a 1 paso | Obvia buena | Trampas tardías |
+|---|---|---:|---:|---:|---:|---:|
+| 3 | 663338267 | 7 | 8,1 | 47 % | 0/1 | 28 |
+| 3 | 663338272 | 10 | 13,4 | 27 % | 1/3 | 22 |
+| 1 | 663338261 | 5 | 1,8 | 10 % | 8/9 | 3 |
+| 1 | 663338262 | 5 | 1,3 | 8 % | 1/1 | 5 |
+| 1 | 663338268 | 6 | 6,8 | 57 % | 6/14 | 19 |
+
+- Con bomba, las trampas tardías van **al revés** que sin herramientas: los que no gustaron tienen menos.
+- Los que no gustaron son **cortos y perdonan todo**: casi cualquier jugada sigue sirviendo (bits bajos, pocos
+  callejones, la jugada obvia es buena). Es lo que contó Gustavo: se resuelven fácil en más pasos.
+- Parece haber **dos formas de que un puzzle no guste**: que perdone todo (la miden los bits y los pasos) y que sea
+  largo pero mecánico, acercándose de a un paso (los bits no la ven; quizás las trampas tardías o las soluciones
+  óptimas). Puede que haga falta combinar medidas, como propuso Gustavo con `--min-steps`.
+
+**Prueba a ciegas de las trampas tardías (2026-12-11): no se confirmó.** `npm run generate` ahora muestra las
+trampas tardías de cada puzzle y acepta `--max-late`. Con `--foes 20 --stock 0,0,0 --min-steps 10 --seed 912000000
+--count 20` salieron 20 puzzles de 852 candidatos, con entre 1 y 34 trampas tardías. Se eligieron los 4 con menos y
+los 4 con más, y Gustavo los jugó mezclados, sin saber cuál era cuál:
+
+| | Semilla | Trampas tardías | Nota | Comentario |
+|---|---|---:|---:|---|
+| A | 912000819 | 32 | 2 | fácil pero bien |
+| B | 912000647 | 3 | 3 | salvar un enemigo ahora para usarlo después |
+| C | 912000228 | 34 | 2 | fácil pero no aburrido |
+| D | 912000520 | 1 | 2 | muy fácil, casi todos los pasos son obvios (el primer link estaba roto) |
+| E | 912000047 | 30 | 3 | lo resolvió casi de casualidad y no pudo repetirlo |
+| F | 912000223 | 8 | 2 | hubo que ingeniárselas al final |
+| G | 912000571 | 32 | 3 | no encontró la solución |
+| H | 912000681 | 2 | 2 | muy fácil, se ve enseguida |
+
+Con pocas: un 3 y tres 2 (dos de ellos, D y H, "muy fáciles"). Con muchas: dos 3 (los dos que no pudo resolver o
+repetir) y dos 2. **Al revés de lo que sugerían los primeros 17**, y a favor de la idea original (más trampas
+tardías = más difícil). Pero los primeros 17 decían lo contrario, incluso comparando solo los de 20 enemigos, así que
+con 8 puzzles no se puede concluir nada: **no se confirmó**. Los 8 calificados se sumaron a `ratedPuzzles.ts`.
+
+`npm run solve` acepta ahora un link de puzzle en vez del título de un preset (con `--show`, muestra la solución del
+autor paso a paso). Ideas para una v2, según lo que se vea:
 - búsqueda local: tomar un tablero casi bueno, cambiarle una cosa (mover, sacar o agregar un enemigo o una
   herramienta), volver a resolverlo y quedarse con el cambio si mejora (lo que haría una persona a mano);
 - otras medidas: que la jugada "obvia" (la que mata más enemigos de entrada) no sea la buena, la proporción de

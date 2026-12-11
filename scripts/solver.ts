@@ -133,3 +133,77 @@ export function countSolutions(start: GameState, steps: number, maxNodes = Infin
 }
 
 class OverLimit extends Error {}
+
+// The different states one step away where the hero is still alive (or the board is cleared), by state key
+export function safeChildren(state: GameState): Map<string, GameState> {
+  const children = new Map<string, GameState>();
+  for (const action of candidateActions(state)) {
+    const { state: next, turns } = applyAction(state, action);
+    if (turns.length === 0 || next.status === GameStatus.LOST) continue;
+    children.set(stateKey(next), next);
+  }
+  return children;
+}
+
+// Answers "can this state still be solved in at most k steps?", and remembers what it learned for the next questions
+export class Solvability {
+  private solvableWithin = new Map<string, number>(); // state -> fewest steps known to be enough
+  private unsolvableWithin = new Map<string, number>(); // state -> most steps known not to be enough
+  nodes = 0;
+
+  constructor(private readonly maxNodes = Infinity) {}
+
+  solvable(state: GameState, steps: number): boolean {
+    if (state.status === GameStatus.CLEARED) return true;
+    if (state.status === GameStatus.LOST || steps === 0) return false;
+    const key = stateKey(state);
+    if ((this.solvableWithin.get(key) ?? Infinity) <= steps) return true;
+    if ((this.unsolvableWithin.get(key) ?? 0) >= steps) return false;
+    for (const action of candidateActions(state)) {
+      if (++this.nodes > this.maxNodes) throw new BudgetExceeded();
+      const { state: next, turns } = applyAction(state, action);
+      if (turns.length === 0 || next.status === GameStatus.LOST) continue;
+      if (next.status === GameStatus.CLEARED || this.solvable(next, steps - 1)) {
+        this.solvableWithin.set(key, next.status === GameStatus.CLEARED ? 1 : steps);
+        return true;
+      }
+    }
+    this.unsolvableWithin.set(key, steps);
+    return false;
+  }
+}
+
+// How many steps the hero can still play without dying, up to `cap` (a cleared board counts as surviving)
+export class Survival {
+  private known = new Map<string, { steps: number; cap: number }>();
+
+  steps(state: GameState, cap: number): number {
+    if (cap === 0 || state.status === GameStatus.CLEARED) return cap;
+    const key = stateKey(state);
+    const known = this.known.get(key);
+    if (known && (known.steps < known.cap || cap <= known.cap)) return Math.min(known.steps, cap);
+    let best = 0;
+    for (const child of safeChildren(state).values()) {
+      best = Math.max(best, 1 + this.steps(child, cap - 1));
+      if (best === cap) break;
+    }
+    this.known.set(key, { steps: best, cap });
+    return best;
+  }
+}
+
+// At each step along the solution, the late traps: bad plays (after them the puzzle can't be solved within `limit`
+// steps in all) after which the hero can still play `horizon` steps without dying. Mistakes that don't show at once.
+export function lateTraps(start: GameState, solution: Action[], limit: number, horizon: number): number[] {
+  const oracle = new Solvability();
+  const survival = new Survival();
+  const traps: number[] = [];
+  let state = start;
+  for (const [i, action] of solution.entries()) {
+    const children = [...safeChildren(state).values()];
+    const bad = children.filter((child) => !oracle.solvable(child, limit - i - 1));
+    traps.push(bad.filter((child) => survival.steps(child, horizon) === horizon).length);
+    state = applyAction(state, action).state;
+  }
+  return traps;
+}

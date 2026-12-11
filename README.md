@@ -38,6 +38,7 @@ npm test           # unit tests in watch mode
 npm run build      # static build in dist/ (ready for GitHub Pages)
 npm run solve -- "Snow"          # shortest solution of a preset (optional max steps: npm run solve -- "Snow" 10)
 npm run solve -- "Snow" --show   # the preset's solution, step by step, as text boards
+npm run solve -- "<puzzle link>" --show   # the same for a shared puzzle (its author's solution)
 npm run generate -- --foes 10 --stock 1,0,1   # random puzzles that pass the filters (--help lists the options)
 ```
 

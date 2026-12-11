@@ -3,21 +3,16 @@
 // same puzzle again (as long as this script doesn't change).
 // Usage: npm run generate -- [options]   (npm run generate -- --help lists them)
 import { Settings } from '../src/engine/constants';
-import { fillRandom, newPuzzle, placeObject, setTexts, setToolStock } from '../src/engine/editor';
+import { setToolStock } from '../src/engine/editor';
 import { PUZZLE_TOOLS, startPuzzle, verifySolution, type Puzzle } from '../src/engine/puzzle';
 import { encodeActions, encodePuzzle } from '../src/engine/puzzleCodec';
-import { Rng } from '../src/engine/random';
 import { boardToText } from '../src/engine/textBoard';
-import { ObjectKind } from '../src/engine/types';
-import { BudgetExceeded, countSolutions, shortestSolution } from './solver';
+import { randomPuzzle, type BoardParams } from './randomBoard';
+import { BudgetExceeded, countSolutions, lateTraps, shortestSolution } from './solver';
 
 const SITE = 'https://gusescanda.github.io/ch3/';
 
-type Params = {
-  foes: number;
-  fires: number;
-  stock: number[]; // in the order of PUZZLE_TOOLS: small bomb, big bomb, guided teleport
-  floor: number[]; // tools on the floor, same order
+type Params = BoardParams & {
   seed: number; // the first candidate's; the next ones use seed + 1, seed + 2...
   count: number; // puzzles wanted
   tries: number; // most candidates to try
@@ -25,7 +20,13 @@ type Params = {
   maxSolutions: number; // and at most this many different optimal solutions
   maxSteps: number; // a board with no solution of at most this many steps is discarded
   budget: number; // most actions each search may try; past it, the board is discarded
+  maxLate: number; // most late traps along the solution (see lateTraps in solver.ts)
 };
+
+// For the late traps: a play is bad if the puzzle can't be solved any more within the optimal steps + LATE_SLACK,
+// and a bad play is a late trap if the hero can still play LATE_HORIZON steps without dying
+const LATE_SLACK = 4;
+const LATE_HORIZON = 3;
 
 const OPTIONS: Record<string, { key: keyof Params; help: string }> = {
   '--foes': { key: 'foes', help: 'number of foes' },
@@ -39,6 +40,7 @@ const OPTIONS: Record<string, { key: keyof Params; help: string }> = {
   '--max-solutions': { key: 'maxSolutions', help: 'most different optimal solutions' },
   '--max-steps': { key: 'maxSteps', help: 'longest solution searched' },
   '--budget': { key: 'budget', help: 'most actions tried by each search' },
+  '--max-late': { key: 'maxLate', help: 'most late traps along the solution (default: no limit)' },
 };
 
 const DEFAULTS: Params = {
@@ -53,6 +55,7 @@ const DEFAULTS: Params = {
   maxSolutions: 20,
   maxSteps: 12,
   budget: 2_000_000,
+  maxLate: Infinity,
 };
 
 function parseArgs(args: string[]): Params {
@@ -64,7 +67,7 @@ function parseArgs(args: string[]): Params {
       if (args[i] !== '--help') console.error(`Unknown option or missing value: ${args[i]}\n`);
       console.error('Options:');
       for (const [name, { key, help }] of Object.entries(OPTIONS)) {
-        const fallback = key === 'seed' ? '' : ` (default: ${DEFAULTS[key]})`;
+        const fallback = key === 'seed' || key === 'maxLate' ? '' : ` (default: ${DEFAULTS[key]})`;
         console.error(`  ${name.padEnd(16)}${help}${fallback}`);
       }
       process.exit(1);
@@ -84,24 +87,10 @@ function parseArgs(args: string[]): Params {
   return params;
 }
 
-// A random board. Only the seed and the board parameters matter.
-function randomPuzzle(params: Params, seed: number): Puzzle {
-  const rng = new Rng(seed);
-  let puzzle = newPuzzle();
-  puzzle = placeObject(puzzle, { kind: ObjectKind.HERO }, { row: rng.int(puzzle.rows), col: rng.int(puzzle.cols) });
-  puzzle = fillRandom(puzzle, { kind: ObjectKind.FOE }, params.foes, rng.int(2 ** 31));
-  puzzle = fillRandom(puzzle, { kind: ObjectKind.FIRE }, params.fires, rng.int(2 ** 31));
-  for (const [i, tool] of PUZZLE_TOOLS.entries()) {
-    puzzle = fillRandom(puzzle, { kind: ObjectKind.TOOL, tool }, params.floor[i]!, rng.int(2 ** 31));
-    puzzle = setToolStock(puzzle, tool, params.stock[i]!);
-  }
-  return setTexts(puzzle, { title: `Random ${seed}`, author: 'Generator', description: '' });
-}
-
-type Rejection = 'no solution' | 'too short' | 'unneeded tool' | 'too many solutions' | 'over budget';
+type Rejection = 'no solution' | 'too short' | 'unneeded tool' | 'too many solutions' | 'too many late traps' | 'over budget';
 
 type Candidate =
-  | { ok: true; puzzle: Puzzle; solutions: number; widths: number[] }
+  | { ok: true; puzzle: Puzzle; solutions: number; widths: number[]; late: number[] }
   | { ok: false; reason: Rejection; detail?: string };
 
 function evaluate(puzzle: Puzzle, params: Params): Candidate {
@@ -123,10 +112,13 @@ function evaluate(puzzle: Puzzle, params: Params): Candidate {
 
     const { total, widths } = countSolutions(startPuzzle(puzzle), steps, maxNodes, params.maxSolutions);
     if (total > params.maxSolutions) return { ok: false, reason: 'too many solutions' };
+    const late = lateTraps(startPuzzle(puzzle), solution, steps + LATE_SLACK, LATE_HORIZON);
+    const lateTotal = late.reduce((sum, n) => sum + n, 0);
+    if (lateTotal > params.maxLate) return { ok: false, reason: 'too many late traps', detail: String(lateTotal) };
     const solved = { ...puzzle, solution };
     const verification = verifySolution(solved, solution);
     if (!verification.ok) throw new Error(`The solution found doesn't verify: ${verification.reason}`);
-    return { ok: true, puzzle: solved, solutions: total, widths };
+    return { ok: true, puzzle: solved, solutions: total, widths, late };
   } catch (error) {
     if (error instanceof BudgetExceeded) return { ok: false, reason: 'over budget' };
     throw error;
@@ -171,13 +163,16 @@ async function main(): Promise<void> {
       continue;
     }
     found++;
-    const { puzzle, solutions, widths } = candidate;
+    const { puzzle, solutions, widths, late } = candidate;
     const steps = puzzle.solution!.length;
     console.log(`\n#${found}  seed ${seed}: ${steps} steps, ${solutions} optimal solutions, ${seconds} s`);
     console.log(`  states on optimal solutions, by step: ${widths.join(' · ')}`);
+    console.log(`  late traps: ${late.reduce((sum, n) => sum + n, 0)} (by step: ${late.join(' · ')})`);
     console.log(`  solution: ${encodeActions(puzzle.solution!)}`);
-    const { minSteps, maxSolutions, maxSteps, budget } = params;
-    const criteria = `--min-steps ${minSteps} --max-solutions ${maxSolutions} --max-steps ${maxSteps} --budget ${budget}`;
+    const { minSteps, maxSolutions, maxSteps, budget, maxLate } = params;
+    const criteria =
+      `--min-steps ${minSteps} --max-solutions ${maxSolutions} --max-steps ${maxSteps} --budget ${budget}` +
+      (maxLate === Infinity ? '' : ` --max-late ${maxLate}`);
     console.log(`  again: npm run generate -- ${recipe(params, seed)} ${criteria} --tries 1`);
     console.log(withRuler(boardToText(startPuzzle(puzzle))));
     console.log(`${SITE}#p=${await encodePuzzle(puzzle)}\n`);
