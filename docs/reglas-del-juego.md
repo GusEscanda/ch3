@@ -54,6 +54,10 @@ Dos modos, con espíritus opuestos:
 
 - El héroe se mete en la celda de un enemigo, o un enemigo llega a la celda del héroe → **muere el héroe**.
 - El héroe se mete en un fuego → **muere el héroe**.
+  ✅ (2026-12-13, Nico) **La UI no deja dar un paso hacia un fuego**, para evitar accidentes: no le manda la jugada
+  al motor (no pasa el turno ni cuenta paso) y el fuego parpadea. La regla del motor no cambia: el teleport guiado
+  sí puede ir a un fuego (y muere), y los puzzles, sus soluciones y los links siguen igual. Un paso hacia un enemigo
+  sí se permite.
 - Dos enemigos llegan a la misma celda → **mueren los dos** y en su lugar queda un **fuego**.
 - Un enemigo llega a un fuego → **muere el enemigo**, el fuego queda.
 - El héroe pasa por una herramienta → **se la lleva** (suma 1 al stock).
@@ -398,6 +402,22 @@ celdas son muy chicas.
 Sin doble toque. El botón W existe: hace caminar el próximo movimiento (W + tocar = esperar). Con el teleport guiado
 activo, tocar una celda la elige como destino (ver la mira, abajo). Los números (1,5 celdas, un cuarto del tablero)
 son provisorios: se ajustan probando (issue #27).
+
+✅ **Mientras se desliza** (decidido por Nico, 2026-12-13, en vez de una flecha o resaltar la celda): una **línea verde
+fina** sale del centro de la celda del héroe y hace el mismo recorrido que el dedo (misma dirección y largo). Al pasar el largo de caminar se vuelve **gruesa**
+(también con W activo); mientras es demasiado corta para mover, no se ve. Al soltar desaparece. Es **opcional y viene
+apagada** (opt-in): se prende en el menú, con "Swipe line", y queda guardado en el navegador.
+
+💡 **Propuesta de Nico (2026-12-13), cambia el "deslizar muy poco = quedarse quieto" de la tabla; a acordar con
+Gustavo:** deslizar muy poco (menos de 1,5 celdas) **no hace nada**. Así, si se está viendo la línea y se prefiere no
+moverse, se cancela achicándola hasta que no se vea y soltando, aunque el dedo vuelva al punto de partida (una vez que
+se deslizó ya no cuenta como toque). Tocar sin deslizar sigue siendo quedarse quieto. Implementada en la rama de la
+línea (#27) para probarla.
+
+💡 **Propuesta de Nico (2026-12-13), cambia el "sin doble toque" de arriba; a acordar con Gustavo:** tocar dos
+veces seguidas (o doble click) = **caminar en el lugar** (esperar mientras sea seguro, como W + tocar). Costo: para
+distinguirlo, un toque simple espera 250 ms antes de hacer "esperar" (con W activo no espera). Implementada en la
+rama del front nuevo para probarla.
 
 ### Mira del teleport guiado ✅ (requisito)
 

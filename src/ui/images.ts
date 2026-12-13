@@ -13,8 +13,8 @@ export const TOOL_IMAGES: Record<Tool, string> = {
 };
 
 const KIND_IMAGES: Record<Exclude<ObjectKind, typeof ObjectKind.TOOL>, string> = {
-  [ObjectKind.HERO]: img('character.svg'),
-  [ObjectKind.DEAD_HERO]: img('character-red.svg'),
+  [ObjectKind.HERO]: img('hero.svg'),
+  [ObjectKind.DEAD_HERO]: img('hero-dead.svg'),
   [ObjectKind.FOE]: img('omega.svg'),
   [ObjectKind.FIRE]: img('fire.svg'),
 };
@@ -23,6 +23,10 @@ export function imageOf(obj: BoardObject): string {
   return obj.kind === ObjectKind.TOOL ? TOOL_IMAGES[obj.tool] : KIND_IMAGES[obj.kind];
 }
 
+export const HERO_IMAGE = KIND_IMAGES[ObjectKind.HERO];
+export const HERO_MOVING_IMAGE = img('hero-moving.svg'); // while the hero moves or teleports
 export const DEAD_HERO_IMAGE = KIND_IMAGES[ObjectKind.DEAD_HERO];
+export const FIRE_IMAGE = KIND_IMAGES[ObjectKind.FIRE]; // also the flames of a bomb
+export const GUIDED_TARGET_IMAGE = TOOL_IMAGES[Tool.GUIDED_TELEPORT]; // the aim of the guided teleport
 export const SOUND_ON_IMAGE = img('audio.svg');
 export const SOUND_OFF_IMAGE = img('audio-off.svg');
