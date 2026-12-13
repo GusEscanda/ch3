@@ -5,32 +5,303 @@
   --bg: #000e17;
   --board: #00070d;
   --grid-line: #10202b;
-  --panel: #1a1a1a;
-  --text: #e8e8e8;
+  --panel: #0c1a24;
+  --text: #e8eef2;
+  --muted: #8aa0ad;
+  --line: #1d3140;
   --accent: #40aa3a;
+  --accent-text: #8fd88a;
+  --danger: #ff5a4a;
+  font-size: 13px;
 }
 
+/* The page never scrolls or bounces sideways: on a phone a swipe on the board must not move the page */
+html,
+body {
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+/* The browser must not enlarge the text by itself (phones do it, above all on their side) */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* A double tap on a button doesn't zoom the page */
+button {
+  touch-action: manipulation;
+}
+
+/* No min-height: 100vh: on an iPhone 100vh is taller than the visible screen (it doesn't count the browser bars),
+   so the page could scroll and bounce. The background of the body paints the whole screen anyway. */
 body {
   margin: 0;
-  min-height: 100vh;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-content: start;
+  padding-top: 24px;
+  box-sizing: border-box;
   background: var(--bg);
   color: var(--text);
 }
 
 .game {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  /* One column as wide as the board: the rest stretches to it */
+  display: grid;
+  grid-template-columns: min-content;
+  gap: 10px;
   padding: 8px;
 }
 
-.stats {
+/* Top: the heading (a puzzle) and the actions, the stats under them; without a heading, the stats go beside the
+   actions */
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'heading actions' 'stats stats';
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.top.no-heading {
+  grid-template-areas: 'stats actions';
+}
+
+.heading[hidden] {
+  display: none;
+}
+
+.heading {
+  grid-area: heading;
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.heading b {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heading span,
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.stats {
+  grid-area: stats;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
   font-variant-numeric: tabular-nums;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+}
+
+.stats span {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stats b {
+  font-size: 18px;
+}
+
+.actions {
+  grid-area: actions;
+  justify-self: end;
+  position: relative;
+  display: flex;
+  margin-right: -10px; /* the icon itself, not its touch area, lines up with the board's edge */
+}
+
+.icon-button {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu button {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+
+.menu button:last-child {
+  border-bottom: none;
+}
+
+.menu button span {
+  flex: 1;
+}
+
+.menu button img {
+  height: 16px;
+}
+
+.hint {
+  margin: 0;
+  text-align: center;
+}
+
+.hint[hidden],
+.tools[hidden],
+.aim[hidden] {
+  display: none;
+}
+
+/* Walk and the tools: one row of buttons */
+.tools {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.tools .tool {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  height: 60px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tools .tool img,
+.tools .tool svg {
+  height: 24px;
+  max-width: 80%;
+  object-fit: contain;
+}
+
+/* The key of each tool, in a corner: only with a mouse (a desktop), not on a touch screen */
+.tools .tool {
+  position: relative;
+}
+
+.tools .tool kbd {
+  display: none;
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font: 10px system-ui, sans-serif;
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tools .tool kbd {
+    display: block;
+  }
+}
+
+.tools .tool.active {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Aiming the guided teleport: the zoom around the target, where it is, Teleport and Cancel */
+.aim {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.zoom {
+  --cell: 16px;
+  position: relative;
+  flex: none;
+  width: calc(var(--size) * var(--cell));
+  height: calc(var(--size) * var(--cell));
+  background-color: var(--board);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  outline: 1px solid var(--line);
+}
+
+.zoom img {
+  position: absolute;
+  left: calc(var(--col) * var(--cell));
+  top: calc(var(--row) * var(--cell));
+  box-sizing: border-box;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 1px;
+}
+
+.aim-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aim-text span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.aim-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aim-buttons button {
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+button.confirm {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #00140a;
+}
+
+button.cancel {
+  border-color: var(--danger);
+  background: none;
+  color: var(--danger);
 }
 
 .board-wrap {
@@ -40,22 +311,47 @@ body {
 .board {
   --rows: 22;
   --cols: 26;
+  /* The most the board can take: the width, and the height left by the rest (svh: the screen without the browser
+     bars; 100vh counts them on an iPhone) */
+  --fit: min(calc(100vw - 16px), calc((100svh - 284px) * var(--cols) / var(--rows)));
+  /* Each cell, a whole number of pixels: with fractions Safari rounds the grid pattern and it drifts away from the
+     objects, cutting the last row and column */
+  --cell: round(down, calc(var(--fit) / var(--cols)), 1px);
   position: relative;
-  width: min(calc(100vw - 16px), calc((100vh - 130px) * var(--cols) / var(--rows)));
-  aspect-ratio: var(--cols) / var(--rows);
+  width: calc(var(--cell) * var(--cols));
+  height: calc(var(--cell) * var(--rows));
   overflow: hidden;
   background-color: var(--board);
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: calc(100% / var(--cols)) calc(100% / var(--rows));
+  background-size: var(--cell) var(--cell);
   user-select: none;
   touch-action: none; /* the board takes the swipes: the page doesn't scroll or zoom on it */
 }
 
+.board {
+  outline: 1px solid var(--line);
+}
+
+/* Browsers without round(): the board as wide as it fits, with fractions */
+@supports not (width: round(down, 1.5px, 1px)) {
+  .board {
+    width: var(--fit);
+    height: auto;
+    aspect-ratio: var(--cols) / var(--rows);
+    background-size: calc(100% / var(--cols)) calc(100% / var(--rows));
+  }
+}
+
 .board.aiming {
   cursor: crosshair;
-  outline: 2px solid var(--accent);
+  outline-color: var(--accent);
+}
+
+.object.target {
+  z-index: 1;
+  transition: none;
 }
 
 .object {
@@ -80,6 +376,23 @@ body {
 .object.vanish {
   opacity: 0;
   transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%)) scale(0.3);
+}
+
+.object.blink {
+  animation: blink calc(var(--step) * 3) linear;
+}
+
+/* Two quick blinks */
+@keyframes blink {
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+  25%,
+  75% {
+    opacity: 0.15;
+  }
 }
 
 .object.appear {
@@ -134,10 +447,10 @@ body {
 
 .message .card {
   padding: 16px 24px;
-  border-radius: 8px;
-  background: rgb(0 0 0 / 80%);
+  border: 1px solid var(--line);
+  background: rgb(0 7 13 / 92%);
   text-align: center;
-  font-size: 1.2em;
+  font-size: 14px;
   white-space: pre-line;
   max-width: 80%;
   pointer-events: auto;
@@ -164,8 +477,7 @@ button {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid #333;
-  border-radius: 6px;
+  border: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
   font: inherit;
@@ -183,7 +495,10 @@ button kbd {
 
 button.active {
   border-color: var(--accent);
-  background: #183d16;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--muted);
 }
 
 button:disabled {
@@ -195,39 +510,147 @@ button[hidden] {
   display: none;
 }
 
-.library {
-  max-height: 60vh;
-  overflow-y: auto;
-  font-size: 0.85em;
+.library-screen {
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  padding: 8px 8px 24px;
+}
+
+.library-screen[hidden],
+.game[hidden],
+.entry-actions[hidden] {
+  display: none;
+}
+
+.library-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -10px; /* the back icon lines up with the list's edge */
+}
+
+.library-top h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+}
+
+button.text-button {
+  height: 40px;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.library-notice {
+  margin: 8px 0 0;
+  color: var(--accent-text);
+}
+
+.library-list section h2 {
+  margin: 18px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.entry {
+  border-bottom: 1px solid var(--line);
+}
+
+.entry-row {
+  display: flex;
+  align-items: center;
+}
+
+/* The whole row plays the puzzle */
+button.entry-main {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  padding: 10px 0;
+  border: none;
+  background: none;
   text-align: left;
 }
 
-.library ul {
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
+button.entry-main:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
-.library li {
+.thumb {
+  position: relative;
+  flex: none;
+  background: var(--board);
+  outline: 1px solid var(--line);
+}
+
+.thumb i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+}
+
+.entry-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.entry-text b,
+.entry-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-text span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.entry-state {
+  flex: none;
+  font-size: 11px;
+}
+
+.entry-state.ok {
+  color: var(--accent-text);
+}
+
+.entry-state.new {
+  color: var(--muted);
+}
+
+.entry-state.draft {
+  color: #ffb020;
+}
+
+.entry-more {
+  width: 32px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.entry-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 6px 0;
-  border-top: 1px solid #333;
+  gap: 6px;
+  padding: 0 0 10px;
 }
 
-.library li span {
-  opacity: 0.7;
-}
-
-.library li .buttons {
-  margin: 0 0 0 auto;
-  gap: 4px;
-}
-
-.library li button {
-  padding: 2px 8px;
+.entry-actions button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
 }
 
 .message .card input,
@@ -237,8 +660,7 @@ button[hidden] {
   width: 100%;
   margin-top: 12px;
   padding: 6px;
-  border: 1px solid #333;
-  border-radius: 6px;
+  border: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
   font: inherit;
@@ -264,14 +686,13 @@ button[hidden] {
 
 .controls .group + .group {
   padding-left: 8px;
-  border-left: 1px solid #333;
+  border-left: 1px solid var(--line);
 }
 
 .controls input[type='number'] {
   width: 4em;
   padding: 6px;
-  border: 1px solid #333;
-  border-radius: 6px;
+  border: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
   font: inherit;
@@ -294,4 +715,44 @@ button[hidden] {
 
 nav[hidden] {
   display: none;
+}
+
+/* A phone on its side: the board on the left, as tall as the screen, and the rest in a column on its right */
+@media (orientation: landscape) and (max-height: 540px) {
+  body {
+    padding-top: 0;
+  }
+
+  .game {
+    grid-template-columns: auto minmax(0, 220px);
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 16px;
+    align-content: start;
+  }
+
+  .game > .board-wrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .game > :not(.board-wrap) {
+    grid-column: 2;
+  }
+
+  .board {
+    --fit: min(calc(100vw - 260px), calc((100svh - 16px) * var(--cols) / var(--rows)));
+  }
+
+  .tools {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tools .tool {
+    height: 52px;
+  }
+
+  .aim {
+    flex-wrap: wrap;
+  }
 }

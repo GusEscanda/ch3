@@ -2,16 +2,25 @@
 // Each object is an absolutely positioned <img>; moving it is a CSS transition of its transform.
 import { Tool } from '../engine/constants';
 import { ObjectKind, type GameEvent, type GameState, type Pos } from '../engine/types';
-import { DEAD_HERO_IMAGE, imageOf } from './images';
+import { DEAD_HERO_IMAGE, GUIDED_TARGET_IMAGE, HERO_IMAGE, HERO_MOVING_IMAGE, imageOf } from './images';
 
 export const STEP_MS = 150; // duration of the animation of one turn (keep in sync with --step in style.css)
 const TAP_MAX_PX = 12; // a pointer that moves less than this between down and up is a tap, not a swipe
+
+// Aiming, the board reports the pointer instead of taps and swipes: the cell under it (clamped to the board) and how
+// far it went since it went down, in cells. `tap` on the end: it hardly moved.
+export type AimPointer =
+  | { phase: 'start'; cell: Pos }
+  | { phase: 'move'; cell: Pos; dr: number; dc: number }
+  | { phase: 'end'; cell: Pos; tap: boolean };
 
 export class BoardView {
   private readonly el: HTMLElement;
   private readonly objects = new Map<number, HTMLElement>();
   private rows = 0;
   private cols = 0;
+  private aiming = false;
+  private readonly target: HTMLImageElement; // the aim of the guided teleport, on the board while there is one
 
   // A tap (or click) gives the cell under it. A swipe (touch or mouse drag) gives how far it went in cells: dc to
   // the right and dr down, and the fraction of the board width it covered.
@@ -19,21 +28,49 @@ export class BoardView {
     el: HTMLElement,
     onCellClick: (pos: Pos) => void,
     onSwipe: (swipe: { dr: number; dc: number; length: number }) => void,
+    onAim: (pointer: AimPointer) => void,
   ) {
     this.el = el;
-    let start: { id: number; x: number; y: number } | undefined;
+    // Loaded beforehand: switching to an image that isn't loaded yet can make it jump on the first move
+    for (const src of [HERO_MOVING_IMAGE, DEAD_HERO_IMAGE]) new Image().src = src;
+    this.target = document.createElement('img');
+    this.target.className = 'object target';
+    this.target.src = GUIDED_TARGET_IMAGE;
+    this.target.alt = '';
+    this.target.draggable = false;
+    let start: { id: number; x: number; y: number; aiming: boolean } | undefined;
+    const cellAt = (x: number, y: number): Pos => {
+      const rect = this.el.getBoundingClientRect();
+      const clamp = (n: number, max: number) => Math.min(Math.max(n, 0), max - 1);
+      return {
+        row: clamp(Math.floor(((y - rect.top) / rect.height) * this.rows), this.rows),
+        col: clamp(Math.floor(((x - rect.left) / rect.width) * this.cols), this.cols),
+      };
+    };
     this.el.addEventListener('pointerdown', (event) => {
-      start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY, aiming: this.aiming };
       this.el.setPointerCapture(event.pointerId); // the swipe can end out of the board
+      if (start.aiming) onAim({ phase: 'start', cell: cellAt(event.clientX, event.clientY) });
+    });
+    this.el.addEventListener('pointermove', (event) => {
+      if (!start?.aiming || start.id !== event.pointerId) return;
+      const cell = this.el.getBoundingClientRect().width / this.cols;
+      const dr = (event.clientY - start.y) / cell;
+      const dc = (event.clientX - start.x) / cell;
+      onAim({ phase: 'move', cell: cellAt(event.clientX, event.clientY), dr, dc });
     });
     this.el.addEventListener('pointercancel', () => (start = undefined));
     this.el.addEventListener('pointerup', (event) => {
       if (!start || start.id !== event.pointerId) return;
-      const { x, y } = start;
+      const { x, y, aiming } = start;
       start = undefined;
       const rect = this.el.getBoundingClientRect();
       const dx = event.clientX - x;
       const dy = event.clientY - y;
+      if (aiming) {
+        onAim({ phase: 'end', cell: cellAt(event.clientX, event.clientY), tap: Math.hypot(dx, dy) < TAP_MAX_PX });
+        return;
+      }
       if (Math.hypot(dx, dy) >= TAP_MAX_PX) {
         const cell = rect.width / this.cols;
         onSwipe({ dr: dy / cell, dc: dx / cell, length: Math.hypot(dx, dy) / rect.width });
@@ -52,27 +89,51 @@ export class BoardView {
     this.el.style.setProperty('--cols', String(state.cols));
     this.el.replaceChildren();
     this.objects.clear();
-    for (const obj of state.objects) this.add(obj.id, imageOf(obj), obj.pos);
+    for (const obj of state.objects) this.add(obj.id, imageOf(obj), obj.pos).dataset.kind = obj.kind;
   }
 
-  setAiming(aiming: boolean): void {
-    this.el.classList.toggle('aiming', aiming);
+  // Aiming the guided teleport: the target so far (none yet)
+  setAim(aim: { target: Pos | undefined } | undefined): void {
+    this.aiming = aim !== undefined;
+    this.el.classList.toggle('aiming', this.aiming);
+    if (aim?.target) {
+      place(this.target, aim.target);
+      this.el.append(this.target); // on top of everything
+    } else this.target.remove();
   }
 
   // Moves start right away; what happens after the first move (deaths, fires, pickups) is shown once the
   // moves are over, so a foe is seen arriving before it dies. Events before any move (a bomb) go first.
+  // While the hero moves (or teleports) it shows its surprised face.
   async playTurn(events: GameEvent[]): Promise<void> {
     const later: GameEvent[] = [];
     let moving = false;
+    let hero: HTMLImageElement | undefined;
     for (const event of events) {
       if (event.type === 'moved' || event.type === 'teleported') {
         moving = true;
         this.moveTo(event.id, event.to, event.type === 'teleported');
+        const el = this.objects.get(event.id);
+        if (el instanceof HTMLImageElement && el.dataset.kind === ObjectKind.HERO) {
+          hero = el;
+          hero.src = HERO_MOVING_IMAGE;
+        }
       } else if (moving) later.push(event);
       else this.apply(event);
     }
     await sleep(STEP_MS);
+    if (hero) hero.src = HERO_IMAGE;
     for (const event of later) this.apply(event);
+  }
+
+  // A short blink of an object: the move that was refused because of it (a step into a fire)
+  blink(id: number): void {
+    const el = this.objects.get(id);
+    if (!el) return;
+    el.classList.remove('blink');
+    void el.offsetWidth; // restarts the animation if it was already blinking
+    el.classList.add('blink');
+    setTimeout(() => el.classList.remove('blink'), STEP_MS * 3);
   }
 
   private apply(event: GameEvent): void {
@@ -87,7 +148,10 @@ export class BoardView {
         break;
       case 'heroDied': {
         const hero = this.objects.get(event.id);
-        if (hero instanceof HTMLImageElement) hero.src = DEAD_HERO_IMAGE;
+        if (hero instanceof HTMLImageElement) {
+          hero.src = DEAD_HERO_IMAGE;
+          hero.dataset.kind = ObjectKind.DEAD_HERO;
+        }
         if (event.cause === ObjectKind.FIRE) this.remove(event.causeId);
         break;
       }
