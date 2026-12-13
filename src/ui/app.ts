@@ -153,6 +153,7 @@ export class App {
       <div class="library-screen" hidden></div>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     this.gameEl = $('.game');
+    fitBoard(this.gameEl, $('.board'));
     this.board = new BoardView(
       $('.board'),
       (pos) => this.onCellClick(pos),
@@ -213,6 +214,7 @@ export class App {
     // Audio can only start after a user gesture
     document.addEventListener('keydown', () => this.sound.unlock());
     document.addEventListener('pointerdown', () => this.sound.unlock());
+    preventDoubleTapZoom();
     this.state = newFreeGame(randomSeed());
     this.board.render(this.state);
     this.refresh();
@@ -1024,5 +1026,65 @@ function saveHighScore(score: number): void {
     localStorage.setItem(HIGH_SCORE_KEY, String(score));
   } catch {
     // ignore
+  }
+}
+
+// iOS Safari zooms the page with a double tap even with touch-action: manipulation (style.css): a tap that ends
+// soon after the one before doesn't do what the browser would (the zoom). The board works with pointer events, that
+// already went. Only taps: a touch that moved is a swipe or a scroll, and cancelling its end can stop the scroll.
+// Not on buttons and fields (they don't zoom, and a quick second tap on them must still work) nor in the list of
+// puzzles.
+function preventDoubleTapZoom(): void {
+  const DOUBLE_TAP_ZOOM_MS = 350;
+  const TAP_MOVE_PX = 10;
+  let lastTapEnd = -Infinity;
+  let start: { x: number; y: number } | undefined;
+  document.addEventListener('touchstart', (event) => {
+    const touch = event.touches[0];
+    start = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : undefined;
+  });
+  document.addEventListener(
+    'touchend',
+    (event) => {
+      const touch = event.changedTouches[0];
+      if (!start || !touch || Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > TAP_MOVE_PX) return;
+      const last = lastTapEnd;
+      lastTapEnd = event.timeStamp;
+      if (event.timeStamp - last > DOUBLE_TAP_ZOOM_MS || !event.cancelable) return;
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest('button, input, select, textarea, a, label, .library-screen')) return;
+      event.preventDefault();
+    },
+    { passive: false },
+  );
+}
+
+// Keeps --reserve (style.css) up to date: the height of the page but the board, so that the board takes what's left
+// of the screen and everything else shows without scrolling. Measured each time the game changes size.
+function fitBoard(game: HTMLElement, board: HTMLElement): void {
+  const BOTTOM_GAP = 8; // under the last row of buttons
+  const root = document.documentElement;
+  const recent: number[] = []; // the last values: a value that comes back flips between two layouts
+  let pending = false;
+  // Measured in the next frame: resizing the board right in the observer makes the browser warn about a loop
+  new ResizeObserver(() => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      update();
+    });
+  }).observe(game);
+  function update(): void {
+    if (game.hidden) return;
+    const pageBottom = game.getBoundingClientRect().bottom + window.scrollY;
+    let reserve = Math.ceil(pageBottom - board.getBoundingClientRect().height) + BOTTOM_GAP;
+    // A narrower board can wrap the hint in one more line, and that line makes the board narrower: if the value
+    // flips back and forth, keep the larger one
+    if (reserve === recent[recent.length - 2]) reserve = Math.max(...recent.slice(-2));
+    if (reserve === recent[recent.length - 1]) return;
+    recent.push(reserve);
+    if (recent.length > 2) recent.shift();
+    root.style.setProperty('--reserve', `${reserve}px`);
   }
 }

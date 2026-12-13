@@ -15,10 +15,15 @@
   font-size: 13px;
 }
 
-/* The page never scrolls or bounces sideways: on a phone a swipe on the board must not move the page */
+/* The page never scrolls or bounces sideways: on a phone a swipe on the board must not move the page.
+   overscroll-behavior only on html: overflow-x makes the body a scroll container too, with nothing to scroll, and
+   with it on the body a swipe got stuck there instead of scrolling the page (the list of puzzles didn't scroll). */
 html,
 body {
   overflow-x: hidden;
+}
+
+html {
   overscroll-behavior: none;
 }
 
@@ -28,8 +33,11 @@ html {
   text-size-adjust: 100%;
 }
 
-/* A double tap on a button doesn't zoom the page */
-button {
+/* A double tap on a button or anywhere in the game doesn't zoom the page (nor move it after zooming): a double tap
+   on the board is a game gesture, and one next to it is easy to make by mistake. Pinching still zooms. Not on the
+   whole page: on an iPhone that can get in the way of scrolling the list of puzzles. */
+button,
+.game {
   touch-action: manipulation;
 }
 
@@ -317,8 +325,9 @@ button.cancel {
   --rows: 22;
   --cols: 26;
   /* The most the board can take: the width, and the height left by the rest (svh: the screen without the browser
-     bars; 100vh counts them on an iPhone) */
-  --fit: min(calc(100vw - 16px), calc((100svh - 284px) * var(--cols) / var(--rows)));
+     bars; 100vh counts them on an iPhone). --reserve, the height of everything but the board, is measured by
+     fitBoard (app.ts): it changes with the screen (a puzzle's heading, the editor's controls, the hint's lines). */
+  --fit: min(calc(100vw - 16px), calc((100svh - var(--reserve, 284px)) * var(--cols) / var(--rows)));
   /* Each cell, a whole number of pixels: with fractions Safari rounds the grid pattern and it drifts away from the
      objects, cutting the last row and column */
   --cell: round(down, calc(var(--fit) / var(--cols)), 1px);

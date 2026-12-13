@@ -4,17 +4,19 @@
 // '' = not solved yet. All of them are the shortest possible: scripts/solvePuzzle.ts tried every shorter one.
 // Boards as in textBoard.ts: H hero, F foe, # fire, v small bomb, b big bomb, g guided teleport.
 import { Settings } from './constants';
-import { PUZZLE_TOOLS, type Puzzle } from './puzzle';
+import { PUZZLE_TOOLS, transposePuzzle, type Puzzle } from './puzzle';
 import { decodeActions } from './puzzleCodec';
 import { parseBoard } from './textBoard';
 
 // stock: small bomb, big bomb, guided teleport (the order of PUZZLE_TOOLS)
 function preset(title: string, description: string, stock: number[], solution: string, board: string): Puzzle {
   const { rows, cols, objects } = parseBoard(board);
-  if (rows !== Settings.BOARD_ROWS || cols !== Settings.BOARD_COLS) throw new Error(`The preset ${title} is ${rows}x${cols}`);
   const toolStock = Object.fromEntries(PUZZLE_TOOLS.map((tool, i) => [tool, stock[i] ?? 0])) as Puzzle['toolStock'];
   const puzzle: Puzzle = { title, author: 'Gustavo', description, rows, cols, objects, toolStock };
   if (solution !== '') puzzle.solution = decodeActions(solution);
+  // Trying a vertical board (P6): the presets, drawn horizontal, are transposed with their solutions
+  if (rows === Settings.BOARD_COLS && cols === Settings.BOARD_ROWS) return transposePuzzle(puzzle);
+  if (rows !== Settings.BOARD_ROWS || cols !== Settings.BOARD_COLS) throw new Error(`The preset ${title} is ${rows}x${cols}`);
   return puzzle;
 }
 
