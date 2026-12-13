@@ -22,8 +22,8 @@ export const PlayMode = {
 export type PlayMode = (typeof PlayMode)[keyof typeof PlayMode];
 
 export const Settings = {
-  BOARD_ROWS: 22,
-  BOARD_COLS: 26,
+  BOARD_ROWS: 26,
+  BOARD_COLS: 22,
   INIT_FOE_COUNT: 0,
   INCREMENT_FOE_COUNT_BY_LEVEL: 5,
   MAX_FOES_PER_LEVEL: 250,
