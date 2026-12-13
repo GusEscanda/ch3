@@ -48,8 +48,8 @@ const ALL_ACTIONS: Action[] = [
 
 describe('actions', () => {
   it('take one char each (a guided teleport adds its target), laid out like the keypad', () => {
-    expect(encodeActions(ALL_ACTIONS)).toBe('789456123QWEASDZXCVBGvz');
-    expect(decodeActions('789456123QWEASDZXCVBGvz')).toEqual(ALL_ACTIONS);
+    expect(encodeActions(ALL_ACTIONS)).toBe('789456123QWEASDZXCVBGzv');
+    expect(decodeActions('789456123QWEASDZXCVBGzv')).toEqual(ALL_ACTIONS);
   });
 
   it('only the puzzle tools', () => {
@@ -118,9 +118,10 @@ describe('decodePuzzle', () => {
     await expect(decodePuzzle(code)).rejects.toThrow(
       `Invalid puzzle: Two objects at 0,0; The stock of ${Tool.SMALL_BOMB} must be between 0 and ${Settings.MAX_TOOL_STOCK}, got 9`,
     );
-    const outOfBoard = String.fromCharCode(97 + Settings.BOARD_ROWS) + 'a';
+    // Out by the columns: with 26 rows, every letter is a row of the board
+    const outOfBoard = 'a' + String.fromCharCode(97 + Settings.BOARD_COLS);
     await expect(decodePuzzle(await codeOf(`{"t":"T","a":"A","d":"","k":[0,0,0],"o":{"H":"aa","F":"${outOfBoard}"}}`))).rejects.toThrow(
-      `Invalid puzzle: Object out of the board at ${Settings.BOARD_ROWS},0`,
+      `Invalid puzzle: Object out of the board at 0,${Settings.BOARD_COLS}`,
     );
   });
 });
