@@ -405,31 +405,32 @@ button.cancel {
   }
 }
 
-.blast {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(300% / var(--cols));
-  height: calc(300% / var(--rows));
-  transform: translate(calc(var(--col) * 100% / 3), calc(var(--row) * 100% / 3));
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffd27a, #ff7a1a 45%, transparent 70%);
+/* The flames of a bomb: they flare up, flicker and burn out in one step (BLAST_MS in boardView.ts) */
+.object.flame {
+  z-index: 1;
   pointer-events: none;
-  animation: blast calc(var(--step) * 2) ease-out forwards;
+  transition: none;
+  animation: flame var(--step) ease-out forwards;
 }
 
-.blast.big {
-  background: radial-gradient(circle, #fff1c2, #ff4a1a 50%, transparent 72%);
-}
-
-@keyframes blast {
-  from {
-    opacity: 1;
-    scale: 0.4;
-  }
-  to {
+/* A scale of its own (the scale property) would also scale the translate of the transform: the flame would fly
+   in from the corner of the board. It goes inside the transform, after the translate. */
+@keyframes flame {
+  0% {
     opacity: 0;
-    scale: 1.2;
+    transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%)) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%)) scale(1.1);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%)) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%)) scale(0.7);
   }
 }
 

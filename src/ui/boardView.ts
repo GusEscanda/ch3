@@ -1,10 +1,10 @@
 // Draws the board and animates the events of each turn.
 // Each object is an absolutely positioned <img>; moving it is a CSS transition of its transform.
-import { Tool } from '../engine/constants';
 import { ObjectKind, type GameEvent, type GameState, type Pos } from '../engine/types';
-import { DEAD_HERO_IMAGE, GUIDED_TARGET_IMAGE, HERO_IMAGE, HERO_MOVING_IMAGE, imageOf } from './images';
+import { DEAD_HERO_IMAGE, FIRE_IMAGE, GUIDED_TARGET_IMAGE, HERO_IMAGE, HERO_MOVING_IMAGE, imageOf } from './images';
 
 export const STEP_MS = 150; // duration of the animation of one turn (keep in sync with --step in style.css)
+const BLAST_MS = STEP_MS; // the flames of a bomb (keep in sync with .flame in style.css)
 const TAP_MAX_PX = 12; // a pointer that moves less than this between down and up is a tap, not a swipe
 
 // Aiming, the board reports the pointer instead of taps and swipes: the cell under it (clamped to the board) and how
@@ -103,23 +103,28 @@ export class BoardView {
   }
 
   // Moves start right away; what happens after the first move (deaths, fires, pickups) is shown once the
-  // moves are over, so a foe is seen arriving before it dies. Events before any move (a bomb) go first.
+  // moves are over, so a foe is seen arriving before it dies. Events before any move (a bomb) go first: a bomb's
+  // flames burn out before its results (and the moves) are shown.
   // While the hero moves (or teleports) it shows its surprised face.
   async playTurn(events: GameEvent[]): Promise<void> {
+    const firstMove = events.findIndex((event) => event.type === 'moved' || event.type === 'teleported');
+    const before = firstMove < 0 ? events : events.slice(0, firstMove);
+    for (const event of before) {
+      if (event.type === 'bombExploded') await this.blast(event.pos);
+      else this.apply(event);
+    }
+    if (firstMove < 0) return;
     const later: GameEvent[] = [];
-    let moving = false;
     let hero: HTMLImageElement | undefined;
-    for (const event of events) {
+    for (const event of events.slice(firstMove)) {
       if (event.type === 'moved' || event.type === 'teleported') {
-        moving = true;
         this.moveTo(event.id, event.to, event.type === 'teleported');
         const el = this.objects.get(event.id);
         if (el instanceof HTMLImageElement && el.dataset.kind === ObjectKind.HERO) {
           hero = el;
           hero.src = HERO_MOVING_IMAGE;
         }
-      } else if (moving) later.push(event);
-      else this.apply(event);
+      } else later.push(event);
     }
     await sleep(STEP_MS);
     if (hero) hero.src = HERO_IMAGE;
@@ -155,9 +160,7 @@ export class BoardView {
         if (event.cause === ObjectKind.FIRE) this.remove(event.causeId);
         break;
       }
-      case 'bombExploded':
-        this.blast(event.pos, event.tool === Tool.BIG_BOMB);
-        break;
+      case 'bombExploded': // played by playTurn
       case 'moved':
       case 'teleported':
       case 'boardCleared':
@@ -192,12 +195,25 @@ export class BoardView {
     setTimeout(() => el.remove(), STEP_MS);
   }
 
-  private blast(center: Pos, big: boolean): void {
-    const el = document.createElement('div');
-    el.className = big ? 'blast big' : 'blast';
-    place(el, { row: center.row - 1, col: center.col - 1 });
-    this.el.append(el);
-    setTimeout(() => el.remove(), STEP_MS * 2);
+  // A flame flickers in each of the (up to 8) cells around the hero, then burns out
+  private async blast(center: Pos): Promise<void> {
+    const flames: HTMLElement[] = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const pos = { row: center.row + dr, col: center.col + dc };
+        if ((dr === 0 && dc === 0) || pos.row < 0 || pos.row >= this.rows || pos.col < 0 || pos.col >= this.cols) continue;
+        const flame = document.createElement('img');
+        flame.className = 'object flame';
+        flame.src = FIRE_IMAGE;
+        flame.alt = '';
+        flame.draggable = false;
+        place(flame, pos);
+        this.el.append(flame);
+        flames.push(flame);
+      }
+    }
+    await sleep(BLAST_MS);
+    for (const flame of flames) flame.remove();
   }
 }
 
