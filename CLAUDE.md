@@ -71,6 +71,8 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - Las tareas concretas (bugs, mejoras, observaciones al probar) son **issues de GitHub** en `GusEscanda/ch3`,
   en español, asignados a quien le toque (Gustavo: motor; Nico: UI). `docs/plan.md` queda para el panorama general
   (etapas y estado) y las decisiones de reglas van en `docs/reglas-del-juego.md`.
+- Si una tarea toca el motor y la UI, son **dos issues**, uno para cada uno. Si uno necesita que el otro esté hecho
+  antes, se marca en GitHub ("blocked by") y la primera línea del issue lo dice (`Depende de #N`).
 - Claude crea o modifica issues solo cuando la persona se lo pide.
 - **Una rama corta por tarea** (no una por persona), desde `main` actualizado, con nombre en inglés que diga qué
   hace (`sound-click`, `puzzle-format`). Claude propone el nombre; los comandos git que modifican el repo los
