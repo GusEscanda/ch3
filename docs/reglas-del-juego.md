@@ -256,6 +256,7 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
 - **Tabla de mejores marcas local por puzzle** ✅ (como la de la Palm: "Solved by / Steps"): al resolverlo te pide
   el nombre para agregarte, o "cancelar" para no registrarte. ✅ Hasta **10 entradas** por puzzle, de menos a más
   pasos; en un empate queda primero el que llegó antes. La de los presets también se guarda (el preset no).
+  ✅ Se puede **ver siempre**, aunque no hayas resuelto el puzzle (si nadie lo resolvió, aparece vacía).
 - Presets conocidos: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways,
   El Renegau, Taxi!!, Walk (codificados en `chase/puzzle.py` y `Puzzles.txt`).
 
@@ -301,6 +302,9 @@ otro navegador nunca lo modifica. En cambio, cada puzzle de la biblioteca guarda
 ### Replay ✅
 
 - Ver **tu propia solución** después de resolver un puzzle.
+- ✅ **Tu mejor solución queda guardada** en la biblioteca, una por puzzle (también en los presets), aunque no te
+  anotes en la tabla de mejores marcas. Así se sabe si resolviste el puzzle en este navegador y en cuántos pasos, y
+  se puede ver su replay en cualquier momento. Si se edita el puzzle, esa solución deja de valer.
 - Si se mantienen los desafíos: el autor puede ver la solución de quien le respondió. El desafiado **nunca** ve la
   solución del autor.
 
@@ -449,6 +453,11 @@ Para cambiar:
 Las anclas `pN` son fijas: al resolver una pregunta se borra de la lista sin renumerar las demás, y una pregunta
 nueva usa el número siguiente al más alto que se haya usado (aunque queden huecos).
 
+- <a id="p9"></a>**P9 · Rendirse**: un botón "I give up" que muestre la solución del autor. Contradice la regla ✅ de
+  que el desafiado nunca la ve (sección 7, "Replay"). Si se hace, el puzzle queda marcado como no resuelto y no se
+  puede registrar una solución propia ni entrar en la tabla. Sin back se esquiva borrando el puzzle y volviendo a
+  abrir el link (solo se engaña uno mismo). Alternativa más suave: una pista (las primeras jugadas del autor).
+  Para considerar más adelante; no bloquea nada.
 - <a id="p8"></a>**P8 · Respuestas a desafíos**: cómo le manda el desafiado su solución al autor (y si se mantiene
   la idea de `chase/`). Ver "Desafíos y respuestas" en la sección 7. Pendiente de discutir; no bloquea nada.
 - <a id="p6"></a>**P6 · Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.
