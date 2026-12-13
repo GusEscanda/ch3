@@ -30,6 +30,7 @@ TypeScript (estricto) + Vite + Vitest. Node vía nvm.
 ```bash
 npm install
 npm run dev        # servidor de desarrollo
+npm run dev:lan    # servidor de desarrollo accesible desde la red local (p. ej. el celular)
 npm test           # tests en modo watch
 npm run test:run   # tests una vez
 npm run build      # tsc + build estático en dist/

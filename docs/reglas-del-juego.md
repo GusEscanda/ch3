@@ -54,6 +54,10 @@ Dos modos, con espíritus opuestos:
 
 - El héroe se mete en la celda de un enemigo, o un enemigo llega a la celda del héroe → **muere el héroe**.
 - El héroe se mete en un fuego → **muere el héroe**.
+  ✅ (2026-12-13, Nico) **La UI no deja dar un paso hacia un fuego**, para evitar accidentes: no le manda la jugada
+  al motor (no pasa el turno ni cuenta paso) y el fuego parpadea. La regla del motor no cambia: el teleport guiado
+  sí puede ir a un fuego (y muere), y los puzzles, sus soluciones y los links siguen igual. Un paso hacia un enemigo
+  sí se permite.
 - Dos enemigos llegan a la misma celda → **mueren los dos** y en su lugar queda un **fuego**.
 - Un enemigo llega a un fuego → **muere el enemigo**, el fuego queda.
 - El héroe pasa por una herramienta → **se la lleva** (suma 1 al stock).
@@ -394,6 +398,11 @@ celdas son muy chicas.
 Sin doble toque. El botón W existe: hace caminar el próximo movimiento (W + tocar = esperar). Con el teleport guiado
 activo, tocar una celda la elige como destino (ver la mira, abajo). Los números (1,5 celdas, un cuarto del tablero)
 son provisorios: se ajustan probando (issue #27).
+
+💡 **Propuesta de Nico (2026-12-13), cambia el "sin doble toque" de arriba; a acordar con Gustavo:** tocar dos
+veces seguidas (o doble click) = **caminar en el lugar** (esperar mientras sea seguro, como W + tocar). Costo: para
+distinguirlo, un toque simple espera 250 ms antes de hacer "esperar" (con W activo no espera). Implementada en la
+rama del front nuevo para probarla.
 
 ### Mira del teleport guiado ✅ (requisito)
 

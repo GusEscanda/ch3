@@ -1,6 +1,8 @@
-// Stats, buttons and messages around the board
+// Everything around the board: the heading and stats on top, the menu, the tool buttons, the aim panel of the
+// guided teleport and the messages over the board
 import { Tool, type ToolStock } from '../engine/constants';
-import { SOUND_OFF_IMAGE, SOUND_ON_IMAGE, TOOL_IMAGES } from './images';
+import type { BoardObject, Pos } from '../engine/types';
+import { GUIDED_TARGET_IMAGE, imageOf, SOUND_OFF_IMAGE, SOUND_ON_IMAGE, TOOL_IMAGES } from './images';
 
 export const TOOL_BUTTONS: { tool: Tool; key: string; name: string }[] = [
   { tool: Tool.TELEPORT, key: 'T', name: 'Teleport' },
@@ -9,6 +11,17 @@ export const TOOL_BUTTONS: { tool: Tool; key: string; name: string }[] = [
   { tool: Tool.SMALL_BOMB, key: 'V', name: 'Small bomb' },
   { tool: Tool.BIG_BOMB, key: 'B', name: 'Big bomb' },
 ];
+
+const ZOOM_RADIUS = 2; // the aim panel shows the target and 2 cells around it
+
+const ICONS = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  restart: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
+  walk: '<path d="M5 12h12M13 6l6 6-6 6"/><path d="M3 6v12" opacity=".5"/>',
+};
+const icon = (paths: string) =>
+  `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
 export type HudHandlers = {
   onTool: (tool: Tool) => void;
@@ -20,87 +33,195 @@ export type HudHandlers = {
   onUndo: () => void;
   onBackToEditor: () => void;
   onSound: () => void;
+  onAimConfirm: () => void;
+  onAimCancel: () => void;
 };
 
-// One of the stats over the board. The live one changes while the turns of an action are animated.
+// One of the stats on top. The live one changes while the turns of an action are animated.
 export type Stat = { label: string; value: string | number; live?: boolean };
 
 export type MessageButton = { label: string; onClick: (button: HTMLButtonElement) => void };
 
+// Aiming the guided teleport: the target chosen so far (none yet) and the objects on the board, for the zoom
+export type AimData = { target: Pos | undefined; objects: BoardObject[] };
+
 export type HudData = {
+  heading?: { title: string; subtitle: string }; // a puzzle: its title and author
   stats: Stat[];
+  playing: boolean; // the board takes moves: the tools and the hint show
   puzzle: boolean; // playing a puzzle: it can be restarted
   undo: boolean; // there is an action to undo
   testing: boolean; // playing a puzzle from the editor
   toolStock: ToolStock;
   walk: boolean;
-  aiming: boolean;
+  aim: AimData | undefined;
   sound: boolean;
 };
 
 export class Hud {
+  private readonly top: HTMLElement;
+  private readonly heading: HTMLElement;
   private readonly stats: HTMLElement;
   private readonly message: HTMLElement;
+  private readonly hint: HTMLElement;
+  private readonly tools: HTMLElement;
+  private readonly aim: HTMLElement;
+  private readonly zoom: HTMLElement;
+  private readonly aimText: HTMLElement;
+  private readonly aimConfirm: HTMLButtonElement;
+  private readonly menu: HTMLElement;
+  private readonly menuButton: HTMLButtonElement;
   private readonly walkButton: HTMLButtonElement;
-  private readonly soundButton: HTMLButtonElement;
+  private readonly soundItem: HTMLButtonElement;
   private readonly restartButton: HTMLButtonElement;
   private readonly undoButton: HTMLButtonElement;
-  private readonly editorButton: HTMLButtonElement;
+  private readonly editorItem: HTMLButtonElement;
   private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
   private messageToken = 0;
 
-  constructor(stats: HTMLElement, controls: HTMLElement, message: HTMLElement, handlers: HudHandlers) {
-    this.stats = stats;
-    this.message = message;
+  constructor(root: HTMLElement, handlers: HudHandlers) {
+    const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+    this.top = $('.top');
+    this.heading = $('.heading');
+    this.stats = $('.stats');
+    this.message = $('.message');
+    this.hint = $('.hint');
+    this.tools = $('.tools');
+    this.aim = $('.aim');
 
-    this.walkButton = button(controls, '<b>W</b> walk', 'Walk: repeat the next move while it is safe (or Shift + move)');
+    // Top right: undo and restart (puzzle) and the menu
+    const actions = $('.actions');
+    this.undoButton = iconButton(actions, ICONS.undo, 'Undo the last action (U)');
+    this.undoButton.addEventListener('click', handlers.onUndo);
+    this.restartButton = iconButton(actions, ICONS.restart, 'Restart the puzzle (R)');
+    this.restartButton.addEventListener('click', handlers.onRestart);
+    this.menuButton = iconButton(actions, ICONS.menu, 'Menu');
+    this.menuButton.setAttribute('aria-haspopup', 'true');
+    this.menu = $('.menu');
+    const item = (label: string, key: string, onClick: () => void) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = `<span></span><kbd>${key}</kbd>`;
+      b.querySelector('span')!.textContent = label;
+      b.addEventListener('click', () => {
+        this.toggleMenu(false);
+        onClick();
+      });
+      this.menu.append(b);
+      return b;
+    };
+    this.editorItem = item('Back to editor', '', handlers.onBackToEditor);
+    item('New game', 'N', handlers.onNewGame);
+    item('Puzzles', 'P', handlers.onLibrary);
+    item('Save board', '', handlers.onSaveBoard);
+    this.soundItem = item('Sound', 'M', handlers.onSound);
+    this.soundItem.prepend(document.createElement('img'));
+    this.menuButton.addEventListener('click', () => this.toggleMenu(this.menu.hidden));
+    document.addEventListener('pointerdown', (event) => {
+      if (!this.menu.hidden && !actions.contains(event.target as Node)) this.toggleMenu(false);
+    });
+
+    // Bottom: walk and the tools
+    this.walkButton = toolButton(this.tools, icon(ICONS.walk), 'Walk', 'W', 'Walk: repeat the next move while it is safe (W, or Shift + move)');
     this.walkButton.addEventListener('click', handlers.onWalk);
     for (const { tool, key, name } of TOOL_BUTTONS) {
-      const b = button(controls, `<img src="${TOOL_IMAGES[tool]}" alt=""><span class="stock"></span><kbd>${key}</kbd>`, name);
+      const b = toolButton(this.tools, `<img src="${TOOL_IMAGES[tool]}" alt="">`, '', key, `${name} (${key})`);
       b.addEventListener('click', () => handlers.onTool(tool));
       this.toolButtons.set(tool, b);
     }
-    button(controls, '<kbd>N</kbd> new game', 'New game').addEventListener('click', handlers.onNewGame);
-    button(controls, '<kbd>P</kbd> puzzles', 'Puzzle library').addEventListener('click', handlers.onLibrary);
-    button(controls, 'save board', 'Save the board to the library, as a draft puzzle').addEventListener(
-      'click',
-      handlers.onSaveBoard,
-    );
-    this.restartButton = button(controls, '<kbd>R</kbd> restart', 'Restart the puzzle');
-    this.restartButton.addEventListener('click', handlers.onRestart);
-    this.undoButton = button(controls, '<kbd>U</kbd> undo', 'Undo the last action (it takes the step back too)');
-    this.undoButton.addEventListener('click', handlers.onUndo);
-    this.editorButton = button(controls, 'back to editor', 'Back to the editor');
-    this.editorButton.addEventListener('click', handlers.onBackToEditor);
-    this.soundButton = button(controls, '<img alt=""><kbd>M</kbd>', 'Sound on/off');
-    this.soundButton.addEventListener('click', handlers.onSound);
+
+    // The aim panel: the zoom around the target, where it is, Teleport and Cancel
+    this.zoom = document.createElement('div');
+    this.zoom.className = 'zoom';
+    this.zoom.style.setProperty('--size', String(ZOOM_RADIUS * 2 + 1));
+    this.aimText = document.createElement('div');
+    this.aimText.className = 'aim-text';
+    const buttons = document.createElement('div');
+    buttons.className = 'aim-buttons';
+    this.aimConfirm = document.createElement('button');
+    this.aimConfirm.className = 'confirm';
+    this.aimConfirm.textContent = 'Teleport';
+    this.aimConfirm.addEventListener('click', handlers.onAimConfirm);
+    const cancel = document.createElement('button');
+    cancel.className = 'cancel';
+    cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', handlers.onAimCancel);
+    buttons.append(this.aimConfirm, cancel);
+    this.aim.append(this.zoom, this.aimText, buttons);
   }
 
   update(data: HudData): void {
     // textContent, not innerHTML: a puzzle title comes from a link, anyone could have written it
+    this.top.classList.toggle('no-heading', !data.heading);
+    this.heading.hidden = !data.heading;
+    if (data.heading) {
+      const title = document.createElement('b');
+      title.textContent = data.heading.title || 'Untitled';
+      const subtitle = document.createElement('span');
+      subtitle.textContent = data.heading.subtitle;
+      this.heading.replaceChildren(title, subtitle);
+    }
     this.stats.replaceChildren(
       ...data.stats.map(({ label, value, live }) => {
+        const stat = document.createElement('div');
         const span = document.createElement('span');
+        span.textContent = label;
         const b = document.createElement('b');
         b.textContent = String(value);
         if (live) b.className = 'live';
-        span.append(`${label} `, b);
-        return span;
+        stat.append(span, b);
+        return stat;
       }),
     );
-    this.walkButton.classList.toggle('active', data.walk);
     this.restartButton.hidden = !data.puzzle;
     this.undoButton.hidden = !data.puzzle;
     this.undoButton.disabled = !data.undo;
-    this.editorButton.hidden = !data.testing;
-    this.soundButton.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
+    this.editorItem.hidden = !data.testing;
+    this.soundItem.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
+    this.soundItem.querySelector('span')!.textContent = data.sound ? 'Sound on' : 'Sound off';
+
+    const aiming = data.aim !== undefined;
+    this.tools.hidden = !data.playing;
+    this.hint.hidden = !data.playing || aiming;
+    this.walkButton.classList.toggle('active', data.walk);
+    this.walkButton.disabled = aiming;
     for (const [tool, b] of this.toolButtons) {
       const stock = data.toolStock[tool];
       b.hidden = stock === undefined; // a tool missing from the stock is disabled
-      b.disabled = !(stock !== undefined && stock > 0);
-      b.classList.toggle('active', tool === Tool.GUIDED_TELEPORT && data.aiming);
+      const guided = tool === Tool.GUIDED_TELEPORT;
+      b.disabled = !(stock !== undefined && stock > 0) || (aiming && !guided);
+      b.classList.toggle('active', guided && aiming);
       b.querySelector('.stock')!.textContent = stock === Infinity ? '∞' : String(stock ?? 0);
     }
+    this.aim.hidden = !data.playing || !aiming;
+    if (data.aim) this.updateAim(data.aim);
+  }
+
+  private updateAim({ target, objects }: AimData): void {
+    this.aimConfirm.disabled = target === undefined;
+    const title = document.createElement('b');
+    title.textContent = 'Guided teleport';
+    const where = document.createElement('span');
+    where.textContent = target
+      ? `Row ${target.row + 1} · Col ${target.col + 1}`
+      : 'Touch the board to aim. Drag to fine-tune.';
+    this.aimText.replaceChildren(title, where);
+    const cells: HTMLElement[] = [];
+    if (target) {
+      for (const obj of objects) {
+        const dr = obj.pos.row - target.row;
+        const dc = obj.pos.col - target.col;
+        if (Math.abs(dr) > ZOOM_RADIUS || Math.abs(dc) > ZOOM_RADIUS) continue;
+        cells.push(zoomImage(imageOf(obj), dr, dc));
+      }
+      cells.push(zoomImage(GUIDED_TARGET_IMAGE, 0, 0));
+    }
+    this.zoom.replaceChildren(...cells);
+  }
+
+  private toggleMenu(open: boolean): void {
+    this.menu.hidden = !open;
+    this.menuButton.setAttribute('aria-expanded', String(open));
   }
 
   // Updates the live stat while the turns of an action are being animated
@@ -138,10 +259,36 @@ export class Hud {
   }
 }
 
-function button(parent: HTMLElement, html: string, title: string): HTMLButtonElement {
+function iconButton(parent: HTMLElement, paths: string, title: string): HTMLButtonElement {
   const b = document.createElement('button');
-  b.innerHTML = html;
+  b.type = 'button';
+  b.className = 'icon-button';
+  b.innerHTML = icon(paths);
   b.title = title;
+  b.setAttribute('aria-label', title);
   parent.append(b);
   return b;
+}
+
+// A tool button: its picture, a label (the stock) and its key, shown only with a keyboard and mouse (see style.css)
+function toolButton(parent: HTMLElement, html: string, label: string, key: string, title: string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tool';
+  b.innerHTML = `${html}<span class="stock"></span><kbd>${key}</kbd>`;
+  b.querySelector('.stock')!.textContent = label;
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  parent.append(b);
+  return b;
+}
+
+// An image in the zoom, dr rows and dc columns away from the target (which is at the center)
+function zoomImage(src: string, dr: number, dc: number): HTMLElement {
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  img.style.setProperty('--row', String(dr + ZOOM_RADIUS));
+  img.style.setProperty('--col', String(dc + ZOOM_RADIUS));
+  return img;
 }

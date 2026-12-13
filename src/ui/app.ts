@@ -36,11 +36,11 @@ import {
   type GameState,
   type Pos,
 } from '../engine/types';
-import { BoardView, sleep, STEP_MS } from './boardView';
+import { BoardView, sleep, STEP_MS, type AimPointer } from './boardView';
 import { EditorView } from './editorView';
 import { ReplayView } from './replayView';
 import { Hud, type MessageButton, type Stat } from './hud';
-import { libraryList, steps } from './libraryView';
+import { LibraryView, steps } from './libraryView';
 import { Sound } from './sound';
 import { loadLibrary, loadName, saveLibrary, saveName } from './storage';
 
@@ -48,15 +48,21 @@ const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
 const STAY_SWIPE = 1.5; // a swipe shorter than this (in cells) stays in place, like a tap
 const WALK_SWIPE = 0.6; // a swipe this long (a fraction of the board width) walks; a shorter one is one step
+const DOUBLE_TAP_MS = 250; // a second tap within this time makes a double tap: walk in place
 
 const d = (dr: Delta, dc: Delta): Direction => ({ dr, dc });
 
-// Keyboard: KeyboardEvent.code, so it doesn't depend on the layout nor on Shift
-const KEY_DIRECTIONS: Record<string, Direction> = {
+// Keyboard: KeyboardEvent.code, so it doesn't depend on the layout nor on Shift.
+// Two arrows pressed together (within CHORD_MS) are a diagonal: see onArrow.
+const ARROWS: Record<string, Direction> = {
   ArrowUp: d(-1, 0),
   ArrowDown: d(1, 0),
   ArrowLeft: d(0, -1),
   ArrowRight: d(0, 1),
+};
+const CHORD_MS = 60;
+
+const KEY_DIRECTIONS: Record<string, Direction> = {
   Home: d(-1, -1),
   PageUp: d(-1, 1),
   End: d(1, -1),
@@ -108,37 +114,52 @@ export class App {
   private replay: ReplaySession | undefined; // over any of the other modes
   private busy = false; // animating: input is ignored
   private walk = false; // the W button: the next move walks
-  private aiming = false; // waiting for the target of the guided teleport
+  private aiming = false; // choosing the target of the guided teleport
+  private aimTarget: Pos | undefined; // the target chosen so far
+  private aimDrag: { origin: Pos; absolute: boolean } | undefined; // a pointer moving the target
+  private readonly heldArrows = new Set<string>(); // the arrow keys down now
+  private tapTimer: ReturnType<typeof setTimeout> | undefined; // a tap waiting to see if a second one comes
+  private chord: { keys: Set<string>; shift: boolean } | undefined; // arrows pressed, waiting for a second one
   private highScore = loadHighScore();
   private library = loadLibrary();
   private readonly board: BoardView;
   private readonly hud: Hud;
-  private readonly controls: HTMLElement;
   private readonly editorControls: HTMLElement;
   private readonly editor: EditorView;
   private readonly replayControls: HTMLElement;
   private readonly replayView: ReplayView;
+  private readonly libraryView: LibraryView;
+  private readonly gameEl: HTMLElement;
   private readonly sound = new Sound();
 
   constructor(root: HTMLElement) {
     root.innerHTML = `
       <div class="game">
-        <header class="stats"></header>
+        <header class="top">
+          <div class="heading" hidden></div>
+          <div class="stats"></div>
+          <div class="actions"><div class="menu" hidden></div></div>
+        </header>
         <div class="board-wrap">
           <div class="board"></div>
           <div class="message" hidden></div>
         </div>
-        <nav class="controls"></nav>
+        <p class="hint">Tap: wait · Double tap: keep waiting · Short swipe: step · Long swipe: walk</p>
+        <div class="aim" hidden></div>
+        <div class="tools"></div>
         <nav class="controls editor" hidden></nav>
         <nav class="controls replay" hidden></nav>
-      </div>`;
+      </div>
+      <div class="library-screen" hidden></div>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+    this.gameEl = $('.game');
     this.board = new BoardView(
       $('.board'),
       (pos) => this.onCellClick(pos),
       (swipe) => this.onSwipe(swipe),
+      (pointer) => this.onAim(pointer),
     );
-    this.hud = new Hud($('.stats'), $('.controls'), $('.message'), {
+    this.hud = new Hud(root, {
       onTool: (tool) => this.useTool(tool),
       onWalk: () => this.toggleWalk(),
       onNewGame: () => this.newGame(),
@@ -148,8 +169,9 @@ export class App {
       onUndo: () => this.undo(),
       onBackToEditor: () => this.backToEditor(),
       onSound: () => this.toggleSound(),
+      onAimConfirm: () => this.confirmAim(),
+      onAimCancel: () => this.setAiming(false),
     });
-    this.controls = $('.controls');
     this.editorControls = $('.controls.editor');
     this.editor = new EditorView(this.editorControls, {
       onFill: (brush, count) => this.changePuzzle((puzzle) => fillRandom(puzzle, brush, count, randomSeed())),
@@ -166,7 +188,27 @@ export class App {
       onForward: () => void this.replayForward(),
       onExit: () => this.exitReplay(),
     });
+    // Every action of the library closes it first
+    const closing = <A extends unknown[]>(action: (...args: A) => void) => (...args: A) => {
+      this.hideLibrary();
+      action(...args);
+    };
+    this.libraryView = new LibraryView($('.library-screen'), {
+      onPlay: closing((id) => this.openPuzzle(id)),
+      onShare: (id) => void this.share(id),
+      onDelete: (id) => this.deletePuzzle(id),
+      onScores: closing((id) => this.showScores(id, [{ label: 'Back', onClick: () => this.showLibrary() }])),
+      onEdit: closing((id) => this.openEditor(id)),
+      onReplay: closing((id) => {
+        const puzzle = getEntry(this.library, id)?.puzzle;
+        if (puzzle?.solution) this.startReplay(puzzle, puzzle.solution, () => this.showLibrary());
+      }),
+      onNew: closing(() => this.openEditor()),
+      onClose: () => this.hideLibrary(),
+    });
     document.addEventListener('keydown', (event) => this.onKey(event));
+    document.addEventListener('keyup', (event) => this.heldArrows.delete(event.code));
+    window.addEventListener('blur', () => this.heldArrows.clear());
     // Audio can only start after a user gesture
     document.addEventListener('keydown', () => this.sound.unlock());
     document.addEventListener('pointerdown', () => this.sound.unlock());
@@ -182,7 +224,7 @@ export class App {
     this.puzzleRun = undefined;
     this.state = newFreeGame(randomSeed());
     this.walk = false;
-    this.aiming = false;
+    this.resetAim();
     this.hud.hideMessage();
     this.board.render(this.state);
     this.refresh();
@@ -191,11 +233,27 @@ export class App {
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if (this.libraryView.isOpen) {
+      if (event.code === 'Escape' || event.code === 'KeyP') {
+        event.preventDefault();
+        this.hideLibrary();
+      }
+      return;
+    }
     if (this.replay) {
       this.onReplayKey(event);
       return;
     }
     if (this.editing) return; // the editor has no keys
+    if (event.code in ARROWS) {
+      event.preventDefault();
+      this.onArrow(event);
+      return;
+    }
+    if (this.aiming && this.onAimKey(event)) {
+      event.preventDefault();
+      return;
+    }
     const dir = KEY_DIRECTIONS[event.code];
     const tool = KEY_TOOLS[event.code];
     if (dir) this.move(dir, event.shiftKey);
@@ -211,8 +269,8 @@ export class App {
     event.preventDefault();
   }
 
-  // A click or tap on the board: the cell to edit, the target of the guided teleport, or else stay in place
-  // (moving is swiping: see onSwipe)
+  // A click or tap on the board: the cell to edit, or else stay in place (moving is swiping: see onSwipe; aiming the
+  // guided teleport: see onAim)
   private onCellClick(pos: Pos): void {
     if (this.replay) return;
     if (this.editing) {
@@ -220,26 +278,141 @@ export class App {
       this.changePuzzle((puzzle) => (brush === 'eraser' ? removeObject(puzzle, pos) : placeObject(puzzle, brush, pos)));
       return;
     }
-    if (this.aiming) {
-      this.setAiming(false);
-      void this.play({ type: 'useTool', tool: Tool.GUIDED_TELEPORT, target: pos });
+    this.onTap();
+  }
+
+  // A tap (or click) waits one turn; a double tap walks in place (waits while it's safe). So a tap waits
+  // DOUBLE_TAP_MS for a second one before waiting. With W on, the tap walks anyway: no need to wait.
+  private onTap(): void {
+    if (this.walk) {
+      this.move(d(0, 0), false);
       return;
     }
-    this.move(d(0, 0), false);
+    if (this.tapTimer !== undefined) {
+      clearTimeout(this.tapTimer);
+      this.tapTimer = undefined;
+      this.move(d(0, 0), true);
+      return;
+    }
+    this.tapTimer = setTimeout(() => {
+      this.tapTimer = undefined;
+      this.move(d(0, 0), false);
+    }, DOUBLE_TAP_MS);
+  }
+
+  // Aiming the guided teleport. The first touch puts the target under the finger and it follows the finger. Once
+  // there is a target, a drag anywhere moves it as far as the finger goes (relative, so the finger doesn't cover it:
+  // it's for the fine-tuning) and a tap puts it there. Lifting the finger doesn't teleport: Teleport does.
+  private onAim(pointer: AimPointer): void {
+    if (!this.aiming || this.busy) return;
+    if (pointer.phase === 'start') {
+      const absolute = this.aimTarget === undefined;
+      this.aimDrag = { origin: absolute ? pointer.cell : this.aimTarget!, absolute };
+      if (absolute) this.setAimTarget(pointer.cell);
+      return;
+    }
+    const drag = this.aimDrag;
+    if (!drag) return;
+    if (pointer.phase === 'move') {
+      if (drag.absolute) this.setAimTarget(pointer.cell);
+      else this.setAimTarget({ row: drag.origin.row + Math.round(pointer.dr), col: drag.origin.col + Math.round(pointer.dc) });
+      return;
+    }
+    this.aimDrag = undefined;
+    if (pointer.tap && !drag.absolute) this.setAimTarget(pointer.cell);
+  }
+
+  // Aiming with the keyboard: a direction moves the target (from the hero, if there is none yet), Enter or Space
+  // teleports, Esc or G cancels. False if the key isn't for aiming.
+  private onAimKey(event: KeyboardEvent): boolean {
+    if (event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') this.confirmAim();
+    else if (event.code === 'Escape' || event.code === 'KeyG') this.setAiming(false);
+    else {
+      const dir = KEY_DIRECTIONS[event.code];
+      if (!dir) return false;
+      this.nudgeAim(dir);
+    }
+    return true;
+  }
+
+  // An arrow waits CHORD_MS for a second one: up and right together is a diagonal. Holding them, the key repeat
+  // goes on with the arrows that are down.
+  private onArrow(event: KeyboardEvent): void {
+    if (event.repeat) {
+      const dir = arrowsDirection(new Set([...this.heldArrows, event.code]));
+      if (dir) this.arrowMove(dir, event.shiftKey);
+      return;
+    }
+    this.heldArrows.add(event.code);
+    if (this.chord) {
+      this.chord.keys.add(event.code);
+      this.chord.shift ||= event.shiftKey;
+      return;
+    }
+    const chord = { keys: new Set([event.code]), shift: event.shiftKey };
+    this.chord = chord;
+    setTimeout(() => {
+      this.chord = undefined;
+      const dir = arrowsDirection(chord.keys);
+      if (dir) this.arrowMove(dir, chord.shift);
+    }, CHORD_MS);
+  }
+
+  private arrowMove(dir: Direction, shift: boolean): void {
+    if (this.replay || this.editing) return;
+    if (this.aiming) this.nudgeAim(dir);
+    else this.move(dir, shift);
+  }
+
+  // Moves the target of the guided teleport one cell (from the hero, if there is none yet)
+  private nudgeAim(dir: Direction): void {
+    const from = this.aimTarget ?? heroPos(this.state);
+    if (from) this.setAimTarget({ row: from.row + dir.dr, col: from.col + dir.dc });
+  }
+
+  private setAimTarget(pos: Pos): void {
+    const row = Math.min(Math.max(pos.row, 0), this.state.rows - 1);
+    const col = Math.min(Math.max(pos.col, 0), this.state.cols - 1);
+    if (this.aimTarget?.row === row && this.aimTarget.col === col) return;
+    this.aimTarget = { row, col };
+    this.refresh();
+  }
+
+  private confirmAim(): void {
+    const target = this.aimTarget;
+    if (!this.aiming || !target) return;
+    this.setAiming(false);
+    void this.play({ type: 'useTool', tool: Tool.GUIDED_TELEPORT, target });
   }
 
   // A swipe moves the hero that way: a very short one stays, like a tap; a short one, one step; a long one walks
   private onSwipe({ dr, dc, length }: { dr: number; dc: number; length: number }): void {
     if (this.replay || this.editing || this.aiming) return;
-    if (Math.hypot(dr, dc) < STAY_SWIPE) this.move(d(0, 0), false);
+    if (Math.hypot(dr, dc) < STAY_SWIPE) this.onTap();
     else this.move(directionTowards(dr, dc), length >= WALK_SWIPE);
   }
 
   private move(dir: Direction, shift: boolean): void {
+    // A step into a fire is never sent to the engine (it would kill the hero): the fire blinks and nothing happens,
+    // no turn, no step. A UI rule, to avoid accidents: see docs/reglas-del-juego.md, section 3.
+    const fire = this.fireAhead(dir);
+    if (fire !== undefined) {
+      if (!this.busy) this.board.blink(fire);
+      return;
+    }
     const walk = shift || this.walk;
     this.walk = false; // W applies to the next move only
     this.setAiming(false);
     void this.play({ type: walk ? 'walk' : 'move', dir });
+  }
+
+  // The id of the fire the hero would step into going that way, if there is one
+  private fireAhead(dir: Direction): number | undefined {
+    const hero = heroPos(this.state);
+    if (!hero || (dir.dr === 0 && dir.dc === 0)) return undefined;
+    const row = hero.row + dir.dr;
+    const col = hero.col + dir.dc;
+    return this.state.objects.find((obj) => obj.kind === ObjectKind.FIRE && obj.pos.row === row && obj.pos.col === col)?.id;
   }
 
   private useTool(tool: Tool): void {
@@ -265,9 +438,16 @@ export class App {
 
   private setAiming(aiming: boolean): void {
     if (aiming === this.aiming) return;
+    this.resetAim();
     this.aiming = aiming;
-    if (aiming) this.hud.showMessage('Choose the destination (Esc cancels)', { ms: LEVEL_MESSAGE_MS });
     this.refresh();
+  }
+
+  // Not aiming, without refreshing
+  private resetAim(): void {
+    this.aiming = false;
+    this.aimTarget = undefined;
+    this.aimDrag = undefined;
   }
 
   private async play(action: Action): Promise<void> {
@@ -347,22 +527,18 @@ export class App {
     saveLibrary(library);
   }
 
+  // The library takes the place of the game screen; closing it shows the game as it was
   private showLibrary(): void {
     if (this.busy) return;
-    const list = libraryList(this.library, {
-      onPlay: (id) => this.openPuzzle(id),
-      onShare: (id) => void this.share(id),
-      onDelete: (id) => this.deletePuzzle(id),
-      onScores: (id) => this.showScores(id, [{ label: 'Back', onClick: () => this.showLibrary() }]),
-      onEdit: (id) => this.openEditor(id),
-      onReplay: (id) => {
-        const puzzle = getEntry(this.library, id)?.puzzle;
-        if (puzzle?.solution) this.startReplay(puzzle, puzzle.solution, () => this.showLibrary());
-      },
-      onNew: () => this.openEditor(),
-      onClose: () => this.hud.hideMessage(),
-    });
-    this.hud.showMessage('Puzzles', { content: [list] });
+    this.setAiming(false);
+    this.hud.hideMessage();
+    this.gameEl.hidden = true;
+    this.libraryView.show(this.library);
+  }
+
+  private hideLibrary(): void {
+    this.libraryView.hide();
+    this.gameEl.hidden = false;
   }
 
   // Copies the link to the puzzle (it has a solution: the library only offers it then)
@@ -372,9 +548,10 @@ export class App {
     const link = `${location.origin}${location.pathname}#p=${await encodePuzzle(puzzle)}`;
     try {
       await navigator.clipboard.writeText(link);
-      this.hud.showMessage('Link copied', { ms: LEVEL_MESSAGE_MS });
+      if (this.libraryView.isOpen) this.libraryView.notice('Link copied');
+      else this.hud.showMessage('Link copied', { ms: LEVEL_MESSAGE_MS });
     } catch {
-      this.hud.showMessage(`Copy this link:\n${link}`, { buttons: [{ label: 'OK', onClick: () => this.hud.hideMessage() }] });
+      prompt('Copy this link:', link);
     }
   }
 
@@ -408,7 +585,7 @@ export class App {
     this.puzzleRun = run;
     this.state = startPuzzle(puzzle);
     this.walk = false;
-    this.aiming = false;
+    this.resetAim();
     this.hud.hideMessage();
     this.board.render(this.state);
     this.refresh();
@@ -431,7 +608,7 @@ export class App {
     run.actions.pop();
     this.state = playActions(run.puzzle, run.actions);
     this.walk = false;
-    this.aiming = false;
+    this.resetAim();
     this.hud.hideMessage();
     this.board.render(this.state);
     this.refresh();
@@ -511,7 +688,7 @@ export class App {
     }
     this.puzzleRun = undefined;
     this.walk = false;
-    this.aiming = false;
+    this.resetAim();
     this.hud.hideMessage();
     this.renderEdit();
   }
@@ -578,7 +755,7 @@ export class App {
     if (this.busy || !this.edit) return;
     this.puzzleRun = undefined;
     this.walk = false;
-    this.aiming = false;
+    this.resetAim();
     this.hud.hideMessage();
     this.renderEdit();
   }
@@ -635,7 +812,7 @@ export class App {
     if (this.busy) return;
     const state = startPuzzle(puzzle);
     this.replay = { puzzle, actions: [...actions], index: 0, state, playing: false, onExit };
-    this.aiming = false;
+    this.resetAim();
     this.hud.hideMessage();
     this.board.render(state);
     this.refresh();
@@ -720,10 +897,10 @@ export class App {
   }
 
   private refresh(): void {
-    this.controls.hidden = this.editing || this.replay !== undefined;
     this.editorControls.hidden = !this.editing || this.replay !== undefined;
     this.replayControls.hidden = this.replay === undefined;
     let stats: Stat[];
+    let heading: { title: string; subtitle: string } | undefined;
     if (this.replay) {
       const { puzzle, actions, index, state, playing } = this.replay;
       stats = [
@@ -741,10 +918,12 @@ export class App {
       ];
       this.editor.update(puzzle, dirty);
     } else if (this.puzzleRun) {
-      const { puzzle } = this.puzzleRun;
+      const { puzzle, entryId } = this.puzzleRun;
+      const origin = entryId === undefined ? 'testing' : getEntry(this.library, entryId)?.origin;
+      const by = puzzle.author ? `by ${puzzle.author}` : '';
+      heading = { title: puzzle.title, subtitle: [by, origin === 'own' ? '' : origin].filter(Boolean).join(' · ') };
       stats = [
-        { label: 'Puzzle', value: puzzle.title },
-        { label: 'Foes', value: foesLeft(this.state), live: true },
+        { label: 'Foes left', value: foesLeft(this.state), live: true },
         { label: 'Steps', value: this.state.steps },
       ];
       if (puzzle.solution) stats.push({ label: 'Author', value: puzzle.solution.length });
@@ -760,18 +939,37 @@ export class App {
         { label: 'Safety', value: `${Math.round(boardSafety(this.state) * 100)}%` },
       ];
     }
+    const playing = !this.editing && this.replay === undefined;
+    const aim = playing && this.aiming ? { target: this.aimTarget } : undefined;
     this.hud.update({
+      heading,
       stats,
+      playing,
       puzzle: this.puzzleRun !== undefined,
       testing: this.edit !== undefined,
       undo: (this.puzzleRun?.actions.length ?? 0) > 0 && this.state.status !== GameStatus.CLEARED,
       toolStock: this.state.toolStock,
       walk: this.walk,
-      aiming: this.aiming,
+      aim: aim && { ...aim, objects: this.state.objects },
       sound: this.sound.enabled,
     });
-    this.board.setAiming(this.aiming);
+    this.board.setAim(aim);
   }
+}
+
+// The direction of the arrow keys together (up + right = up-right). None if they cancel out (up + down).
+function arrowsDirection(keys: Set<string>): Direction | undefined {
+  let dr = 0;
+  let dc = 0;
+  for (const key of keys) {
+    const dir = ARROWS[key];
+    if (dir) {
+      dr += dir.dr;
+      dc += dir.dc;
+    }
+  }
+  if (dr === 0 && dc === 0) return undefined;
+  return d(Math.sign(dr) as Delta, Math.sign(dc) as Delta);
 }
 
 // The closest of the 8 directions (45° each)
@@ -783,6 +981,10 @@ function directionTowards(dr: number, dc: number): Direction {
 // The state after playing the actions from the start of the puzzle
 function playActions(puzzle: Puzzle, actions: Action[]): GameState {
   return actions.reduce((state, action) => applyAction(state, action).state, startPuzzle(puzzle));
+}
+
+function heroPos(state: GameState): Pos | undefined {
+  return state.objects.find((obj) => obj.id === state.heroId)?.pos;
 }
 
 function foesLeft(state: GameState): number {
