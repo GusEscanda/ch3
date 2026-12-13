@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Tool } from './constants';
 import { PRESETS } from './presets';
-import { puzzleProblems, verifySolution } from './puzzle';
+import { puzzleProblems, transposePuzzle, verifySolution, type Puzzle } from './puzzle';
 import { ObjectKind } from './types';
 
 describe('the presets', () => {
@@ -50,12 +50,14 @@ describe('the presets', () => {
   });
 
   it('keep the boards of chase/', () => {
+    // chase/ drew them horizontal: transposed back to compare
+    const asInChase = (puzzle: Puzzle) => (puzzle.rows > puzzle.cols ? transposePuzzle(puzzle) : puzzle);
     // Easy, as encoded in chase/: hero at ln, foes at gn ng pm po nr mu (a = 0)
-    const easy = PRESETS[0]!;
+    const easy = asInChase(PRESETS[0]!);
     expect(easy.objects.find((obj) => obj.kind === ObjectKind.HERO)?.pos).toEqual({ row: 11, col: 13 });
     expect(easy.objects.filter((obj) => obj.kind === ObjectKind.FOE)).toHaveLength(6);
     // Gravity has a small bomb at ml and lm and a big bomb at np on the floor
-    const gravity = PRESETS[4]!;
+    const gravity = asInChase(PRESETS[4]!);
     expect(gravity.objects.filter((obj) => obj.kind === ObjectKind.TOOL)).toEqual([
       { kind: ObjectKind.TOOL, tool: Tool.SMALL_BOMB, pos: { row: 11, col: 12 } },
       { kind: ObjectKind.TOOL, tool: Tool.SMALL_BOMB, pos: { row: 12, col: 11 } },
