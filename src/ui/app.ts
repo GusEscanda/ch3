@@ -33,6 +33,7 @@ import {
   type Action,
   type Delta,
   type Direction,
+  type GameEvent,
   type GameState,
   type Pos,
 } from '../engine/types';
@@ -463,9 +464,7 @@ export class App {
       // The live stat: the score in free mode, the foes left in a puzzle
       let live = this.puzzleRun ? foesLeft(this.state) : this.state.score;
       for (const events of turns) {
-        await this.board.playTurn(events);
-        const deaths = events.filter((event) => event.type === 'foeDied').length;
-        this.sound.foeDeaths(deaths, STEP_MS);
+        const deaths = await this.playTurn(events);
         if (events.some((event) => event.type === 'toolPicked')) this.sound.play('toolPicked');
         live += this.puzzleRun ? -deaths : deaths;
         this.hud.setLiveStat(live);
@@ -827,6 +826,17 @@ export class App {
     event.preventDefault();
   }
 
+  // Animates a turn with its sounds and returns how many foes died. The foes a bomb kills sound with the blast,
+  // the rest once the moves are over.
+  private async playTurn(events: GameEvent[]): Promise<number> {
+    const deaths = events.filter((event) => event.type === 'foeDied');
+    const byBomb = deaths.filter((event) => event.cause === Tool.SMALL_BOMB || event.cause === Tool.BIG_BOMB).length;
+    this.sound.foeDeaths(byBomb, STEP_MS);
+    await this.board.playTurn(events);
+    this.sound.foeDeaths(deaths.length - byBomb, STEP_MS);
+    return deaths.length;
+  }
+
   // One step forward, animated. False if there was none.
   private async replayForward(): Promise<boolean> {
     const replay = this.replay;
@@ -836,9 +846,7 @@ export class App {
       const { state, turns } = applyAction(replay.state, replay.actions[replay.index]!);
       let foes = foesLeft(replay.state);
       for (const events of turns) {
-        await this.board.playTurn(events);
-        const deaths = events.filter((event) => event.type === 'foeDied').length;
-        this.sound.foeDeaths(deaths, STEP_MS);
+        const deaths = await this.playTurn(events);
         foes -= deaths;
         this.hud.setLiveStat(foes);
       }
