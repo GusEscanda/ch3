@@ -43,12 +43,10 @@ import { ReplayView } from './replayView';
 import { Hud, type MessageButton, type Stat } from './hud';
 import { LibraryView, steps } from './libraryView';
 import { Sound } from './sound';
-import { loadLibrary, loadName, saveLibrary, saveName } from './storage';
+import { loadLibrary, loadName, loadSwipeLine, saveLibrary, saveName, saveSwipeLine } from './storage';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
-const STAY_SWIPE = 1.5; // a swipe shorter than this (in cells) stays in place, like a tap
-const WALK_SWIPE = 0.6; // a swipe this long (a fraction of the board width) walks; a shorter one is one step
 const DOUBLE_TAP_MS = 250; // a second tap within this time makes a double tap: walk in place
 
 const d = (dr: Delta, dc: Delta): Direction => ({ dr, dc });
@@ -115,6 +113,7 @@ export class App {
   private replay: ReplaySession | undefined; // over any of the other modes
   private busy = false; // animating: input is ignored
   private walk = false; // the W button: the next move walks
+  private swipeLine = loadSwipeLine(); // an option of the menu: the line of the swipe shows
   private aiming = false; // choosing the target of the guided teleport
   private aimTarget: Pos | undefined; // the target chosen so far
   private aimDrag: { origin: Pos; absolute: boolean } | undefined; // a pointer moving the target
@@ -170,6 +169,7 @@ export class App {
       onUndo: () => this.undo(),
       onBackToEditor: () => this.backToEditor(),
       onSound: () => this.toggleSound(),
+      onSwipeLine: () => this.toggleSwipeLine(),
       onAimConfirm: () => this.confirmAim(),
       onAimCancel: () => this.setAiming(false),
     });
@@ -386,11 +386,10 @@ export class App {
     void this.play({ type: 'useTool', tool: Tool.GUIDED_TELEPORT, target });
   }
 
-  // A swipe moves the hero that way: a very short one stays, like a tap; a short one, one step; a long one walks
-  private onSwipe({ dr, dc, length }: { dr: number; dc: number; length: number }): void {
+  // A swipe moves the hero that way: a short one, one step; a long one walks (a very short one never gets here)
+  private onSwipe({ dr, dc, walk }: { dr: number; dc: number; walk: boolean }): void {
     if (this.replay || this.editing || this.aiming) return;
-    if (Math.hypot(dr, dc) < STAY_SWIPE) this.onTap();
-    else this.move(directionTowards(dr, dc), length >= WALK_SWIPE);
+    this.move(directionTowards(dr, dc), walk);
   }
 
   private move(dir: Direction, shift: boolean): void {
@@ -434,6 +433,12 @@ export class App {
 
   private toggleSound(): void {
     this.sound.toggle();
+    this.refresh();
+  }
+
+  private toggleSwipeLine(): void {
+    this.swipeLine = !this.swipeLine;
+    saveSwipeLine(this.swipeLine);
     this.refresh();
   }
 
@@ -960,8 +965,10 @@ export class App {
       walk: this.walk,
       aim: aim && { ...aim, objects: this.state.objects },
       sound: this.sound.enabled,
+      swipeLine: this.swipeLine,
     });
     this.board.setAim(aim);
+    this.board.setSwipeLine(playing && this.swipeLine ? { walk: this.walk } : undefined);
   }
 }
 

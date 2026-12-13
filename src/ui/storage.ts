@@ -3,6 +3,7 @@ import { emptyLibrary, parseLibrary, serializeLibrary, type Library } from '../e
 
 const LIBRARY_KEY = 'chase.library';
 const NAME_KEY = 'chase.name'; // the last name used, as an author or in the best scores
+const SWIPE_LINE_KEY = 'chase.swipeLine'; // the option of the menu that shows the line of the swipe
 
 export function loadLibrary(): Library {
   try {
@@ -31,6 +32,23 @@ export function loadName(): string {
 export function saveName(name: string): void {
   try {
     localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // ignore
+  }
+}
+
+// The line of the swipe is opt-in: off unless it was turned on
+export function loadSwipeLine(): boolean {
+  try {
+    return localStorage.getItem(SWIPE_LINE_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+export function saveSwipeLine(on: boolean): void {
+  try {
+    localStorage.setItem(SWIPE_LINE_KEY, on ? 'on' : 'off');
   } catch {
     // ignore
   }

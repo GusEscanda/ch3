@@ -171,6 +171,11 @@ body {
   height: 16px;
 }
 
+.menu button svg {
+  width: 16px;
+  height: 16px;
+}
+
 .hint {
   margin: 0;
   text-align: center;
@@ -403,6 +408,27 @@ button.cancel {
   from {
     opacity: 0;
   }
+}
+
+/* The swipe being made, drawn from the hero as the finger goes (left, top, width and rotation set by boardView.ts):
+   thin for a step, thick once it walks; none while it's too short to move */
+.swipe-line {
+  position: absolute;
+  z-index: 2;
+  height: 2px;
+  margin-top: -1px; /* centered on the hero: it turns around the middle of its left end */
+  border-radius: 3px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  transition:
+    height 80ms,
+    margin-top 80ms;
+}
+
+.swipe-line.walk {
+  height: 6px;
+  margin-top: -3px;
 }
 
 /* The flames of a bomb: they flare up, flicker and burn out in one step (BLAST_MS in boardView.ts) */
