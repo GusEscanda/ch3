@@ -440,6 +440,13 @@ mueren más tarde chocando con otro enemigo. Nació de lo que más le gustó a G
 - La definición es demasiado amplia: lo que contó Gustavo (hacer que un enemigo esquive un fuego para estrellarlo
   contra otro) es más sutil que "se podía matar antes y muere después".
 
+**En curso: más puzzles calificados con 20 enemigos** (2026-12-11), para que las medidas no se confundan con la
+cantidad de enemigos. 36 puzzles sin calificar, todos `--foes 20 --stock 0,0,0 --min-steps 10` (máximo de 20
+soluciones óptimas): los 12 que sobraron de la prueba a ciegas (`--seed 912000000`) y 24 nuevos (`--seed 913000000
+--count 24`, 1133 candidatos). Gustavo los califica en una página con los links (artifact "Calificar puzzles"),
+que copia las notas como texto `semilla nota comentario`; después se suman a `ratedPuzzles.ts` y se vuelven a correr
+todas las medidas.
+
 Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
 
