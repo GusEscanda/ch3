@@ -1,6 +1,7 @@
 // Generated puzzles rated by playing them, to check which metrics tell the good ones apart (see puzzleMetrics.ts
 // and docs/plan.md, step 5). Each one is rebuilt from its seed and board parameters (see randomBoard.ts).
-// rating: 3 very good, 2 liked but easy, 1 didn't like
+// RATED_PUZZLES rating: 3 very good, 2 liked but easy, 1 didn't like.
+// DIFFICULTY_RATED rating: 3 hard, 2 so-so, 1 easy (in practice Gustavo rated those by difficulty).
 import type { BoardParams } from './randomBoard';
 
 export type RatedPuzzle = { seed: number; board: BoardParams; steps: number; rating: 1 | 2 | 3; note: string };
@@ -43,4 +44,50 @@ export const RATED_PUZZLES: RatedPuzzle[] = [
   rated(5078, 8, NO_TOOLS, 12, 1, 'long only because you must step one by one'),
   rated(5161, 8, NO_TOOLS, 11, 1, 'long only because you must step one by one'),
   rated(5194, 8, NO_TOOLS, 12, 1, 'long only because you must step one by one'),
+];
+
+function difficulty(seed: number, steps: number, rating: 1 | 2 | 3, note = ''): RatedPuzzle {
+  return rated(seed, 20, NO_TOOLS, steps, rating, note);
+}
+
+// Played by Gustavo, 2026-12-11 to 2026-12-13: 36 puzzles of 20 foes with no tools (--min-steps 10, at most 20
+// optimal solutions), from --seed 912000000 (the ones the blind test didn't use) and --seed 913000000 --count 24.
+// Rated by difficulty, so they're kept apart from RATED_PUZZLES.
+export const DIFFICULTY_RATED: RatedPuzzle[] = [
+  difficulty(913001079, 12, 3, 'took a long time to solve'),
+  difficulty(913000693, 11, 1, 'too easy, almost any sensible play solves it'),
+  difficulty(912000827, 10, 3, "couldn't solve it"),
+  difficulty(912000378, 10, 2),
+  difficulty(913000979, 10, 2, 'not that easy, but not as good as the 3s'),
+  difficulty(913000763, 10, 3, "couldn't solve it"),
+  difficulty(912000726, 12, 1, 'too easy, you see what to do from the start'),
+  difficulty(913000525, 10, 3),
+  difficulty(913000183, 10, 1, 'very easy'),
+  difficulty(913000023, 10, 1, 'very easy'),
+  difficulty(913000977, 11, 1),
+  difficulty(913000521, 10, 1),
+  difficulty(913001124, 12, 1),
+  difficulty(913000191, 11, 3),
+  difficulty(912000098, 11, 3),
+  difficulty(913000383, 10, 3, "couldn't solve it"),
+  difficulty(913001027, 11, 1),
+  difficulty(912000677, 11, 2),
+  difficulty(913000518, 10, 3, "couldn't solve it"),
+  difficulty(913001132, 10, 3, 'not that hard but liked it, between 3 and 2'),
+  difficulty(913000124, 11, 3),
+  difficulty(912000262, 10, 1),
+  difficulty(913001103, 11, 2),
+  difficulty(912000414, 10, 1),
+  difficulty(913000215, 11, 3),
+  difficulty(912000215, 12, 2, 'not that easy, but easier than the 3s'),
+  difficulty(913000374, 11, 1),
+  difficulty(912000851, 11, 3),
+  difficulty(913001080, 11, 2, 'the only one really "liked it but easy"'),
+  difficulty(913000230, 11, 2, 'very easy, but liked it anyway'),
+  difficulty(913000754, 10, 1),
+  difficulty(912000310, 12, 1),
+  difficulty(912000306, 11, 3),
+  difficulty(913000737, 10, 2, 'easy, found 3 different solutions quickly, but fun'),
+  difficulty(912000815, 10, 2),
+  difficulty(913000403, 11, 2),
 ];

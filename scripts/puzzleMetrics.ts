@@ -7,6 +7,7 @@
 //   --look:  the short-sighted player plays looking 1 to this many steps ahead (default 3; 0 = not at all)
 //   --runs:  games it plays for each lookahead (default 100)
 //   --calm:  the player doesn't go for kills, it only avoids dying
+//   --difficulty: the puzzles rated by difficulty (DIFFICULTY_RATED) instead of RATED_PUZZLES
 //   --seed:  only the rated puzzle with this seed, with the details of every step
 import { startPuzzle } from '../src/engine/puzzle';
 import { encodeActions } from '../src/engine/puzzleCodec';
@@ -14,7 +15,7 @@ import { applyAction } from '../src/engine/game';
 import { ObjectKind, type GameState } from '../src/engine/types';
 import { randomPuzzle } from './randomBoard';
 import { ShortSightedPlayer } from './player';
-import { RATED_PUZZLES, type RatedPuzzle } from './ratedPuzzles';
+import { DIFFICULTY_RATED, RATED_PUZZLES, type RatedPuzzle } from './ratedPuzzles';
 import { countSolutions, fewestTurns, safeChildren, sparedFoes, shortestSolution, Solvability, stateKey, Survival } from './solver';
 
 type Metrics = {
@@ -124,13 +125,35 @@ const look = option(args, '--look', 3);
 const runs = option(args, '--runs', 100);
 const calm = args.includes('--calm');
 const seed = option(args, '--seed', NaN);
-const puzzles = RATED_PUZZLES.filter((rated) => Number.isNaN(seed) || rated.seed === seed).sort((a, b) => b.rating - a.rating);
+const rated = args.includes('--difficulty') ? DIFFICULTY_RATED : RATED_PUZZLES;
+const puzzles = rated.filter((rated) => Number.isNaN(seed) || rated.seed === seed).sort((a, b) => b.rating - a.rating);
 
 console.log(`slack ${slack}, dead ends up to ${depth} steps away, late traps with ${horizon} steps alive\n`);
 const header = ['rating', 'seed', 'foes', 'steps', 'optimal', 'decisions', 'bits', 'forced', ...Array.from({ length: depth }, (_, d) => `dead${d + 1}`), 'obvious', 'late', 'lateSteps', 'turns', 'spared', ...Array.from({ length: look }, (_, i) => `look${i + 1}`), 'time'];
 console.log(header.join('\t'));
+const table: { rating: number; values: Record<string, number> }[] = [];
 for (const rated of puzzles) {
   const m = measure(rated, slack, depth, horizon, look, runs, calm);
+  const [good, total] = m.obviousGood.split('/').map(Number) as [number, number];
+  table.push({
+    rating: rated.rating,
+    values: {
+      steps: m.steps,
+      optimal: m.optimalSolutions,
+      decisions: m.decisions,
+      'decisions/steps': m.decisions / m.steps,
+      bits: m.bits,
+      forced: m.forced,
+      ...Object.fromEntries(m.deadEnds.map((share, d) => [`dead${d + 1}`, share])),
+      obvious: good / total,
+      late: m.lateTraps,
+      lateSteps: m.lateSteps,
+      turns: m.turns,
+      'turns/steps': m.turns / (m.steps - 1),
+      spared: Number(m.spared.split('/')[0]),
+      ...Object.fromEntries(m.player.map((share, i) => [`look${i + 1}`, share])),
+    },
+  });
   const row = [
     rated.rating,
     rated.seed,
@@ -154,4 +177,45 @@ for (const rated of puzzles) {
     console.log(`  good/safe by step: ${m.goodBySteps.join(' ')}`);
     console.log(`  late traps/bad by step: ${m.lateBySteps.join(' ')}`);
   }
+}
+
+// Spearman's rank correlation of each metric with the rating, strongest first: +1 = the higher the metric, the
+// higher the rating; -1 = the other way round; near 0 = it doesn't tell them apart
+if (table.length > 2) {
+  console.log('\nRank correlation with the rating:');
+  const ratings = ranks(table.map((row) => row.rating));
+  const correlations = Object.keys(table[0]!.values).map((name) => {
+    const values = ranks(table.map((row) => row.values[name]!));
+    return { name, rho: pearson(values, ratings) };
+  });
+  correlations.sort((a, b) => Math.abs(b.rho) - Math.abs(a.rho));
+  for (const { name, rho } of correlations) console.log(`  ${name.padEnd(16)}${Number.isNaN(rho) ? '  -' : rho.toFixed(2).padStart(5)}`);
+}
+
+// Ranks from 1, ties get the average of their ranks
+function ranks(values: number[]): number[] {
+  const order = values.map((value, i) => ({ value, i })).sort((a, b) => a.value - b.value);
+  const result: number[] = [];
+  for (let start = 0; start < order.length; ) {
+    let end = start;
+    while (end + 1 < order.length && order[end + 1]!.value === order[start]!.value) end++;
+    for (let k = start; k <= end; k++) result[order[k]!.i] = (start + end) / 2 + 1;
+    start = end + 1;
+  }
+  return result;
+}
+
+function pearson(xs: number[], ys: number[]): number {
+  const mean = (v: number[]) => v.reduce((sum, x) => sum + x, 0) / v.length;
+  const mx = mean(xs);
+  const my = mean(ys);
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  for (const [i, x] of xs.entries()) {
+    sxy += (x - mx) * (ys[i]! - my);
+    sxx += (x - mx) ** 2;
+    syy += (ys[i]! - my) ** 2;
+  }
+  return sxy / Math.sqrt(sxx * syy);
 }

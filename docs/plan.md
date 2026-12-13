@@ -440,12 +440,29 @@ mueren más tarde chocando con otro enemigo. Nació de lo que más le gustó a G
 - La definición es demasiado amplia: lo que contó Gustavo (hacer que un enemigo esquive un fuego para estrellarlo
   contra otro) es más sutil que "se podía matar antes y muere después".
 
-**En curso: más puzzles calificados con 20 enemigos** (2026-12-11), para que las medidas no se confundan con la
-cantidad de enemigos. 36 puzzles sin calificar, todos `--foes 20 --stock 0,0,0 --min-steps 10` (máximo de 20
-soluciones óptimas): los 12 que sobraron de la prueba a ciegas (`--seed 912000000`) y 24 nuevos (`--seed 913000000
---count 24`, 1133 candidatos). Gustavo los califica en una página con los links (artifact "Calificar puzzles"),
-que copia las notas como texto `semilla nota comentario`; después se suman a `ratedPuzzles.ts` y se vuelven a correr
-todas las medidas.
+**Más puzzles calificados con 20 enemigos** (2026-12-11 a 13), para que las medidas no se confundan con la cantidad
+de enemigos. 36 puzzles, todos `--foes 20 --stock 0,0,0 --min-steps 10` (máximo de 20 soluciones óptimas): los 12
+que sobraron de la prueba a ciegas (`--seed 912000000`) y 24 nuevos (`--seed 913000000 --count 24`, 1133
+candidatos). Gustavo los calificó en una página con los links (artifact "Calificar puzzles"). **Los calificó por
+dificultad** (3 difícil, 2 más o menos, 1 fácil): 13, 10 y 13. Por eso están aparte, en `DIFFICULTY_RATED`
+(`npm run metrics -- --difficulty`). `metrics` ahora muestra además la correlación por rangos (Spearman) de cada
+medida con la nota.
+
+Resultado (con 36, una correlación de ±0,33 o más sería significativa si fuera una sola medida; probamos unas 20):
+
+| Medida | Correlación | Promedio fácil · medio · difícil | Mitad 1 · mitad 2 |
+|---|---:|---|---|
+| Callejones a 3 pasos (`dead3`) | 0,37 | 83 % · 84 % · 90 % | 0,37 · 0,38 |
+| Jugador que busca matar, mirando 4 pasos (`look4`) | -0,36 | 70 % · 50 % · 38 % | -0,48 · -0,22 |
+| Soluciones óptimas | -0,32 | 10,8 · 8,4 · 6,9 | -0,31 · -0,41 |
+| Las demás | entre -0,29 y 0,24 | | |
+
+- **Por primera vez hay medidas que siguen la nota**, con promedios que suben o bajan en orden y la misma dirección
+  en las dos mitades (semillas más bajas y más altas). Las tres tienen sentido: los difíciles tienen más jugadas que
+  te dejan sin salida a 3 pasos, el jugador de vista corta los resuelve menos y tienen menos soluciones óptimas.
+- Son débiles por separado. Combinadas (suma de rangos) dan 0,55, pero esa combinación se eligió mirando estos mismos
+  datos: falta confirmarla a ciegas.
+- El jugador tranquilo (`--calm`) no sigue la nota (entre -0,13 y 0).
 
 Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
