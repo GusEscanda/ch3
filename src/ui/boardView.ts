@@ -6,6 +6,11 @@ import { DEAD_HERO_IMAGE, FIRE_IMAGE, GUIDED_TARGET_IMAGE, HERO_IMAGE, HERO_MOVI
 export const STEP_MS = 150; // duration of the animation of one turn (keep in sync with --step in style.css)
 const BLAST_MS = STEP_MS; // the flames of a bomb (keep in sync with .flame in style.css)
 const TAP_MAX_PX = 12; // a pointer that moves less than this between down and up is a tap, not a swipe
+const MIN_SWIPE = 1.5; // a swipe shorter than this (in cells) does nothing: shrinking it back cancels it
+const WALK_SWIPE = 0.6; // a swipe this long (a fraction of the board width) walks; a shorter one is one step
+
+// What a swipe does: nothing, one step, or walk
+type SwipeKind = 'none' | 'step' | 'walk';
 
 // Aiming, the board reports the pointer instead of taps and swipes: the cell under it (clamped to the board) and how
 // far it went since it went down, in cells. `tap` on the end: it hardly moved.
@@ -21,13 +26,17 @@ export class BoardView {
   private cols = 0;
   private aiming = false;
   private readonly target: HTMLImageElement; // the aim of the guided teleport, on the board while there is one
+  private swipeLine: { walk: boolean } | undefined; // the line of the swipe, if it shows: whether W is on
+  private readonly line: HTMLElement; // the swipe being made, drawn from the hero as the finger goes
 
-  // A tap (or click) gives the cell under it. A swipe (touch or mouse drag) gives how far it went in cells: dc to
-  // the right and dr down, and the fraction of the board width it covered.
+
+  // A tap (or click) gives the cell under it. A swipe (touch or mouse drag) long enough to move gives how far it
+  // went in cells (dc to the right and dr down) and whether it walks. Once the pointer went beyond a tap, it isn't
+  // a tap any more: coming back and lifting it does nothing.
   constructor(
     el: HTMLElement,
     onCellClick: (pos: Pos) => void,
-    onSwipe: (swipe: { dr: number; dc: number; length: number }) => void,
+    onSwipe: (swipe: { dr: number; dc: number; walk: boolean }) => void,
     onAim: (pointer: AimPointer) => void,
   ) {
     this.el = el;
@@ -38,7 +47,8 @@ export class BoardView {
     this.target.src = GUIDED_TARGET_IMAGE;
     this.target.alt = '';
     this.target.draggable = false;
-    let start: { id: number; x: number; y: number; aiming: boolean } | undefined;
+    this.line = document.createElement('div');
+    let start: { id: number; x: number; y: number; aiming: boolean; swiped: boolean } | undefined;
     const cellAt = (x: number, y: number): Pos => {
       const rect = this.el.getBoundingClientRect();
       const clamp = (n: number, max: number) => Math.min(Math.max(n, 0), max - 1);
@@ -48,22 +58,31 @@ export class BoardView {
       };
     };
     this.el.addEventListener('pointerdown', (event) => {
-      start = { id: event.pointerId, x: event.clientX, y: event.clientY, aiming: this.aiming };
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY, aiming: this.aiming, swiped: false };
       this.el.setPointerCapture(event.pointerId); // the swipe can end out of the board
       if (start.aiming) onAim({ phase: 'start', cell: cellAt(event.clientX, event.clientY) });
     });
     this.el.addEventListener('pointermove', (event) => {
-      if (!start?.aiming || start.id !== event.pointerId) return;
+      if (!start || start.id !== event.pointerId) return;
+      if (!start.aiming) {
+        start.swiped ||= Math.hypot(event.clientX - start.x, event.clientY - start.y) >= TAP_MAX_PX;
+        this.drawSwipe(start, event.clientX, event.clientY);
+        return;
+      }
       const cell = this.el.getBoundingClientRect().width / this.cols;
       const dr = (event.clientY - start.y) / cell;
       const dc = (event.clientX - start.x) / cell;
       onAim({ phase: 'move', cell: cellAt(event.clientX, event.clientY), dr, dc });
     });
-    this.el.addEventListener('pointercancel', () => (start = undefined));
+    this.el.addEventListener('pointercancel', () => {
+      start = undefined;
+      this.line.remove();
+    });
     this.el.addEventListener('pointerup', (event) => {
       if (!start || start.id !== event.pointerId) return;
-      const { x, y, aiming } = start;
+      const { x, y, aiming, swiped } = start;
       start = undefined;
+      this.line.remove();
       const rect = this.el.getBoundingClientRect();
       const dx = event.clientX - x;
       const dy = event.clientY - y;
@@ -71,9 +90,10 @@ export class BoardView {
         onAim({ phase: 'end', cell: cellAt(event.clientX, event.clientY), tap: Math.hypot(dx, dy) < TAP_MAX_PX });
         return;
       }
-      if (Math.hypot(dx, dy) >= TAP_MAX_PX) {
+      if (swiped || Math.hypot(dx, dy) >= TAP_MAX_PX) {
+        const kind = this.swipeKind(dx, dy, rect.width);
         const cell = rect.width / this.cols;
-        onSwipe({ dr: dy / cell, dc: dx / cell, length: Math.hypot(dx, dy) / rect.width });
+        if (kind !== 'none') onSwipe({ dr: dy / cell, dc: dx / cell, walk: kind === 'walk' });
         return;
       }
       const row = Math.floor(((y - rect.top) / rect.height) * this.rows);
@@ -90,6 +110,13 @@ export class BoardView {
     this.el.replaceChildren();
     this.objects.clear();
     for (const obj of state.objects) this.add(obj.id, imageOf(obj), obj.pos).dataset.kind = obj.kind;
+  }
+
+  // Whether the line of the swipe shows (an option of the menu, and only while a swipe moves the hero: not editing
+  // nor in a replay), and whether W is on: then a step walks and the line is thick
+  setSwipeLine(line: { walk: boolean } | undefined): void {
+    this.swipeLine = line;
+    if (!line) this.line.remove();
   }
 
   // Aiming the guided teleport: the target so far (none yet)
@@ -193,6 +220,37 @@ export class BoardView {
     this.objects.delete(id);
     el.classList.add('vanish');
     setTimeout(() => el.remove(), STEP_MS);
+  }
+
+  // A swipe by its length in pixels on a board this wide
+  private swipeKind(dx: number, dy: number, width: number): SwipeKind {
+    const length = Math.hypot(dx, dy);
+    if (length < (MIN_SWIPE * width) / this.cols) return 'none';
+    return length >= WALK_SWIPE * width ? 'walk' : 'step';
+  }
+
+  // The line of the swipe so far, from the center of the hero's cell as far and that way as the finger went (from
+  // where the finger went down if there is no hero): none while it's too short to move, thin for a step, thick
+  // once it walks
+  private drawSwipe(start: { x: number; y: number }, x: number, y: number): void {
+    const dx = x - start.x;
+    const dy = y - start.y;
+    const rect = this.el.getBoundingClientRect();
+    const kind = this.swipeKind(dx, dy, rect.width);
+    if (!this.swipeLine || kind === 'none') {
+      this.line.remove();
+      return;
+    }
+    this.line.className = kind === 'walk' || this.swipeLine.walk ? 'swipe-line walk' : 'swipe-line';
+    const hero = [...this.objects.values()].find((el) => el.dataset.kind === ObjectKind.HERO);
+    const cell = rect.width / this.cols;
+    const left = hero ? (Number(hero.style.getPropertyValue('--col')) + 0.5) * cell : start.x - rect.left;
+    const top = hero ? (Number(hero.style.getPropertyValue('--row')) + 0.5) * cell : start.y - rect.top;
+    this.line.style.left = `${left}px`;
+    this.line.style.top = `${top}px`;
+    this.line.style.width = `${Math.hypot(dx, dy)}px`;
+    this.line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    if (!this.line.isConnected) this.el.append(this.line); // also after a render, that empties the board
   }
 
   // A flame flickers in each of the (up to 8) cells around the hero, then burns out

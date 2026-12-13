@@ -19,6 +19,7 @@ const ICONS = {
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   restart: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
   walk: '<path d="M5 12h12M13 6l6 6-6 6"/><path d="M3 6v12" opacity=".5"/>',
+  swipeLine: '<path d="M5 19L19 5M9 5h10v10"/>',
 };
 const icon = (paths: string) =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -33,6 +34,7 @@ export type HudHandlers = {
   onUndo: () => void;
   onBackToEditor: () => void;
   onSound: () => void;
+  onSwipeLine: () => void;
   onAimConfirm: () => void;
   onAimCancel: () => void;
 };
@@ -56,6 +58,7 @@ export type HudData = {
   walk: boolean;
   aim: AimData | undefined;
   sound: boolean;
+  swipeLine: boolean; // the option that shows the line of the swipe
 };
 
 export class Hud {
@@ -73,6 +76,7 @@ export class Hud {
   private readonly menuButton: HTMLButtonElement;
   private readonly walkButton: HTMLButtonElement;
   private readonly soundItem: HTMLButtonElement;
+  private readonly swipeLineItem: HTMLButtonElement;
   private readonly restartButton: HTMLButtonElement;
   private readonly undoButton: HTMLButtonElement;
   private readonly editorItem: HTMLButtonElement;
@@ -116,6 +120,8 @@ export class Hud {
     item('Save board', '', handlers.onSaveBoard);
     this.soundItem = item('Sound', 'M', handlers.onSound);
     this.soundItem.prepend(document.createElement('img'));
+    this.swipeLineItem = item('Swipe line', '', handlers.onSwipeLine);
+    this.swipeLineItem.insertAdjacentHTML('afterbegin', icon(ICONS.swipeLine));
     this.menuButton.addEventListener('click', () => this.toggleMenu(this.menu.hidden));
     document.addEventListener('pointerdown', (event) => {
       if (!this.menu.hidden && !actions.contains(event.target as Node)) this.toggleMenu(false);
@@ -179,6 +185,7 @@ export class Hud {
     this.editorItem.hidden = !data.testing;
     this.soundItem.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
     this.soundItem.querySelector('span')!.textContent = data.sound ? 'Sound on' : 'Sound off';
+    this.swipeLineItem.querySelector('span')!.textContent = data.swipeLine ? 'Swipe line on' : 'Swipe line off';
 
     const aiming = data.aim !== undefined;
     this.tools.hidden = !data.playing;
