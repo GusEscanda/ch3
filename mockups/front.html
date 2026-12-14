@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chase – front mockups (portrait)</title>
+<style>
+  :root { --bg:#000e17; --board:#00070d; --grid:#10202b; --panel:#0c1a24; --line:#1d3140; --text:#e8eef2; --muted:#8aa0ad; --accent:#40aa3a; --accent-text:#8fd88a; --danger:#ff5a4a; --warn:#ffb020; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #050b10; color: var(--text); font-family: system-ui, sans-serif; }
+  .canvas { display: flex; flex-direction: column; gap: 56px; padding: 40px; }
+  .canvas > section > h1 { margin: 0 0 16px; font-size: 20px; }
+  .canvas > section > p { margin: -8px 0 20px; max-width: 760px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .row-of-frames { display: flex; flex-wrap: wrap; gap: 48px; }
+  .frame { display: flex; flex-direction: column; gap: 10px; }
+  .frame > h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 500; }
+  .phone { position: relative; width: 390px; height: 844px; background: var(--bg); border: 1px solid var(--line); padding: 16px 19px 24px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .big { font-size: 18px; font-weight: 700; line-height: 1; }
+  .icon-btn { width: 44px; height: 44px; flex: none; border: none; background: none; color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  .board { position: relative; width: 352px; height: 416px; align-self: center; overflow: hidden; background-color: var(--board);
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 16px 16px; outline: 1px solid var(--line); }
+  .board.aiming { outline: 1px solid var(--accent); }
+  .obj { position: absolute; width: 14px; height: 14px; object-fit: contain; }
+  .cell { position: absolute; width: 16px; height: 16px; }
+  .hint { margin: 0; text-align: center; font-size: 11px; color: var(--muted); }
+
+  /* Tool buttons: real buttons, flat */
+  .tools { display: grid; gap: 6px; }
+  .tool { height: 64px; border: 1px solid var(--line); background: var(--panel); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .tool img { width: 26px; height: 26px; object-fit: contain; }
+  .tool:hover:not(:disabled) { border-color: var(--muted); }
+  .tool.active { border-color: var(--accent); color: var(--accent-text); }
+  .tool:disabled { opacity: .35; cursor: default; }
+
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat b { font-size: 16px; }
+  .text-btn { height: 44px; padding: 0 4px; border: none; background: none; color: var(--text); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+  .cancel { height: 30px; padding: 0 12px; border: 1px solid var(--danger); background: none; color: var(--danger); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .confirm { height: 30px; padding: 0 12px; border: 1px solid var(--accent); background: var(--accent); color: #00140a; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  /* Guided teleport */
+  .reticle { position: absolute; width: 16px; height: 16px; color: var(--accent-text); }
+  .reticle svg { display: block; }
+  .aim { display: flex; align-items: center; gap: 12px; min-height: 82px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .zoom { position: relative; width: 80px; height: 80px; flex: none; background-color: var(--board); outline: 1px solid var(--line);
+    background-image: linear-gradient(to right, #1a3343 1px, transparent 1px), linear-gradient(to bottom, #1a3343 1px, transparent 1px); background-size: 16px 16px; }
+  .zoom .obj { width: 14px; height: 14px; }
+  .aim .where { font-size: 11px; color: var(--muted); }
+  .aim .status { font-size: 13px; font-weight: 600; }
+
+  /* Library */
+  .add { height: 44px; padding: 0 4px; border: none; background: none; color: var(--accent-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .lib h3 { margin: 16px 0 0; padding-bottom: 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .entry { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .thumb { position: relative; width: 44px; height: 52px; flex: none; background: var(--board); outline: 1px solid var(--line); overflow: hidden; }
+  .thumb i { position: absolute; width: 2px; height: 2px; }
+  .entry .title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry .meta { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state { flex: none; font-size: 11px; }
+  .state.solved { color: var(--accent-text); } .state.new { color: var(--muted); } .state.draft { color: var(--warn); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <section>
+    <h1>Pantallas</h1>
+    <div class="row-of-frames" id="screens"></div>
+  </section>
+  <section>
+    <h1>Teleport guiado</h1>
+    <p>La mira es un cuadrado en la celda elegida. Como el dedo la tapa, abajo del tablero se ve esa zona ampliada.
+      <b>Soltar no salta</b>: deja la mira puesta. Arrastrar de nuevo, en cualquier parte del tablero, la corre de a una
+      celda (es un movimiento relativo: sirve para el ajuste fino). Se confirma con <b>Teleport</b>.</p>
+    <div class="row-of-frames" id="guided"></div>
+  </section>
+</div>
+<script>
+  const IMG = (f) => `../public/assets/img/${f}.svg`;
+  const SPRITE = { H: IMG('hero'), F: IMG('omega'), '#': IMG('fire'), v: IMG('small-bomb'), b: IMG('big-bomb'), g: IMG('guided-teleport'), s: IMG('safe-teleport'), t: IMG('teleport-button') };
+  const C = 16, ROWS = 26, COLS = 22;
+  const ICON = {
+    menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    undo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>',
+    restart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',
+    walk: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h12M13 6l6 6-6 6"/><path d="M3 6v12" opacity=".5"/></svg>',
+  };
+
+  function rng(seed) { let s = seed; return () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; }
+  function el(tag, cls, css = {}, html = '') { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); e.innerHTML = html; return e; }
+  function sprite(parent, kind, r, c, size = C) {
+    const img = el('img', 'obj', { left: c * size + 1 + 'px', top: r * size + 1 + 'px' });
+    img.src = SPRITE[kind]; img.alt = ''; parent.append(img);
+  }
+  function frame(parentId, title) {
+    const f = el('div', 'frame'); f.append(el('h2', '', {}, title));
+    const p = el('div', 'phone'); f.append(p);
+    document.getElementById(parentId).append(f);
+    return p;
+  }
+  function board(phone, aiming = false) { const b = el('div', 'board' + (aiming ? ' aiming' : '')); phone.append(b); return b; }
+  function spacer(phone) { phone.append(el('div', 'grow')); }
+  function tools(phone, list, cols) {
+    const box = el('div', 'tools', { gridTemplateColumns: `repeat(${cols}, 1fr)` });
+    for (const t of list) {
+      const b = el('button', 'tool' + (t.active ? ' active' : ''), {}, t.kind ? `<img src="${SPRITE[t.kind]}" alt="">` : ICON.walk);
+      b.type = 'button'; b.title = t.name; b.disabled = t.stock === '0' || !!t.off;
+      b.append(t.stock ?? t.name);
+      box.append(b);
+    }
+    phone.append(box);
+  }
+
+  // ---- Puzzle data shared by the puzzle screen and the guided teleport flow
+  const PUZZLE = [[18, 6, 'H'], [3, 4, 'F'], [3, 9, 'F'], [5, 15, 'F'], [7, 2, 'F'], [9, 18, 'F'], [12, 11, 'F'], [14, 14, 'F'], [20, 17, 'F'], [23, 3, 'F'],
+    [11, 13, '#'], [12, 14, '#'], [6, 6, '#'], [21, 10, '#'], [16, 9, 'v']];
+  const at = (r, c) => PUZZLE.find(([rr, cc]) => rr === r && cc === c)?.[2];
+  function puzzleHeader(phone) {
+    phone.append(el('div', 'row', {}, `
+      <button class="icon-btn" aria-label="Back">${ICON.back}</button>
+      <div class="grow"><div style="font-size:15px;font-weight:700">Taxi!!</div><div style="font-size:11px;color:var(--muted)">by Gustavo · preset</div></div>
+      <button class="icon-btn" aria-label="Undo">${ICON.undo}</button>
+      <button class="icon-btn" aria-label="Restart">${ICON.restart}</button>`));
+    phone.append(el('div', '', { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '8px' }, `
+      <div class="stat"><span class="label">Foes left</span><b>9</b></div>
+      <div class="stat"><span class="label">Steps</span><b>4</b></div>
+      <div class="stat"><span class="label">Your best</span><b style="font-weight:500;color:var(--muted)">11</b></div>`));
+  }
+  function puzzleTools(phone, aiming) {
+    tools(phone, [
+      { name: 'Walk', off: aiming },
+      { name: 'Guided teleport', kind: 'g', stock: '1', active: aiming },
+      { name: 'Small bomb', kind: 'v', stock: '1', off: aiming },
+      { name: 'Big bomb', kind: 'b', stock: '0' },
+    ], 4);
+  }
+  function drawPuzzle(b) {
+    for (const [r, c, k] of PUZZLE) sprite(b, k, r, c);
+  }
+
+  // ---- 1. Free mode
+  {
+    const p = frame('screens', 'Modo libre · vertical 26×22');
+    p.append(el('div', 'row', { alignItems: 'flex-start', justifyContent: 'space-between' }, `
+      <div class="row" style="gap:20px">
+        <div><div class="label">Level</div><div class="big">7</div></div>
+        <div><div class="label">Score</div><div class="big">1,240</div></div>
+        <div><div class="label">Best</div><div class="big" style="font-weight:500;color:var(--muted)">3,910</div></div>
+        <div><div class="label">Safety</div><div class="big">72%</div></div>
+      </div>
+      <button class="icon-btn" aria-label="Menu">${ICON.menu}</button>`));
+    const b = board(p);
+    const HR = 13, HC = 11, rnd = rng(7), used = new Set([`${HR},${HC}`]);
+    sprite(b, 'H', HR, HC);
+    const place = (n, kind) => {
+      while (n > 0) {
+        const r = Math.floor(rnd() * ROWS), c = Math.floor(rnd() * COLS);
+        if (used.has(`${r},${c}`) || (Math.abs(r - HR) < 3 && Math.abs(c - HC) < 3)) continue;
+        used.add(`${r},${c}`); sprite(b, kind, r, c); n--;
+      }
+    };
+    place(26, 'F'); place(6, '#'); place(1, 'v'); place(1, 'g');
+    p.append(el('p', 'hint', {}, 'Tap: wait · Short swipe: step · Long swipe: walk'));
+    spacer(p);
+    tools(p, [
+      { name: 'Walk', active: true },
+      { name: 'Teleport', kind: 't', stock: '∞' },
+      { name: 'Safe teleport', kind: 's', stock: '2' },
+      { name: 'Guided teleport', kind: 'g', stock: '1' },
+      { name: 'Small bomb', kind: 'v', stock: '3' },
+      { name: 'Big bomb', kind: 'b', stock: '0' },
+    ], 6);
+  }
+
+  // ---- 2. Playing a puzzle
+  {
+    const p = frame('screens', 'Jugar un puzzle');
+    puzzleHeader(p);
+    drawPuzzle(board(p));
+    p.append(el('p', 'hint', {}, 'Beat the author: 7 steps'));
+    spacer(p);
+    puzzleTools(p, false);
+  }
+
+  // ---- 3. Library
+  {
+    const p = frame('screens', 'Biblioteca');
+    p.style.gap = '6px';
+    p.append(el('div', 'row', {}, `
+      <button class="icon-btn" aria-label="Back">${ICON.back}</button>
+      <h1 class="grow" style="margin:0;font-size:18px">Puzzles</h1>
+      <button class="add">+ New</button>`));
+    const thumb = (seed, foes) => {
+      const r = rng(seed), dots = [[10, 13, '#8fd88a']];
+      for (let i = 0; i < foes; i++) dots.push([Math.floor(r() * 22), Math.floor(r() * 26), '#c9d6de']);
+      for (let i = 0; i < 3; i++) dots.push([Math.floor(r() * 22), Math.floor(r() * 26), '#ff8a3d']);
+      return dots.map(([x, y, col]) => `<i style="left:${x * 2}px;top:${y * 2}px;background:${col}"></i>`).join('');
+    };
+    const sections = [
+      ['Mine', [['Corner trap', 'Draft · not solved yet', 'Draft', 'draft', 3, 14], ['Level 3, step 12', 'Solution: 9 steps', 'Shareable', 'solved', 11, 22]]],
+      ['Received', [['Crossfire', 'by Gustavo · your best: 14', 'Solved', 'solved', 21, 18]]],
+      ['Presets', [['Easy', 'Try this one first...', 'Solved', 'solved', 5, 8], ['Wait', 'Just sit down and wait for them', 'New', 'new', 8, 12], ['Lothlorien', 'Gustavo', 'New', 'new', 13, 20], ['Tronador', 'Gustavo', 'New', 'new', 17, 16]]],
+    ];
+    p.append(el('div', 'lib', {}, sections.map(([name, items]) => `<h3>${name}</h3>${items.map(([title, meta, st, cls, seed, foes]) => `
+      <div class="entry">
+        <div class="thumb">${thumb(seed, foes)}</div>
+        <div class="grow"><div class="title">${title}</div><div class="meta">${meta}</div></div>
+        <span class="state ${cls}">${st}</span>
+        <button class="icon-btn" aria-label="More" style="width:28px;color:var(--muted)">⋮</button>
+      </div>`).join('')}`).join('')));
+  }
+
+  // ---- Guided teleport flow
+  const TARGET = `<img src="${SPRITE.g}" alt="" style="width:16px;height:16px;display:block">`;
+  function zoomBox(r0, c0) {
+    const z = el('div', 'zoom');
+    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+      const r = r0 + dr, c = c0 + dc;
+      const k = at(r, c); if (k) sprite(z, k, dr + 2, dc + 2);
+    }
+    z.append(el('div', 'reticle', { left: '32px', top: '32px' }, TARGET));
+    return z;
+  }
+  function aimPanel(p, { r, c, buttons }) {
+    const a = el('div', 'aim');
+    if (r === undefined) {
+      a.append(el('div', 'grow', {}, `<div class="status">Guided teleport</div><div class="where" style="margin-top:4px">Touch the board to aim.</div>`));
+    } else {
+      a.append(zoomBox(r, c));
+      a.append(el('div', 'grow', {}, `<div class="status">Guided teleport</div><div class="where" style="margin-top:2px">Row ${r + 1} · Col ${c + 1}</div>`));
+    }
+    a.append(el('div', '', { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '6px' }, buttons));
+    p.append(a);
+  }
+
+  // Step 1: G pressed
+  {
+    const p = frame('guided', '1 · Tocaste G');
+    puzzleHeader(p);
+    drawPuzzle(board(p, true));
+    aimPanel(p, { buttons: '<button class="cancel">Cancel</button>' });
+    spacer(p);
+    puzzleTools(p, true);
+  }
+  // Step 2: dragging, the reticle is on the touched cell
+  {
+    const p = frame('guided', '2 · Arrastrando: la mira sigue al dedo');
+    puzzleHeader(p);
+    const b = board(p, true);
+    drawPuzzle(b);
+    const T = { r: 13, c: 12 };
+    b.append(el('div', 'reticle', { left: T.c * C + 'px', top: T.r * C + 'px' }, TARGET));
+    aimPanel(p, { r: T.r, c: T.c, buttons: '<button class="cancel">Cancel</button>' });
+    spacer(p);
+    puzzleTools(p, true);
+  }
+  // Step 3: released, fine-tune and confirm
+  {
+    const p = frame('guided', '3 · Soltaste: ajustás y confirmás con Teleport');
+    puzzleHeader(p);
+    const b = board(p, true);
+    drawPuzzle(b);
+    const T = { r: 15, c: 11 };
+    b.append(el('div', 'reticle', { left: T.c * C + 'px', top: T.r * C + 'px' }, TARGET));
+    aimPanel(p, { r: T.r, c: T.c,
+      buttons: '<button class="confirm">Teleport</button><button class="cancel">Cancel</button>' });
+    spacer(p);
+    puzzleTools(p, true);
+  }
+</script>
+</body>
+</html>
