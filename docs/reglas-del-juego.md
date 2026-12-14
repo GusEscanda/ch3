@@ -29,8 +29,7 @@ Dos modos, con espíritus opuestos:
 
 - Grilla de **22 × 26** celdas.
 - **Orientación fija** ✅, la que resulte más cómoda en un **teléfono** (la prioridad es jugar en el celular;
-  en computadora o tablet sobra espacio). Probablemente vertical (26 filas × 22 columnas), a definir con el diseño
-  de la pantalla. [❓](#p6)
+  en computadora o tablet sobra espacio). ✅ (2026-12-14, propuesta de Nico) **Vertical: 26 filas × 22 columnas.**
   - En `chase/` se transponía el tablero según la pantalla. En `ch3` no: si la orientación elegida no coincide con la
     de los presets, **los presets se transponen una sola vez** al incorporarlos.
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
@@ -345,7 +344,9 @@ Flujo implementado en `chase/`, como referencia:
     `5` = quieto; `walk`: `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el
     teleport guiado.
   - ✅ El tamaño del tablero no viaja en el link: es siempre el del juego. Si cambiara, sería una versión nueva del
-    formato.
+    formato. Excepción (2026-12-14, Gustavo): al pasar a vertical (P6) se mantuvo la versión 1 y **los links
+    horizontales de antes dejaron de abrir**; se aceptó porque estábamos en desarrollo y casi no había links
+    compartidos (los generados se rehacen desde su semilla).
   - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado); se agregan después
     como un campo opcional sin romper los links viejos.
   - ✅ **Compresión (deflate-raw): se queda.** Medida con los presets y con tableros al azar, con soluciones de 40
@@ -500,4 +501,4 @@ nueva usa el número siguiente al más alto que se haya usado (aunque queden hue
   Para considerar más adelante; no bloquea nada.
 - <a id="p8"></a>**P8 · Respuestas a desafíos**: cómo le manda el desafiado su solución al autor (y si se mantiene
   la idea de `chase/`). Ver "Desafíos y respuestas" en la sección 7. Pendiente de discutir; no bloquea nada.
-- <a id="p6"></a>**P6 · Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.
+- <a id="p6"></a>**P6 · Orientación**: ✅ resuelta (2026-12-14): vertical, 26 filas × 22 columnas (ver sección 2).

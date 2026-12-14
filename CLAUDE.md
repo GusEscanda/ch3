@@ -83,8 +83,10 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - La tarea entra a `main` con un **Pull Request**, siempre: aunque nadie lo revise, queda como registro de qué entró
   y por qué, y su descripción le avisa al otro. Si resuelve un issue, el PR dice `Fixes #N` para que se cierre solo.
 - **Cada uno mergea sus propios PRs**, sin esperar al otro: trabajan en partes separadas del código (motor y UI) y
-  casi nunca se pisan. **Excepción:** si el PR cambia la API del motor o toca código del área del otro (`src/ui/` para
-  Gustavo, `src/engine/` para Nico, o `src/main.ts`, que conecta las dos partes), espera el OK del otro.
+  casi nunca se pisan. **Excepción:** si el PR cambia la API **existente** del motor (modifica o quita algo que la
+  UI ya puede usar), o toca código del área del otro (`src/ui/` para Gustavo, `src/engine/` para Nico, o
+  `src/main.ts`, que conecta las dos partes), espera el OK del otro. Agregar funciones o tipos nuevos no cuenta como
+  cambiar la API: no le rompe nada al otro, así que no necesita OK (el PR lo dice igual).
 - `main` siempre funciona: compila, tests en verde y build OK. **Cada push a `main` se publica** en
   https://gusescanda.github.io/ch3/ (`.github/workflows/pages.yml`: tests, build y deploy; si los tests fallan, no
   publica).
