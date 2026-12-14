@@ -39,8 +39,9 @@ export type HudHandlers = {
   onAimCancel: () => void;
 };
 
-// One of the stats on top. The live one changes while the turns of an action are animated.
-export type Stat = { label: string; value: string | number; live?: boolean };
+// One of the stats on top. The live one changes while the turns of an action are animated. One with a key can be
+// updated by itself, without the rest (setStat).
+export type Stat = { label: string; value: string | number; live?: boolean; key?: string };
 
 export type MessageButton = { label: string; onClick: (button: HTMLButtonElement) => void };
 
@@ -168,13 +169,14 @@ export class Hud {
       this.heading.replaceChildren(title, subtitle);
     }
     this.stats.replaceChildren(
-      ...data.stats.map(({ label, value, live }) => {
+      ...data.stats.map(({ label, value, live, key }) => {
         const stat = document.createElement('div');
         const span = document.createElement('span');
         span.textContent = label;
         const b = document.createElement('b');
         b.textContent = String(value);
         if (live) b.className = 'live';
+        if (key) b.dataset.key = key;
         stat.append(span, b);
         return stat;
       }),
@@ -234,6 +236,12 @@ export class Hud {
   // Updates the live stat while the turns of an action are being animated
   setLiveStat(value: number): void {
     const el = this.stats.querySelector('.live');
+    if (el) el.textContent = String(value);
+  }
+
+  // Updates the stat with that key, if it is showing
+  setStat(key: string, value: string | number): void {
+    const el = this.stats.querySelector(`[data-key="${key}"]`);
     if (el) el.textContent = String(value);
   }
 
