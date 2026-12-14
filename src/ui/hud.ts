@@ -1,4 +1,4 @@
-// Everything around the board: the heading and stats on top, the menu, the tool buttons, the aim panel of the
+// Everything around the board: the stats on top, the menu, the tool buttons, the aim panel of the
 // guided teleport and the messages over the board
 import { Tool, type ToolStock } from '../engine/constants';
 import type { BoardObject, Pos } from '../engine/types';
@@ -40,8 +40,9 @@ export type HudHandlers = {
 };
 
 // One of the stats on top. The live one changes while the turns of an action are animated. One with a key can be
-// updated by itself, without the rest (setStat).
-export type Stat = { label: string; value: string | number; live?: boolean; key?: string };
+// updated by itself, without the rest (setStat). One that fills (a title) takes what the others leave in its row: if
+// it's long it's cut, it doesn't push the others to one more row (that would make the board smaller).
+export type Stat = { label: string; value: string | number; live?: boolean; key?: string; fill?: boolean };
 
 export type MessageButton = { label: string; onClick: (button: HTMLButtonElement) => void };
 
@@ -49,7 +50,6 @@ export type MessageButton = { label: string; onClick: (button: HTMLButtonElement
 export type AimData = { target: Pos | undefined; objects: BoardObject[] };
 
 export type HudData = {
-  heading?: { title: string; subtitle: string }; // a puzzle: its title and author
   stats: Stat[];
   playing: boolean; // the board takes moves: the tools and the hint show
   puzzle: boolean; // playing a puzzle: it can be restarted
@@ -63,11 +63,9 @@ export type HudData = {
 };
 
 export class Hud {
-  private readonly top: HTMLElement;
-  private readonly heading: HTMLElement;
   private readonly stats: HTMLElement;
   private readonly message: HTMLElement;
-  private readonly hint: HTMLElement;
+  private readonly play: HTMLElement; // the hint and the tools, or the aim panel in their place
   private readonly tools: HTMLElement;
   private readonly aim: HTMLElement;
   private readonly zoom: HTMLElement;
@@ -86,11 +84,9 @@ export class Hud {
 
   constructor(root: HTMLElement, handlers: HudHandlers) {
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
-    this.top = $('.top');
-    this.heading = $('.heading');
     this.stats = $('.stats');
     this.message = $('.message');
-    this.hint = $('.hint');
+    this.play = $('.play');
     this.tools = $('.tools');
     this.aim = $('.aim');
 
@@ -158,19 +154,11 @@ export class Hud {
   }
 
   update(data: HudData): void {
-    // textContent, not innerHTML: a puzzle title comes from a link, anyone could have written it
-    this.top.classList.toggle('no-heading', !data.heading);
-    this.heading.hidden = !data.heading;
-    if (data.heading) {
-      const title = document.createElement('b');
-      title.textContent = data.heading.title || 'Untitled';
-      const subtitle = document.createElement('span');
-      subtitle.textContent = data.heading.subtitle;
-      this.heading.replaceChildren(title, subtitle);
-    }
+    // textContent, not innerHTML: a puzzle's title and author come from a link, anyone could have written them
     this.stats.replaceChildren(
-      ...data.stats.map(({ label, value, live, key }) => {
+      ...data.stats.map(({ label, value, live, key, fill }) => {
         const stat = document.createElement('div');
+        if (fill) stat.className = 'fill';
         const span = document.createElement('span');
         span.textContent = label;
         const b = document.createElement('b');
@@ -190,8 +178,8 @@ export class Hud {
     this.swipeLineItem.querySelector('span')!.textContent = data.swipeLine ? 'Swipe line on' : 'Swipe line off';
 
     const aiming = data.aim !== undefined;
-    this.tools.hidden = !data.playing;
-    this.hint.hidden = !data.playing || aiming;
+    this.play.hidden = !data.playing;
+    this.play.classList.toggle('aiming', aiming);
     this.walkButton.classList.toggle('active', data.walk);
     this.walkButton.disabled = aiming;
     for (const [tool, b] of this.toolButtons) {
