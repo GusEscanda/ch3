@@ -4,7 +4,7 @@
 // DIFFICULTY_RATED rating: 3 hard, 2 so-so, 1 easy (in practice Gustavo rated those by difficulty).
 import type { BoardParams } from './randomBoard';
 
-export type RatedPuzzle = { seed: number; board: BoardParams; steps: number; rating: 1 | 2 | 3; note: string };
+export type RatedPuzzle = { seed: number; board: BoardParams; steps: number; rating: 0 | 1 | 2 | 3; note: string }; // 0 = not rated
 
 const NO_TOOLS = [0, 0, 0];
 const SMALL_BOMB = [1, 0, 0];

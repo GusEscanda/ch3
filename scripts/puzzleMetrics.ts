@@ -8,6 +8,8 @@
 //   --runs:  games it plays for each lookahead (default 100)
 //   --calm:  the player doesn't go for kills, it only avoids dying
 //   --difficulty: the puzzles rated by difficulty (DIFFICULTY_RATED) instead of RATED_PUZZLES
+//   --unrated F:S1,S2...: instead of rated puzzles, the random ones of F foes and no tools with these seeds
+//            (rating 0; their shortest solution must have at most 14 steps)
 //   --seed:  only the rated puzzle with this seed, with the details of every step
 import { startPuzzle } from '../src/engine/puzzle';
 import { encodeActions } from '../src/engine/puzzleCodec';
@@ -46,7 +48,7 @@ function measure(rated: RatedPuzzle, slack: number, depth: number, horizon: numb
   const { solution } = shortestSolution(start, rated.steps + 2);
   if (!solution) throw new Error(`Random ${rated.seed}: no solution of at most ${rated.steps + 2} steps`);
   const steps = solution.length;
-  if (steps !== rated.steps) console.warn(`Random ${rated.seed}: ${steps} steps, rated as ${rated.steps}`);
+  if (rated.rating > 0 && steps !== rated.steps) console.warn(`Random ${rated.seed}: ${steps} steps, rated as ${rated.steps}`);
   const limit = steps + slack; // the most steps a solution may take for a play to count as good
   const oracle = new Solvability();
   const survival = new Survival();
@@ -125,7 +127,18 @@ const look = option(args, '--look', 3);
 const runs = option(args, '--runs', 100);
 const calm = args.includes('--calm');
 const seed = option(args, '--seed', NaN);
-const rated = args.includes('--difficulty') ? DIFFICULTY_RATED : RATED_PUZZLES;
+const unrated = args[args.indexOf('--unrated') + 1];
+const rated: RatedPuzzle[] = args.includes('--unrated')
+  ? unrated!.split(':')[1]!.split(',').map((s) => ({
+      seed: Number(s),
+      board: { foes: Number(unrated!.split(':')[0]), fires: 0, stock: [0, 0, 0], floor: [0, 0, 0] },
+      steps: 12,
+      rating: 0,
+      note: '',
+    }))
+  : args.includes('--difficulty')
+    ? DIFFICULTY_RATED
+    : RATED_PUZZLES;
 const puzzles = rated.filter((rated) => Number.isNaN(seed) || rated.seed === seed).sort((a, b) => b.rating - a.rating);
 
 console.log(`slack ${slack}, dead ends up to ${depth} steps away, late traps with ${horizon} steps alive\n`);

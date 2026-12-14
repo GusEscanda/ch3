@@ -464,6 +464,14 @@ Resultado (con 36, una correlación de ±0,33 o más sería significativa si fue
   datos: falta confirmarla a ciegas.
 - El jugador tranquilo (`--calm`) no sigue la nota (entre -0,13 y 0).
 
+**En curso: prueba a ciegas de la combinación** (2026-12-13). 30 puzzles nuevos (`--foes 20 --stock 0,0,0
+--min-steps 10 --seed 914000000 --count 30`, 1016 candidatos), medidos con
+`npm run metrics -- --unrated 20:<semillas> --depth 3 --look 4 --runs 200`. Puntaje dentro de la tanda: rango de
+`dead3` menos rango de `look4` menos rango de soluciones óptimas. Se eligieron los 6 que da más difíciles y los 6 más
+fáciles, mezclados en el artifact "Prueba a ciegas" (semillas, en orden: 914000103, 914000358, 914000598, 914000167,
+914000072, 914000051, 914000485, 914000692, 914000100, 914000923, 914000147, 914000360). Cuál es cuál no se anota
+hasta que Gustavo los califique por dificultad; se puede recalcular.
+
 Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
 
