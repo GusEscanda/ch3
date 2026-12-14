@@ -62,39 +62,26 @@ body {
   padding: 8px;
 }
 
-/* Top: the heading (a puzzle) and the actions, the stats under them; without a heading, the stats go beside the
-   actions */
+/* Top: the name of the game and the actions beside it, the stats under them, as wide as the board (beside the actions,
+   on a narrow board they wrapped in one row each, and the board got smaller) */
 .top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'heading actions' 'stats stats';
+  grid-template-areas: 'brand actions' 'stats stats';
   align-items: center;
   gap: 6px 10px;
 }
 
-.top.no-heading {
-  grid-template-areas: 'stats actions';
+.brand {
+  grid-area: brand;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--accent);
 }
 
-.heading[hidden] {
-  display: none;
-}
-
-.heading {
-  grid-area: heading;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.heading b {
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.heading span,
 .hint {
   font-size: 11px;
   color: var(--muted);
@@ -111,6 +98,22 @@ body {
 .stats div {
   display: flex;
   flex-direction: column;
+  max-width: 100%;
+}
+
+/* Basis 0: it never pushes the others to one more row; it grows up to its whole width if there's room (Stat.fill) */
+.stats div.fill {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+}
+
+/* A long one (a puzzle's title or author) is cut, it doesn't go out of the screen */
+.stats span,
+.stats b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stats span {
@@ -130,6 +133,7 @@ body {
   position: relative;
   display: flex;
   margin-right: -10px; /* the icon itself, not its touch area, lines up with the board's edge */
+  margin-block: -10px; /* and the row is as tall as the name, not as the touch area */
 }
 
 .icon-button {
@@ -186,13 +190,30 @@ body {
 
 .hint {
   margin: 0;
-  text-align: center;
 }
 
-.hint[hidden],
-.tools[hidden],
+.play[hidden],
 .aim[hidden] {
   display: none;
+}
+
+/* The hint and the tools. Aiming, the aim panel takes their place, over them and in exactly their space (absolute: it
+   never makes it taller): the rest of the page keeps its height, and so the board its size (on a short screen it got
+   smaller while aiming). */
+.play {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+
+.play > .aim {
+  position: absolute;
+  inset: 0;
+}
+
+.play.aiming > .hint,
+.play.aiming > .tools {
+  visibility: hidden;
 }
 
 /* Walk and the tools: one row of buttons */
@@ -250,8 +271,6 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
 }
 
 .zoom {
@@ -326,7 +345,7 @@ button.cancel {
   --cols: 26;
   /* The most the board can take: the width, and the height left by the rest (svh: the screen without the browser
      bars; 100vh counts them on an iPhone). --reserve, the height of everything but the board, is measured by
-     fitBoard (app.ts): it changes with the screen (a puzzle's heading, the editor's controls, the hint's lines). */
+     fitBoard (app.ts): it changes with the screen (the stats' rows, the editor's controls, the hint's lines). */
   --fit: min(calc(100vw - 16px), calc((100svh - var(--reserve, 284px)) * var(--cols) / var(--rows)));
   /* Each cell, a whole number of pixels: with fractions Safari rounds the grid pattern and it drifts away from the
      objects, cutting the last row and column */
