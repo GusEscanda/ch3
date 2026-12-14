@@ -136,7 +136,7 @@ export class App {
     root.innerHTML = `
       <div class="game">
         <header class="top">
-          <div class="heading" hidden></div>
+          <h1 class="brand">Chase.</h1>
           <div class="stats"></div>
           <div class="actions"><div class="menu" hidden></div></div>
         </header>
@@ -144,9 +144,11 @@ export class App {
           <div class="board"></div>
           <div class="message" hidden></div>
         </div>
-        <p class="hint">Tap: wait · Double tap: keep waiting · Short swipe: step · Long swipe: walk</p>
-        <div class="aim" hidden></div>
-        <div class="tools"></div>
+        <div class="play">
+          <p class="hint">Tap: wait · Double tap: keep waiting · Short swipe: step · Long swipe: walk</p>
+          <div class="tools"></div>
+          <div class="aim" hidden></div>
+        </div>
         <nav class="controls editor" hidden></nav>
         <nav class="controls replay" hidden></nav>
       </div>
@@ -918,11 +920,10 @@ export class App {
     this.editorControls.hidden = !this.editing || this.replay !== undefined;
     this.replayControls.hidden = this.replay === undefined;
     let stats: Stat[];
-    let heading: { title: string; subtitle: string } | undefined;
     if (this.replay) {
       const { puzzle, actions, index, state, playing } = this.replay;
       stats = [
-        { label: 'Replay', value: puzzle.title || 'Untitled' },
+        { label: 'Replay', value: puzzle.title || 'Untitled', fill: true },
         { label: 'Foes', value: foesLeft(state), live: true },
         { label: 'Step', value: `${index} / ${actions.length}` },
       ];
@@ -930,7 +931,7 @@ export class App {
     } else if (this.edit && this.editing) {
       const { puzzle, dirty } = this.edit;
       stats = [
-        { label: 'Editing', value: `${puzzle.title || 'Untitled'}${dirty ? ' *' : ''}` },
+        { label: 'Editing', value: `${puzzle.title || 'Untitled'}${dirty ? ' *' : ''}`, fill: true },
         { label: 'Foes', value: puzzle.objects.filter((obj) => obj.kind === ObjectKind.FOE).length },
         { label: 'Solution', value: puzzle.solution ? steps(puzzle.solution.length) : 'none (draft)' },
       ];
@@ -939,8 +940,11 @@ export class App {
       const { puzzle, entryId } = this.puzzleRun;
       const origin = entryId === undefined ? 'testing' : getEntry(this.library, entryId)?.origin;
       const by = puzzle.author ? `by ${puzzle.author}` : '';
-      heading = { title: puzzle.title, subtitle: [by, origin === 'own' ? '' : origin].filter(Boolean).join(' · ') };
+      const about = [by, origin === 'own' ? '' : origin].filter(Boolean).join(' · ') || 'Puzzle';
+      // The puzzle is one more stat, as in the replay and the editor: the top doesn't get taller than in free mode,
+      // and the board doesn't get smaller
       stats = [
+        { label: about, value: puzzle.title || 'Untitled', fill: true },
         { label: 'Foes left', value: foesLeft(this.state), live: true },
         { label: 'Steps', value: this.state.steps, key: 'steps' },
       ];
@@ -960,7 +964,6 @@ export class App {
     const playing = !this.editing && this.replay === undefined;
     const aim = playing && this.aiming ? { target: this.aimTarget } : undefined;
     this.hud.update({
-      heading,
       stats,
       playing,
       puzzle: this.puzzleRun !== undefined,
@@ -1068,6 +1071,7 @@ function fitBoard(game: HTMLElement, board: HTMLElement): void {
   const BOTTOM_GAP = 8; // under the last row of buttons
   const root = document.documentElement;
   const recent: number[] = []; // the last values: a value that comes back flips between two layouts
+  let lastBoard: DOMRect | undefined; // the board in the last measure
   let pending = false;
   // Measured in the next frame: resizing the board right in the observer makes the browser warn about a loop
   new ResizeObserver(() => {
@@ -1081,7 +1085,13 @@ function fitBoard(game: HTMLElement, board: HTMLElement): void {
   function update(): void {
     if (game.hidden) return;
     const pageBottom = game.getBoundingClientRect().bottom + window.scrollY;
-    let reserve = Math.ceil(pageBottom - board.getBoundingClientRect().height) + BOTTOM_GAP;
+    const boardRect = board.getBoundingClientRect();
+    let reserve = Math.ceil(pageBottom - boardRect.height) + BOTTOM_GAP;
+    // The board the same size as before: the rest of the page changed (the stats wrapping, the editor's controls),
+    // not because of the board. The values before are of another layout: going back to one of them is not
+    // a flip.
+    if (boardRect.width === lastBoard?.width && boardRect.height === lastBoard.height) recent.length = 0;
+    lastBoard = boardRect;
     // A narrower board can wrap the hint in one more line, and that line makes the board narrower: if the value
     // flips back and forth, keep the larger one
     if (reserve === recent[recent.length - 2]) reserve = Math.max(...recent.slice(-2));
