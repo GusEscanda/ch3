@@ -29,8 +29,7 @@ Dos modos, con espíritus opuestos:
 
 - Grilla de **22 × 26** celdas.
 - **Orientación fija** ✅, la que resulte más cómoda en un **teléfono** (la prioridad es jugar en el celular;
-  en computadora o tablet sobra espacio). Probablemente vertical (26 filas × 22 columnas), a definir con el diseño
-  de la pantalla. [❓](#p6)
+  en computadora o tablet sobra espacio). ✅ (2026-12-14, propuesta de Nico) **Vertical: 26 filas × 22 columnas.**
   - En `chase/` se transponía el tablero según la pantalla. En `ch3` no: si la orientación elegida no coincide con la
     de los presets, **los presets se transponen una sola vez** al incorporarlos.
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
@@ -345,7 +344,9 @@ Flujo implementado en `chase/`, como referencia:
     `5` = quieto; `walk`: `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el
     teleport guiado.
   - ✅ El tamaño del tablero no viaja en el link: es siempre el del juego. Si cambiara, sería una versión nueva del
-    formato.
+    formato. Excepción (2026-12-14, Gustavo): al pasar a vertical (P6) se mantuvo la versión 1 y **los links
+    horizontales de antes dejaron de abrir**; se aceptó porque estábamos en desarrollo y casi no había links
+    compartidos (los generados se rehacen desde su semilla).
   - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado); se agregan después
     como un campo opcional sin romper los links viejos.
   - ✅ **Compresión (deflate-raw): se queda.** Medida con los presets y con tableros al azar, con soluciones de 40
@@ -371,6 +372,26 @@ Referencia de cómo era en `chase/`:
 - En los presets la "solución del autor" es relleno (`123456...`) que solo sirve para que el largo dé la cantidad
   de pasos: no hay soluciones reales grabadas. Al incorporarlos a `ch3` habrá que volver a resolverlos para tener
   la solución real.
+
+### Puzzle del día ✅
+
+Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
+
+- **El mismo puzzle para todos en la misma fecha** (la fecha local de cada uno), sin back: **lo genera el motor en el
+  navegador** con el generador (tablero al azar → solucionador → filtros).
+- **La UI no maneja semillas**: le pasa la fecha a `dailyPuzzle(date)` y el motor hace el resto. El motor no lee el
+  reloj. Cada día tiene su **propia secuencia de candidatos**, sacada de un hash de la fecha: con "fecha + 1, + 2…"
+  los días vecinos compartirían candidatos y repetirían puzzle.
+- **v1: entre 50 y 60 enemigos** (al azar según el día), **sin herramientas**, solución más corta de al menos 10
+  pasos y como mucho 20 soluciones óptimas. La diversidad (herramientas, otras cantidades) se agrega cuando esté más
+  claro qué hace interesante a un puzzle (ver `docs/plan.md`, etapa 5).
+- **Tarda unos segundos** (en un iPhone, simulando 40 días: mediana ~4,5 s, el 90 % de los días menos de 14 s, el
+  peor 22 s): la UI lo genera en un Web Worker al abrir la app y lo guarda por fecha.
+- **Se acepta que, mientras se genere en el navegador, cambiar los filtros cambia el puzzle de todos los días**,
+  pasados incluidos. Si hace falta evitarlo (o usar filtros más caros), `dailyPuzzle` puede buscar primero en una
+  tabla precalculada, sin cambiar la API.
+- ❓ A decidir por Nico (UI): si entra a la biblioteca, si tiene tabla de mejores marcas, si se pueden jugar los días
+  anteriores. La solución que trae el puzzle no se muestra (como la del autor).
 
 ## 8. Controles y experiencia
 
@@ -480,4 +501,4 @@ nueva usa el número siguiente al más alto que se haya usado (aunque queden hue
   Para considerar más adelante; no bloquea nada.
 - <a id="p8"></a>**P8 · Respuestas a desafíos**: cómo le manda el desafiado su solución al autor (y si se mantiene
   la idea de `chase/`). Ver "Desafíos y respuestas" en la sección 7. Pendiente de discutir; no bloquea nada.
-- <a id="p6"></a>**P6 · Orientación**: ¿vertical (26 filas × 22 columnas)? Se define junto con el diseño de la pantalla del teléfono.
+- <a id="p6"></a>**P6 · Orientación**: ✅ resuelta (2026-12-14): vertical, 26 filas × 22 columnas (ver sección 2).
