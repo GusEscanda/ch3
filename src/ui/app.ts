@@ -468,6 +468,9 @@ export class App {
         this.hud.showMessage(action.tool === Tool.SAFE_TELEPORT ? 'No safe cell' : 'No empty cell', { ms: LEVEL_MESSAGE_MS });
       }
       if (turns.length > 0) this.puzzleRun?.actions.push(action);
+      // The step counts as soon as it's played, not when its animation is over (the engine doesn't count an action
+      // with no turns)
+      this.hud.setStat('steps', state.steps);
       // The live stat: the score in free mode, the foes left in a puzzle
       let live = this.puzzleRun ? foesLeft(this.state) : this.state.score;
       for (const events of turns) {
@@ -939,7 +942,7 @@ export class App {
       heading = { title: puzzle.title, subtitle: [by, origin === 'own' ? '' : origin].filter(Boolean).join(' · ') };
       stats = [
         { label: 'Foes left', value: foesLeft(this.state), live: true },
-        { label: 'Steps', value: this.state.steps },
+        { label: 'Steps', value: this.state.steps, key: 'steps' },
       ];
       if (puzzle.solution) stats.push({ label: 'Author', value: puzzle.solution.length });
     } else {
