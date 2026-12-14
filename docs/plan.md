@@ -470,7 +470,8 @@ Resultado (con 36, una correlación de ±0,33 o más sería significativa si fue
 `dead3` menos rango de `look4` menos rango de soluciones óptimas. Se eligieron los 6 que da más difíciles y los 6 más
 fáciles, mezclados en el artifact "Prueba a ciegas" (semillas, en orden: 914000103, 914000358, 914000598, 914000167,
 914000072, 914000051, 914000485, 914000692, 914000100, 914000923, 914000147, 914000360). Cuál es cuál no se anota
-hasta que Gustavo los califique por dificultad; se puede recalcular.
+hasta que Gustavo los califique por dificultad; se puede recalcular. Con el tablero vertical los links del artifact
+se rehicieron transpuestos (2026-12-14): mismos puzzles, girados.
 
 Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
@@ -482,5 +483,16 @@ Ideas para una v2, según lo que se vea:
   herramienta), volver a resolverlo y quedarse con el cambio si mejora (lo que haría una persona a mano);
 - otras medidas: que la jugada "obvia" (la que mata más enemigos de entrada) no sea la buena, la proporción de
   primeras jugadas que llevan al óptimo, sacar enemigos de relleno;
-- generarlos en el juego (pasarlo al motor, en un Web Worker) y un puzzle del día con la fecha como semilla, sin back.
-  Esto es una decisión de reglas y de UI para tomar con Nico.
+- una tabla precalculada para el puzzle del día, si hace falta (ver abajo).
+
+**Puzzle del día, v1** (2026-12-14, #46; la UI es #47, de Nico). Decisión en `docs/reglas-del-juego.md` (sección 7).
+- Al motor: `src/engine/search.ts` (solución más corta y conteo de soluciones, antes en `scripts/solver.ts`),
+  `src/engine/randomBoard.ts` (movido de `scripts/`), `src/engine/generator.ts` (`evaluateCandidate`, `findPuzzle`,
+  opciones optativas con `GENERATOR_DEFAULTS`) y `src/engine/dailyPuzzle.ts` (`dailyPuzzle`, `dailyKey`).
+  `scripts/` los importa de ahí; en `scripts/solver.ts` quedan las medidas.
+- Con el tablero vertical (26×22, de Nico), `randomPuzzle` arma el tablero horizontal y lo transpone: cada semilla
+  da el mismo puzzle que antes, girado, y las notas de `scripts/ratedPuzzles.ts` siguen valiendo.
+- Medido antes de decidir: simulando 40 días en la PC, mediana 6 s, el 90 % menos de 18 s, el peor 29 s; un iPhone
+  tardó 0,76 veces lo de la PC. ~60 % del tiempo se va en descartar tableros sin solución en 12 pasos.
+- Pendiente: achicar ese costo; si la combinación de medidas se confirma, usarla (probablemente con tabla
+  precalculada, porque el jugador de vista corta es caro).

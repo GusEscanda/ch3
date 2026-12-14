@@ -2,7 +2,7 @@
 // and docs/plan.md, step 5). Each one is rebuilt from its seed and board parameters (see randomBoard.ts).
 // RATED_PUZZLES rating: 3 very good, 2 liked but easy, 1 didn't like.
 // DIFFICULTY_RATED rating: 3 hard, 2 so-so, 1 easy (in practice Gustavo rated those by difficulty).
-import type { BoardParams } from './randomBoard';
+import type { BoardParams } from '../src/engine/randomBoard';
 
 export type RatedPuzzle = { seed: number; board: BoardParams; steps: number; rating: 0 | 1 | 2 | 3; note: string }; // 0 = not rated
 

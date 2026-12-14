@@ -15,10 +15,11 @@ import { startPuzzle } from '../src/engine/puzzle';
 import { encodeActions } from '../src/engine/puzzleCodec';
 import { applyAction } from '../src/engine/game';
 import { ObjectKind, type GameState } from '../src/engine/types';
-import { randomPuzzle } from './randomBoard';
+import { randomPuzzle } from '../src/engine/randomBoard';
 import { ShortSightedPlayer } from './player';
 import { DIFFICULTY_RATED, RATED_PUZZLES, type RatedPuzzle } from './ratedPuzzles';
-import { countSolutions, fewestTurns, safeChildren, sparedFoes, shortestSolution, Solvability, stateKey, Survival } from './solver';
+import { countSolutions, shortestSolution, stateKey } from '../src/engine/search';
+import { fewestTurns, safeChildren, sparedFoes, Solvability, Survival } from './solver';
 
 type Metrics = {
   steps: number;

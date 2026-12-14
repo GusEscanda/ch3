@@ -9,7 +9,7 @@ import { startPuzzle, verifySolution, type Puzzle } from '../src/engine/puzzle';
 import { decodePuzzle, encodeActions } from '../src/engine/puzzleCodec';
 import { boardToText } from '../src/engine/textBoard';
 import { ObjectKind, type Action } from '../src/engine/types';
-import { shortestSolution } from './solver';
+import { shortestSolution } from '../src/engine/search';
 
 function solve(puzzle: Puzzle, max: number): void {
   const known = puzzle.solution?.length;

@@ -3,23 +3,19 @@
 // same puzzle again (as long as this script doesn't change).
 // Usage: npm run generate -- [options]   (npm run generate -- --help lists them)
 import { Settings } from '../src/engine/constants';
-import { setToolStock } from '../src/engine/editor';
-import { PUZZLE_TOOLS, startPuzzle, verifySolution, type Puzzle } from '../src/engine/puzzle';
+import { evaluateCandidate, type GeneratorOptions, type Rejection as EngineRejection } from '../src/engine/generator';
+import { PUZZLE_TOOLS, startPuzzle, type Puzzle } from '../src/engine/puzzle';
 import { encodeActions, encodePuzzle } from '../src/engine/puzzleCodec';
+import { randomPuzzle } from '../src/engine/randomBoard';
 import { boardToText } from '../src/engine/textBoard';
-import { randomPuzzle, type BoardParams } from './randomBoard';
-import { BudgetExceeded, countSolutions, lateTraps, shortestSolution } from './solver';
+import { lateTraps } from './solver';
 
 const SITE = 'https://gusescanda.github.io/ch3/';
 
-type Params = BoardParams & {
+type Params = GeneratorOptions & {
   seed: number; // the first candidate's; the next ones use seed + 1, seed + 2...
   count: number; // puzzles wanted
   tries: number; // most candidates to try
-  minSteps: number; // the shortest solution must have at least this many steps
-  maxSolutions: number; // and at most this many different optimal solutions
-  maxSteps: number; // a board with no solution of at most this many steps is discarded
-  budget: number; // most actions each search may try; past it, the board is discarded
   maxLate: number; // most late traps along the solution (see lateTraps in solver.ts)
 };
 
@@ -87,42 +83,21 @@ function parseArgs(args: string[]): Params {
   return params;
 }
 
-type Rejection = 'no solution' | 'too short' | 'unneeded tool' | 'too many solutions' | 'too many late traps' | 'over budget';
+type Rejection = EngineRejection | 'too many late traps';
 
 type Candidate =
   | { ok: true; puzzle: Puzzle; solutions: number; widths: number[]; late: number[] }
   | { ok: false; reason: Rejection; detail?: string };
 
+// The filters of the engine (src/engine/generator.ts), and the late traps
 function evaluate(puzzle: Puzzle, params: Params): Candidate {
-  const { budget: maxNodes } = params;
-  try {
-    const { solution } = shortestSolution(startPuzzle(puzzle), params.maxSteps, { maxNodes });
-    if (!solution) return { ok: false, reason: 'no solution' };
-    const steps = solution.length;
-    if (steps < params.minSteps) return { ok: false, reason: 'too short', detail: `${steps} steps` };
-
-    // Every tool in the stock must be needed: with one less, no solution as short
-    for (const tool of PUZZLE_TOOLS) {
-      if (puzzle.toolStock[tool] === 0) continue;
-      const fewer = setToolStock(puzzle, tool, puzzle.toolStock[tool] - 1);
-      if (shortestSolution(startPuzzle(fewer), steps, { maxNodes }).solution) {
-        return { ok: false, reason: 'unneeded tool', detail: tool };
-      }
-    }
-
-    const { total, widths } = countSolutions(startPuzzle(puzzle), steps, maxNodes, params.maxSolutions);
-    if (total > params.maxSolutions) return { ok: false, reason: 'too many solutions' };
-    const late = lateTraps(startPuzzle(puzzle), solution, steps + LATE_SLACK, LATE_HORIZON);
-    const lateTotal = late.reduce((sum, n) => sum + n, 0);
-    if (lateTotal > params.maxLate) return { ok: false, reason: 'too many late traps', detail: String(lateTotal) };
-    const solved = { ...puzzle, solution };
-    const verification = verifySolution(solved, solution);
-    if (!verification.ok) throw new Error(`The solution found doesn't verify: ${verification.reason}`);
-    return { ok: true, puzzle: solved, solutions: total, widths, late };
-  } catch (error) {
-    if (error instanceof BudgetExceeded) return { ok: false, reason: 'over budget' };
-    throw error;
-  }
+  const candidate = evaluateCandidate(puzzle, params);
+  if (!candidate.ok) return candidate;
+  const solution = candidate.puzzle.solution!;
+  const late = lateTraps(startPuzzle(puzzle), solution, solution.length + LATE_SLACK, LATE_HORIZON);
+  const lateTotal = late.reduce((sum, n) => sum + n, 0);
+  if (lateTotal > params.maxLate) return { ok: false, reason: 'too many late traps', detail: String(lateTotal) };
+  return { ...candidate, late };
 }
 
 // The options that give the same puzzle again

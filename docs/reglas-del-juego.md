@@ -372,6 +372,26 @@ Referencia de cómo era en `chase/`:
   de pasos: no hay soluciones reales grabadas. Al incorporarlos a `ch3` habrá que volver a resolverlos para tener
   la solución real.
 
+### Puzzle del día ✅
+
+Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
+
+- **El mismo puzzle para todos en la misma fecha** (la fecha local de cada uno), sin back: **lo genera el motor en el
+  navegador** con el generador (tablero al azar → solucionador → filtros).
+- **La UI no maneja semillas**: le pasa la fecha a `dailyPuzzle(date)` y el motor hace el resto. El motor no lee el
+  reloj. Cada día tiene su **propia secuencia de candidatos**, sacada de un hash de la fecha: con "fecha + 1, + 2…"
+  los días vecinos compartirían candidatos y repetirían puzzle.
+- **v1: entre 50 y 60 enemigos** (al azar según el día), **sin herramientas**, solución más corta de al menos 10
+  pasos y como mucho 20 soluciones óptimas. La diversidad (herramientas, otras cantidades) se agrega cuando esté más
+  claro qué hace interesante a un puzzle (ver `docs/plan.md`, etapa 5).
+- **Tarda unos segundos** (en un iPhone, simulando 40 días: mediana ~4,5 s, el 90 % de los días menos de 14 s, el
+  peor 22 s): la UI lo genera en un Web Worker al abrir la app y lo guarda por fecha.
+- **Se acepta que, mientras se genere en el navegador, cambiar los filtros cambia el puzzle de todos los días**,
+  pasados incluidos. Si hace falta evitarlo (o usar filtros más caros), `dailyPuzzle` puede buscar primero en una
+  tabla precalculada, sin cambiar la API.
+- ❓ A decidir por Nico (UI): si entra a la biblioteca, si tiene tabla de mejores marcas, si se pueden jugar los días
+  anteriores. La solución que trae el puzzle no se muestra (como la del autor).
+
 ## 8. Controles y experiencia
 
 **En discusión** ✅. Abajo, cómo estaban en `chase/` como punto de partida (una crítica pendiente de resolver:
