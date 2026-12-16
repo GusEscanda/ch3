@@ -40,6 +40,7 @@ import {
 import { BoardView, sleep, STEP_MS, type AimPointer } from './boardView';
 import { Daily, dayName, todayKey } from './daily';
 import { EditorView } from './editorView';
+import { HelpView } from './helpView';
 import { ReplayView } from './replayView';
 import { Hud, type MessageButton, type Stat } from './hud';
 import { LibraryView, steps } from './libraryView';
@@ -145,6 +146,7 @@ export class App {
   private readonly replayControls: HTMLElement;
   private readonly replayView: ReplayView;
   private readonly libraryView: LibraryView;
+  private readonly helpView: HelpView;
   private readonly gameEl: HTMLElement;
   private readonly sound = new Sound();
 
@@ -169,7 +171,8 @@ export class App {
         <nav class="controls editor" hidden></nav>
         <nav class="controls replay" hidden></nav>
       </div>
-      <div class="library-screen" hidden></div>`;
+      <div class="library-screen" hidden></div>
+      <div class="help-screen" hidden></div>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     this.gameEl = $('.game');
     fitBoard(this.gameEl, $('.board'));
@@ -192,6 +195,7 @@ export class App {
       onBackToEditor: () => this.backToEditor(),
       onSound: () => this.toggleSound(),
       onSwipeLine: () => this.toggleSwipeLine(),
+      onHelp: () => this.helpView.show(),
       onAimConfirm: () => this.confirmAim(),
       onAimCancel: () => this.setAiming(false),
     });
@@ -230,6 +234,7 @@ export class App {
       onNew: closing(() => this.openEditor()),
       onClose: () => this.hideLibrary(),
     });
+    this.helpView = new HelpView($('.help-screen'));
     document.addEventListener('keydown', (event) => this.onKey(event));
     document.addEventListener('keyup', (event) => this.heldArrows.delete(event.code));
     window.addEventListener('blur', () => this.heldArrows.clear());
@@ -259,6 +264,13 @@ export class App {
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if (this.helpView.isOpen) {
+      if (event.code === 'Escape' || event.code === 'KeyH') {
+        event.preventDefault();
+        this.helpView.hide();
+      }
+      return;
+    }
     if (this.libraryView.isOpen) {
       if (event.code === 'Escape' || event.code === 'KeyP') {
         event.preventDefault();
@@ -291,6 +303,7 @@ export class App {
     else if (event.code === 'KeyR') this.restartPuzzle();
     else if (event.code === 'KeyU') this.undo();
     else if (event.code === 'KeyM') this.toggleSound();
+    else if (event.code === 'KeyH') this.helpView.show();
     else if (event.code === 'Escape') this.setAiming(false);
     else return;
     event.preventDefault();
@@ -1161,8 +1174,8 @@ function saveHighScore(score: number): void {
 // iOS Safari zooms the page with a double tap even with touch-action: manipulation (style.css): a tap that ends
 // soon after the one before doesn't do what the browser would (the zoom). The board works with pointer events, that
 // already went. Only taps: a touch that moved is a swipe or a scroll, and cancelling its end can stop the scroll.
-// Not on buttons and fields (they don't zoom, and a quick second tap on them must still work) nor in the list of
-// puzzles.
+// Not on buttons and fields (they don't zoom, and a quick second tap on them must still work) nor on the screens that
+// scroll (the list of puzzles, how to play).
 function preventDoubleTapZoom(): void {
   const DOUBLE_TAP_ZOOM_MS = 350;
   const TAP_MOVE_PX = 10;
@@ -1181,7 +1194,7 @@ function preventDoubleTapZoom(): void {
       lastTapEnd = event.timeStamp;
       if (event.timeStamp - last > DOUBLE_TAP_ZOOM_MS || !event.cancelable) return;
       if (!(event.target instanceof Element)) return;
-      if (event.target.closest('button, input, select, textarea, a, label, .library-screen')) return;
+      if (event.target.closest('button, input, select, textarea, a, label, .library-screen, .help-screen')) return;
       event.preventDefault();
     },
     { passive: false },

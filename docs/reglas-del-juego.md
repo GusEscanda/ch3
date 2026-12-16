@@ -474,6 +474,14 @@ y no se superponen.
 Otros elementos de UI de `chase/`: pantalla de título, panel de instrucciones, sonido on/off, tarjetas modales
 (hasta 3 botones), sonidos (fuego, herramienta, subir de nivel, perder). Animación: cada paso dura 150 ms.
 
+✅ (2026-12-16, Nico) **Instrucciones**: *How to play*, el último ítem del menú (tecla `H`), abre un modal de
+pantalla completa. Es **breve**, solo para poder jugar: el objetivo en tres frases, los gestos (deslizar, deslizar
+largo, tocar, doble toque) y, debajo, el ícono de cada herramienta con lo que hace en una línea. Se cierra con ×,
+Esc o `H`.
+
+✅ (2026-12-16, Nico) **Las teclas solo se muestran con mouse** (en la computadora): en una pantalla táctil no hay
+teclado, así que en el celular no aparecen en ningún lado (menú, botones de herramientas, replay, *How to play*).
+
 ## 9. Diseño del código (según `chase/`)
 
 ```

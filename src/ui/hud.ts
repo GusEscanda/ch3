@@ -21,6 +21,7 @@ const ICONS = {
   walk: '<path d="M5 12h12M13 6l6 6-6 6"/><path d="M3 6v12" opacity=".5"/>',
   swipeLine: '<path d="M5 19L19 5M9 5h10v10"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
 };
 const icon = (paths: string) =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -38,6 +39,7 @@ export type HudHandlers = {
   onBackToEditor: () => void;
   onSound: () => void;
   onSwipeLine: () => void;
+  onHelp: () => void;
   onAimConfirm: () => void;
   onAimCancel: () => void;
 };
@@ -126,6 +128,7 @@ export class Hud {
     this.soundItem.prepend(document.createElement('img'));
     this.swipeLineItem = item('Swipe line', '', handlers.onSwipeLine);
     this.swipeLineItem.insertAdjacentHTML('afterbegin', icon(ICONS.swipeLine));
+    item('How to play', 'H', handlers.onHelp).insertAdjacentHTML('afterbegin', icon(ICONS.help));
     this.menuButton.addEventListener('click', () => this.toggleMenu(this.menu.hidden));
     document.addEventListener('pointerdown', (event) => {
       if (!this.menu.hidden && !actions.contains(event.target as Node)) this.toggleMenu(false);
