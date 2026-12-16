@@ -38,12 +38,23 @@ import {
   type Pos,
 } from '../engine/types';
 import { BoardView, sleep, STEP_MS, type AimPointer } from './boardView';
+import { Daily, dayName, todayKey } from './daily';
 import { EditorView } from './editorView';
 import { ReplayView } from './replayView';
 import { Hud, type MessageButton, type Stat } from './hud';
 import { LibraryView, steps } from './libraryView';
 import { Sound } from './sound';
-import { loadLibrary, loadName, loadSwipeLine, saveLibrary, saveName, saveSwipeLine } from './storage';
+import {
+  loadDailyBannerClosed,
+  loadLibrary,
+  loadName,
+  loadSwipeLine,
+  saveDailyBannerClosed,
+  saveLibrary,
+  saveName,
+  saveSwipeLine,
+  type DailyRecord,
+} from './storage';
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
@@ -88,9 +99,10 @@ const KEY_TOOLS: Record<string, Tool> = {
   KeyB: Tool.BIG_BOMB,
 };
 
-// The puzzle being played, its id in the library (none while testing it from the editor) and the actions played so
-// far (the ones that did something)
-type PuzzleRun = { puzzle: Puzzle; entryId?: string; actions: Action[] };
+// The puzzle being played, where it comes from and the actions played so far (the ones that did something). It comes
+// from the library (entryId, its id there), it's the puzzle of the day (daily, as it was made: its date and best
+// possible) or, with neither, it's being tested from the editor.
+type PuzzleRun = { puzzle: Puzzle; entryId?: string; daily?: DailyRecord; actions: Action[] };
 
 // The puzzle in the editor: entryId is its own puzzle in the library (none until it's saved: a new one or a copy)
 type EditSession = { puzzle: Puzzle; entryId?: string; dirty: boolean };
@@ -122,6 +134,10 @@ export class App {
   private chord: { keys: Set<string>; shift: boolean } | undefined; // arrows pressed, waiting for a second one
   private highScore = loadHighScore();
   private library = loadLibrary();
+  private readonly daily = new Daily(() => this.dailyChanged());
+  // The date (dailyKey) the banner of the puzzle of the day was put away: closed (kept for the day), the puzzle
+  // played, or a move of free mode. It shows again the next day, until today's puzzle is solved.
+  private dailyBannerOff = loadDailyBannerClosed();
   private readonly board: BoardView;
   private readonly hud: Hud;
   private readonly editorControls: HTMLElement;
@@ -142,6 +158,7 @@ export class App {
         </header>
         <div class="board-wrap">
           <div class="board"></div>
+          <div class="banner" hidden></div>
           <div class="message" hidden></div>
         </div>
         <div class="play">
@@ -167,6 +184,8 @@ export class App {
       onWalk: () => this.toggleWalk(),
       onNewGame: () => this.newGame(),
       onLibrary: () => this.showLibrary(),
+      onDaily: () => void this.playDaily(),
+      onCloseBanner: () => this.hideDailyBanner(true),
       onSaveBoard: () => this.saveBoard(),
       onRestart: () => this.restartPuzzle(),
       onUndo: () => this.undo(),
@@ -199,6 +218,7 @@ export class App {
     };
     this.libraryView = new LibraryView($('.library-screen'), {
       onPlay: closing((id) => this.openPuzzle(id)),
+      onDaily: closing(() => void this.playDaily()),
       onShare: (id) => void this.share(id),
       onDelete: (id) => this.deletePuzzle(id),
       onScores: closing((id) => this.showScores(id, [{ label: 'Back', onClick: () => this.showLibrary() }])),
@@ -222,6 +242,7 @@ export class App {
     this.refresh();
     window.addEventListener('hashchange', () => void this.openLink());
     void this.openLink();
+    this.makeDaily(); // in the background: when it's asked for, it's almost always ready
   }
 
   private newGame(): void {
@@ -266,6 +287,7 @@ export class App {
     else if (event.code === 'KeyW') this.toggleWalk();
     else if (event.code === 'KeyN') this.newGame();
     else if (event.code === 'KeyP') this.showLibrary();
+    else if (event.code === 'KeyD') void this.playDaily();
     else if (event.code === 'KeyR') this.restartPuzzle();
     else if (event.code === 'KeyU') this.undo();
     else if (event.code === 'KeyM') this.toggleSound();
@@ -465,6 +487,7 @@ export class App {
     this.busy = true;
     try {
       this.hud.hideMessage();
+      if (this.dailyBannerShowing()) this.hideDailyBanner(); // playing free mode: it would cover the top of the board
       const { state, turns } = applyAction(this.state, action);
       if (turns.length === 0 && action.type === 'useTool') {
         this.hud.showMessage(action.tool === Tool.SAFE_TELEPORT ? 'No safe cell' : 'No empty cell', { ms: LEVEL_MESSAGE_MS });
@@ -544,7 +567,8 @@ export class App {
     this.setAiming(false);
     this.hud.hideMessage();
     this.gameEl.hidden = true;
-    this.libraryView.show(this.library);
+    this.makeDaily(); // if it isn't there: a new day with the app open, or it couldn't be made before
+    this.libraryView.show(this.library, this.daily.today, this.daily.isMaking);
   }
 
   private hideLibrary(): void {
@@ -584,31 +608,110 @@ export class App {
     this.hud.showMessage(`Saved to the library as "${title}"`, { ms: LEVEL_MESSAGE_MS * 2 });
   }
 
+  // It leaves the editor
   private openPuzzle(entryId: string): void {
     const puzzle = getEntry(this.library, entryId)?.puzzle;
-    if (puzzle) this.startRun({ puzzle, entryId, actions: [] }, true);
+    if (!puzzle || this.busy || !this.leaveEditor()) return;
+    const solved = puzzle.solution ? `solved in ${steps(puzzle.solution.length)}` : 'not solved yet';
+    const by = puzzle.author ? `by ${puzzle.author}, ${solved}` : solved;
+    this.startRun({ puzzle, entryId, actions: [] }, [puzzle.title, puzzle.description, by]);
   }
 
-  // From the library (with an entryId) it leaves the editor; without one, it's a test from the editor
-  private startRun(run: PuzzleRun, intro: boolean): void {
-    if (this.busy || (run.entryId !== undefined && !this.leaveEditor())) return;
-    const { puzzle } = run;
+  // Leaving the editor is for the callers: a test from the editor stays in it. With an intro, a card presents the
+  // puzzle with its lines (the empty ones are left out).
+  private startRun(run: PuzzleRun, intro?: string[]): void {
+    if (this.busy) return;
+    // A replay (the menu and the library can be opened during one) is left without going back to what was under it
+    if (this.replay) this.replay.playing = false;
+    this.replay = undefined;
     this.puzzleRun = run;
-    this.state = startPuzzle(puzzle);
+    this.state = startPuzzle(run.puzzle);
     this.walk = false;
     this.resetAim();
     this.hud.hideMessage();
     this.board.render(this.state);
     this.refresh();
     if (!intro) return;
-    const solved = puzzle.solution ? `solved in ${steps(puzzle.solution.length)}` : 'not solved yet';
-    const by = puzzle.author ? `by ${puzzle.author}, ${solved}` : solved;
-    const lines = [puzzle.title, puzzle.description, by].filter((line) => line !== '');
-    this.hud.showMessage(lines.join('\n'), { buttons: [{ label: 'Play', onClick: () => this.hud.hideMessage() }] });
+    const text = intro.filter((line) => line !== '').join('\n');
+    this.hud.showMessage(text, { buttons: [{ label: 'Play', onClick: () => this.hud.hideMessage() }] });
+  }
+
+  // Starts making today's puzzle of the day, if it isn't made or being made
+  private makeDaily(): void {
+    this.daily.get().catch((error: unknown) => console.warn("The puzzle of the day couldn't be made:", error));
+  }
+
+  // Making today's puzzle of the day ended: it was made, or it couldn't be
+  private dailyChanged(): void {
+    if (this.libraryView.isOpen) this.libraryView.setDaily(this.daily.today, this.daily.isMaking);
+  }
+
+  // From the menu, the banner or the library. If it isn't made yet, a card waits for it; anything that hides the
+  // card (Cancel, a move, another screen) stops waiting.
+  private async playDaily(): Promise<void> {
+    if (this.busy) return;
+    this.hideDailyBanner();
+    const ready = this.daily.today;
+    if (ready) {
+      this.startDaily(ready);
+      return;
+    }
+    const spinner = document.createElement('div');
+    spinner.className = 'spinner';
+    const card = this.hud.showMessage("Getting today's puzzle ready…", {
+      content: [spinner],
+      buttons: [{ label: 'Cancel', onClick: () => this.hud.hideMessage() }],
+    });
+    try {
+      const daily = await this.daily.get();
+      if (!this.hud.isShowing(card)) return;
+      // In the editor, leaving it is the player's choice, made now (it can ask to discard the changes)
+      if (this.edit) {
+        this.hud.showMessage("Today's puzzle is ready", {
+          buttons: [
+            { label: 'Play', onClick: () => this.startDaily(daily) },
+            { label: 'Later', onClick: () => this.hud.hideMessage() },
+          ],
+        });
+      } else this.startDaily(daily);
+    } catch {
+      if (this.hud.isShowing(card)) {
+        this.hud.showMessage("Today's puzzle couldn't be made", {
+          buttons: [{ label: 'OK', onClick: () => this.hud.hideMessage() }],
+        });
+      }
+    }
+  }
+
+  // It leaves the editor. The solution it brings (the best possible) is only for its steps: it's never shown, as the
+  // author's.
+  private startDaily(daily: DailyRecord): void {
+    if (this.busy || !this.leaveEditor()) return;
+    const { date, puzzle, best } = daily;
+    const yours = best === undefined ? '' : `Your best today: ${steps(best)}`;
+    // The title, for Save board
+    const run = { puzzle: setTexts(puzzle, { title: `Puzzle of the Day ${date}` }), daily, actions: [] };
+    this.startRun(run, ['Puzzle of the Day', dayName(date), `Best possible: ${steps(puzzle.solution.length)}`, yours]);
+  }
+
+  // On the board in free mode (in the others the player chose what to play), until it's put away for today or today's
+  // puzzle is solved
+  private dailyBannerShowing(): boolean {
+    if (this.puzzleRun || this.edit || this.replay || this.dailyBannerOff === todayKey()) return false;
+    if (this.daily.today?.best === undefined) return true;
+    this.dailyBannerOff = todayKey(); // solved: no need to read it again today
+    return false;
+  }
+
+  // For today. Closed by the player (save), it stays away when the app is opened again today.
+  private hideDailyBanner(save = false): void {
+    this.dailyBannerOff = todayKey();
+    if (save) saveDailyBannerClosed(this.dailyBannerOff);
+    this.refresh();
   }
 
   private restartPuzzle(): void {
-    if (this.puzzleRun) this.startRun({ ...this.puzzleRun, actions: [] }, false);
+    if (this.puzzleRun) this.startRun({ ...this.puzzleRun, actions: [] });
   }
 
   // Back one action: the puzzle is played again without the last one, so the step is undone too.
@@ -625,14 +728,15 @@ export class App {
     this.refresh();
   }
 
-  private puzzleSolved({ puzzle, entryId, actions }: PuzzleRun): void {
+  private puzzleSolved({ puzzle, entryId, daily, actions }: PuzzleRun): void {
     this.sound.play('levelCleared');
     if (this.edit) {
       this.solvedInEditor(this.edit, actions);
       return;
     }
-    const author = puzzle.solution ? `\nThe author did it in ${puzzle.solution.length}` : '';
-    const text = `Solved in ${steps(actions.length)}!${author}`;
+    let text = `Solved in ${steps(actions.length)}!`;
+    if (daily) text += this.dailySolved(daily, actions.length);
+    else if (puzzle.solution) text += `\nThe author did it in ${puzzle.solution.length}`;
     const showSolved = () => this.hud.showMessage(text, { buttons });
     const buttons: MessageButton[] = [
       { label: 'Replay', onClick: () => this.startReplay(puzzle, actions, showSolved) },
@@ -666,6 +770,15 @@ export class App {
     });
     input.focus();
     input.select();
+  }
+
+  // Keeps the best of the day and says how it went against the best possible (the lines after "Solved in")
+  private dailySolved({ date, puzzle }: DailyRecord, count: number): string {
+    const best = this.daily.solved(date, count);
+    const optimal = puzzle.solution.length;
+    let text = count <= optimal ? "\nThat's the best possible!" : `\nThe best possible is ${optimal}`;
+    if (best < count) text += `\nYour best today: ${best}`;
+    return text;
   }
 
   private showScores(id: string, buttons: MessageButton[]): void {
@@ -759,7 +872,7 @@ export class App {
       });
       return;
     }
-    this.startRun({ puzzle: this.edit.puzzle, actions: [] }, false);
+    this.startRun({ puzzle: this.edit.puzzle, actions: [] });
   }
 
   private backToEditor(): void {
@@ -937,18 +1050,27 @@ export class App {
       ];
       this.editor.update(puzzle, dirty);
     } else if (this.puzzleRun) {
-      const { puzzle, entryId } = this.puzzleRun;
-      const origin = entryId === undefined ? 'testing' : getEntry(this.library, entryId)?.origin;
-      const by = puzzle.author ? `by ${puzzle.author}` : '';
-      const about = [by, origin === 'own' ? '' : origin].filter(Boolean).join(' · ') || 'Puzzle';
+      const { puzzle, entryId, daily } = this.puzzleRun;
       // The puzzle is one more stat, as in the replay and the editor: the top doesn't get taller than in free mode,
-      // and the board doesn't get smaller
+      // and the board doesn't get smaller. The last one, the steps of the solution it has.
+      let title: Stat;
+      let solution: Stat | undefined;
+      if (daily) {
+        title = { label: 'Puzzle of the Day', value: dayName(daily.date), fill: true };
+        solution = { label: 'Best possible', value: daily.puzzle.solution.length };
+      } else {
+        const origin = entryId === undefined ? 'testing' : getEntry(this.library, entryId)?.origin;
+        const by = puzzle.author ? `by ${puzzle.author}` : '';
+        const about = [by, origin === 'own' ? '' : origin].filter(Boolean).join(' · ') || 'Puzzle';
+        title = { label: about, value: puzzle.title || 'Untitled', fill: true };
+        if (puzzle.solution) solution = { label: 'Author', value: puzzle.solution.length };
+      }
       stats = [
-        { label: about, value: puzzle.title || 'Untitled', fill: true },
+        title,
         { label: 'Foes left', value: foesLeft(this.state), live: true },
         { label: 'Steps', value: this.state.steps, key: 'steps' },
       ];
-      if (puzzle.solution) stats.push({ label: 'Author', value: puzzle.solution.length });
+      if (solution) stats.push(solution);
     } else {
       if (this.state.score > this.highScore) {
         this.highScore = this.state.score;
@@ -974,6 +1096,7 @@ export class App {
       aim: aim && { ...aim, objects: this.state.objects },
       sound: this.sound.enabled,
       swipeLine: this.swipeLine,
+      banner: this.dailyBannerShowing(),
     });
     this.board.setAim(aim);
     this.board.setSwipeLine(playing && this.swipeLine ? { walk: this.walk } : undefined);

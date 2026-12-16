@@ -496,3 +496,7 @@ Ideas para una v2, según lo que se vea:
   tardó 0,76 veces lo de la PC. ~60 % del tiempo se va en descartar tableros sin solución en 12 pasos.
 - Pendiente: achicar ese costo; si la combinación de medidas se confirma, usarla (probablemente con tabla
   precalculada, porque el jugador de vista corta es caro).
+- UI (2026-12-16, #47, rama `daily-puzzle`): se genera en un Web Worker al abrir la app (`src/ui/dailyWorker.ts`) y
+  se guarda en localStorage con tu mejor resultado (`src/ui/daily.ts`, `storage.ts`: una sola entrada, la de hoy).
+  Se llega desde el menú, el banner y la primera sección de Puzzles. Probado en Chrome (dev y build): en la PC tardó
+  unos 3 s.

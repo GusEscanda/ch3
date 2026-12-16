@@ -1,54 +1,91 @@
 // What the game keeps in localStorage. It can be unavailable (private mode, blocked site data): the game works anyway.
-import { emptyLibrary, parseLibrary, serializeLibrary, type Library } from '../engine/library';
+import { parseLibrary, serializeLibrary, type Library } from '../engine/library';
+import { puzzleProblems, type Puzzle } from '../engine/puzzle';
+import { puzzleFromPayload, puzzleToPayload } from '../engine/puzzleCodec';
+import type { Action } from '../engine/types';
 
 const LIBRARY_KEY = 'chase.library';
 const NAME_KEY = 'chase.name'; // the last name used, as an author or in the best scores
 const SWIPE_LINE_KEY = 'chase.swipeLine'; // the option of the menu that shows the line of the swipe
+const DAILY_KEY = 'chase.daily'; // the puzzle of the day, with the player's best
+const DAILY_BANNER_KEY = 'chase.dailyBanner'; // the date the banner of the puzzle of the day was closed
+
+// A puzzle with its solution
+export type SolvedPuzzle = Puzzle & { solution: Action[] };
+
+// The puzzle of the day of a date (dailyKey), with its shortest solution (the best possible), and the fewest steps
+// the player solved it in. The puzzle is kept, not only the date: another version of the generator can give another
+// puzzle for the same date.
+export type DailyRecord = { date: string; puzzle: SolvedPuzzle; best?: number };
 
 export function loadLibrary(): Library {
-  try {
-    return parseLibrary(localStorage.getItem(LIBRARY_KEY));
-  } catch {
-    return emptyLibrary();
-  }
+  return parseLibrary(read(LIBRARY_KEY));
 }
 
 export function saveLibrary(library: Library): void {
-  try {
-    localStorage.setItem(LIBRARY_KEY, serializeLibrary(library));
-  } catch {
-    // ignore
-  }
+  write(LIBRARY_KEY, serializeLibrary(library));
 }
 
 export function loadName(): string {
-  try {
-    return localStorage.getItem(NAME_KEY) ?? '';
-  } catch {
-    return '';
-  }
+  return read(NAME_KEY) ?? '';
 }
 
 export function saveName(name: string): void {
-  try {
-    localStorage.setItem(NAME_KEY, name);
-  } catch {
-    // ignore
-  }
+  write(NAME_KEY, name);
 }
 
 // The line of the swipe is opt-in: off unless it was turned on
 export function loadSwipeLine(): boolean {
-  try {
-    return localStorage.getItem(SWIPE_LINE_KEY) === 'on';
-  } catch {
-    return false;
-  }
+  return read(SWIPE_LINE_KEY) === 'on';
 }
 
 export function saveSwipeLine(on: boolean): void {
+  write(SWIPE_LINE_KEY, on ? 'on' : 'off');
+}
+
+// Only one is kept: the one of a new day replaces it. Damaged, or without its solution, it's as if there were none.
+export function loadDaily(): DailyRecord | undefined {
   try {
-    localStorage.setItem(SWIPE_LINE_KEY, on ? 'on' : 'off');
+    const data: unknown = JSON.parse(read(DAILY_KEY) ?? 'null');
+    if (typeof data !== 'object' || data === null) return undefined;
+    const { date, puzzle: payload, best } = data as Record<string, unknown>;
+    const puzzle = withSolution(puzzleFromPayload(payload));
+    if (typeof date !== 'string' || !puzzle || puzzleProblems(puzzle).length > 0) return undefined;
+    return Number.isInteger(best) && (best as number) > 0 ? { date, puzzle, best: best as number } : { date, puzzle };
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveDaily({ date, puzzle, best }: DailyRecord): void {
+  write(DAILY_KEY, JSON.stringify({ date, puzzle: puzzleToPayload(puzzle), best }));
+}
+
+// The date (dailyKey) the banner was closed on: it doesn't show again that day
+export function loadDailyBannerClosed(): string {
+  return read(DAILY_BANNER_KEY) ?? '';
+}
+
+export function saveDailyBannerClosed(date: string): void {
+  write(DAILY_BANNER_KEY, date);
+}
+
+// The puzzle as a SolvedPuzzle, or undefined if it has no solution
+export function withSolution(puzzle: Puzzle): SolvedPuzzle | undefined {
+  return puzzle.solution ? { ...puzzle, solution: puzzle.solution } : undefined;
+}
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
   } catch {
     // ignore
   }

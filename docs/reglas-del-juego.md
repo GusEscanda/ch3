@@ -390,8 +390,20 @@ Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
 - **Se acepta que, mientras se genere en el navegador, cambiar los filtros cambia el puzzle de todos los días**,
   pasados incluidos. Si hace falta evitarlo (o usar filtros más caros), `dailyPuzzle` puede buscar primero en una
   tabla precalculada, sin cambiar la API.
-- ❓ A decidir por Nico (UI): si entra a la biblioteca, si tiene tabla de mejores marcas, si se pueden jugar los días
-  anteriores. La solución que trae el puzzle no se muestra (como la del autor).
+- ✅ (2026-12-16, Nico) **Cómo se llega a él** (UI, #47):
+  - Desde el menú (**Puzzle of the Day**, tecla `D`).
+  - Desde un **banner** sobre el tablero que lo recomienda al abrir la app. Se cierra con ×, y no vuelve hasta el día
+    siguiente. También se va al primer movimiento del modo libre (taparía el tablero) y no aparece si el de hoy ya se
+    resolvió.
+  - Desde **Puzzles**: arriba de todo, en su propia sección "Puzzle of the Day", con cómo te fue.
+  - Si todavía se está generando, un relojito espera (se puede cancelar).
+- ✅ (2026-12-16, Nico) **No entra a la biblioteca** como un puzzle más: se guarda aparte. Igual **se puede guardar**
+  como cualquier nivel, con *Save board*: queda como borrador propio, sin la solución que trae.
+- ✅ (2026-12-16, Nico) **Sin tabla de mejores marcas**: se guarda tu mejor resultado del día (en pasos) y se muestra
+  contra el **mejor posible** (el largo de la solución que trae). Se guarda junto con el puzzle, no solo la fecha.
+- ✅ (2026-12-16, Nico) **Solo el de hoy**: los de días anteriores no se juegan (lo guardado de un día se reemplaza al
+  generar el del siguiente).
+- La solución que trae el puzzle no se muestra (como la del autor): el replay es solo el de tu solución.
 
 ## 8. Controles y experiencia
 
