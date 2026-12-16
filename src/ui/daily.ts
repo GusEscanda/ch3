@@ -3,9 +3,11 @@
 // today's is kept.
 import { dailyKey } from '../engine/dailyPuzzle';
 import type { DailyWorkerReply } from './dailyWorker';
+import { lang } from './i18n';
 import { loadDaily, saveDaily, withSolution, type DailyRecord, type SolvedPuzzle } from './storage';
 
-const DAY_FORMAT = new Intl.DateTimeFormat('en', { month: 'long', day: 'numeric' });
+// The month short: in the stats on top, a long one didn't fit next to the others and was cut
+const DAY_FORMAT = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric' });
 
 // What is stored rules: it's read every time, because another tab of the game can change it. The copy in memory is
 // for when localStorage can't be used.
@@ -82,7 +84,7 @@ export function todayKey(): string {
   return dailyKey(new Date());
 }
 
-// 'December 15' for '2026-12-15'
+// 'Dec 15' (or '15 dic') for '2026-12-15'
 export function dayName(date: string): string {
   return DAY_FORMAT.format(new Date(`${date}T00:00`));
 }

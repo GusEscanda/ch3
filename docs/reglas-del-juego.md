@@ -474,6 +474,26 @@ y no se superponen.
 Otros elementos de UI de `chase/`: pantalla de título, panel de instrucciones, sonido on/off, tarjetas modales
 (hasta 3 botones), sonidos (fuego, herramienta, subir de nivel, perder). Animación: cada paso dura 150 ms.
 
+✅ (2026-12-16, Nico) **Instrucciones**: *How to play*, el anteúltimo ítem del menú (tecla `H`), abre un modal de
+pantalla completa. Es **breve**, solo para poder jugar: el objetivo en tres frases, los gestos (deslizar, deslizar
+largo, tocar, doble toque) y, debajo, el ícono de cada herramienta con lo que hace en una línea. Se cierra con ×,
+Esc o `H`.
+
+✅ (2026-12-16, Nico) **Las teclas solo se muestran con mouse** (en la computadora): en una pantalla táctil no hay
+teclado, así que en el celular no aparecen en ningún lado (menú, botones de herramientas, replay, *How to play*).
+
+✅ (2026-12-16, Nico) **Idiomas: inglés y español.**
+- Se usa el idioma del navegador: el primero de sus idiomas preferidos que sea español o inglés; si no hay ninguno,
+  inglés. El país no se puede saber sin un servidor (habría que preguntarle a un servicio externo por la IP), y el
+  idioma del navegador es más preciso: es el que eligió cada uno.
+- El último ítem del menú cambia al otro idioma (dice "Español" o "English") y queda guardado. Recarga la página, así
+  que antes pregunta si se perdería algo (el juego en curso o cambios sin guardar en el editor).
+- Español **neutro, con tú**.
+- Se traduce toda la interfaz, menos lo que escribe cada autor (títulos y descripciones de los puzzles) y los mensajes
+  de error del motor que muestra el editor (vienen de `src/engine/`). Todo texto nuevo va en los dos idiomas: ver
+  `CLAUDE.md`, "Convenciones".
+- La fecha del puzzle del día va con el mes abreviado ("Dec 16", "16 dic"): con el mes entero no entraba arriba.
+
 ## 9. Diseño del código (según `chase/`)
 
 ```

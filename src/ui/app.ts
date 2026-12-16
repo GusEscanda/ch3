@@ -40,9 +40,11 @@ import {
 import { BoardView, sleep, STEP_MS, type AimPointer } from './boardView';
 import { Daily, dayName, todayKey } from './daily';
 import { EditorView } from './editorView';
+import { HelpView } from './helpView';
+import { lang, otherLang, t } from './i18n';
 import { ReplayView } from './replayView';
 import { Hud, type MessageButton, type Stat } from './hud';
-import { LibraryView, steps } from './libraryView';
+import { LibraryView } from './libraryView';
 import { Sound } from './sound';
 import {
   loadDailyBannerClosed,
@@ -50,6 +52,7 @@ import {
   loadName,
   loadSwipeLine,
   saveDailyBannerClosed,
+  saveLang,
   saveLibrary,
   saveName,
   saveSwipeLine,
@@ -145,6 +148,7 @@ export class App {
   private readonly replayControls: HTMLElement;
   private readonly replayView: ReplayView;
   private readonly libraryView: LibraryView;
+  private readonly helpView: HelpView;
   private readonly gameEl: HTMLElement;
   private readonly sound = new Sound();
 
@@ -162,15 +166,18 @@ export class App {
           <div class="message" hidden></div>
         </div>
         <div class="play">
-          <p class="hint">Tap: wait · Double tap: keep waiting · Short swipe: step · Long swipe: walk</p>
+          <p class="hint"></p>
           <div class="tools"></div>
           <div class="aim" hidden></div>
         </div>
         <nav class="controls editor" hidden></nav>
         <nav class="controls replay" hidden></nav>
       </div>
-      <div class="library-screen" hidden></div>`;
+      <div class="library-screen" hidden></div>
+      <dialog class="help-screen"></dialog>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+    document.documentElement.lang = lang;
+    $('.hint').textContent = t.hint;
     this.gameEl = $('.game');
     fitBoard(this.gameEl, $('.board'));
     this.board = new BoardView(
@@ -192,6 +199,8 @@ export class App {
       onBackToEditor: () => this.backToEditor(),
       onSound: () => this.toggleSound(),
       onSwipeLine: () => this.toggleSwipeLine(),
+      onLanguage: () => this.changeLanguage(),
+      onHelp: () => this.helpView.show(),
       onAimConfirm: () => this.confirmAim(),
       onAimCancel: () => this.setAiming(false),
     });
@@ -221,7 +230,7 @@ export class App {
       onDaily: closing(() => void this.playDaily()),
       onShare: (id) => void this.share(id),
       onDelete: (id) => this.deletePuzzle(id),
-      onScores: closing((id) => this.showScores(id, [{ label: 'Back', onClick: () => this.showLibrary() }])),
+      onScores: closing((id) => this.showScores(id, [{ label: t.back, onClick: () => this.showLibrary() }])),
       onEdit: closing((id) => this.openEditor(id)),
       onReplay: closing((id) => {
         const puzzle = getEntry(this.library, id)?.puzzle;
@@ -230,6 +239,7 @@ export class App {
       onNew: closing(() => this.openEditor()),
       onClose: () => this.hideLibrary(),
     });
+    this.helpView = new HelpView(root.querySelector('dialog')!);
     document.addEventListener('keydown', (event) => this.onKey(event));
     document.addEventListener('keyup', (event) => this.heldArrows.delete(event.code));
     window.addEventListener('blur', () => this.heldArrows.clear());
@@ -259,6 +269,13 @@ export class App {
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if (this.helpView.isOpen) {
+      if (event.code === 'Escape' || event.code === 'KeyH') {
+        event.preventDefault();
+        this.helpView.hide();
+      }
+      return;
+    }
     if (this.libraryView.isOpen) {
       if (event.code === 'Escape' || event.code === 'KeyP') {
         event.preventDefault();
@@ -266,11 +283,16 @@ export class App {
       }
       return;
     }
+    if (event.code === 'KeyH') {
+      event.preventDefault();
+      this.helpView.show(); // in any mode (a replay, the editor, aiming): it only opens a modal
+      return;
+    }
     if (this.replay) {
       this.onReplayKey(event);
       return;
     }
-    if (this.editing) return; // the editor has no keys
+    if (this.editing) return; // the editor has no keys of its own (H works in any mode, above)
     if (event.code in ARROWS) {
       event.preventDefault();
       this.onArrow(event);
@@ -468,6 +490,21 @@ export class App {
     this.refresh();
   }
 
+  // To the other language. The page is loaded again, so it asks first if something would be lost: the game being
+  // played (a puzzle's steps are its actions) or the changes in the editor. Not the game behind the editor: leaving
+  // the editor starts a new one anyway.
+  private changeLanguage(): void {
+    if (this.busy) return;
+    const playing = !this.editing && (this.state.steps > 0 || (this.state.level ?? 1) > 1);
+    if ((playing || this.edit?.dirty) && !confirm(t.languageConfirm)) return;
+    // Without localStorage the choice isn't kept: reloading would only lose the game
+    if (!saveLang(otherLang)) {
+      this.hud.showMessage(t.languageNotSaved, { buttons: [{ label: t.ok, onClick: () => this.hud.hideMessage() }] });
+      return;
+    }
+    location.reload();
+  }
+
   private setAiming(aiming: boolean): void {
     if (aiming === this.aiming) return;
     this.resetAim();
@@ -490,7 +527,7 @@ export class App {
       if (this.dailyBannerShowing()) this.hideDailyBanner(); // playing free mode: it would cover the top of the board
       const { state, turns } = applyAction(this.state, action);
       if (turns.length === 0 && action.type === 'useTool') {
-        this.hud.showMessage(action.tool === Tool.SAFE_TELEPORT ? 'No safe cell' : 'No empty cell', { ms: LEVEL_MESSAGE_MS });
+        this.hud.showMessage(action.tool === Tool.SAFE_TELEPORT ? t.noSafeCell : t.noEmptyCell, { ms: LEVEL_MESSAGE_MS });
       }
       if (turns.length > 0) this.puzzleRun?.actions.push(action);
       // The step counts as soon as it's played, not when its animation is over (the engine doesn't count an action
@@ -512,14 +549,14 @@ export class App {
       } else if (state.status === GameStatus.LOST) {
         this.sound.play('lost');
         if (this.puzzleRun) {
-          this.hud.showMessage('You died', {
+          this.hud.showMessage(t.youDied, {
             buttons: [
-              { label: 'Undo', onClick: () => this.undo() },
-              { label: 'Restart', onClick: () => this.restartPuzzle() },
+              { label: t.undo, onClick: () => this.undo() },
+              { label: t.restart, onClick: () => this.restartPuzzle() },
             ],
           });
         }
-        else this.hud.showMessage('Game over', { buttons: [{ label: 'New game', onClick: () => this.newGame() }] });
+        else this.hud.showMessage(t.gameOver, { buttons: [{ label: t.newGame, onClick: () => this.newGame() }] });
       }
     } finally {
       this.busy = false;
@@ -528,7 +565,7 @@ export class App {
 
   private async levelCleared(): Promise<void> {
     this.sound.play('levelCleared');
-    this.hud.showMessage(`Level ${this.state.level} cleared!`);
+    this.hud.showMessage(t.levelCleared(this.state.level ?? 0));
     await sleep(LEVEL_MESSAGE_MS);
     this.state = nextLevel(this.state).state;
     this.hud.hideMessage();
@@ -552,7 +589,7 @@ export class App {
       this.openPuzzle(id);
     } catch (error) {
       console.warn('Invalid puzzle link:', error);
-      this.hud.showMessage('Invalid puzzle link', { ms: LEVEL_MESSAGE_MS * 2 });
+      this.hud.showMessage(t.invalidLink, { ms: LEVEL_MESSAGE_MS * 2 });
     }
   }
 
@@ -583,16 +620,16 @@ export class App {
     const link = `${location.origin}${location.pathname}#p=${await encodePuzzle(puzzle)}`;
     try {
       await navigator.clipboard.writeText(link);
-      if (this.libraryView.isOpen) this.libraryView.notice('Link copied');
-      else this.hud.showMessage('Link copied', { ms: LEVEL_MESSAGE_MS });
+      if (this.libraryView.isOpen) this.libraryView.notice(t.linkCopied);
+      else this.hud.showMessage(t.linkCopied, { ms: LEVEL_MESSAGE_MS });
     } catch {
-      prompt('Copy this link:', link);
+      prompt(t.copyLink, link);
     }
   }
 
   private deletePuzzle(id: string): void {
-    const title = getEntry(this.library, id)?.puzzle.title || 'Untitled';
-    if (!confirm(`Delete "${title}"?`)) return;
+    const title = getEntry(this.library, id)?.puzzle.title || t.untitled;
+    if (!confirm(t.deleteConfirm(title))) return;
     this.setLibrary(removePuzzle(this.library, id));
     this.showLibrary();
   }
@@ -601,19 +638,19 @@ export class App {
   private saveBoard(): void {
     if (this.busy) return;
     const title = this.puzzleRun
-      ? `${this.puzzleRun.puzzle.title || 'Untitled'}, step ${this.state.steps}`
-      : `Level ${this.state.level ?? 0}, step ${this.state.steps}`;
+      ? t.savedBoardTitle(this.puzzleRun.puzzle.title || t.untitled, this.state.steps)
+      : t.levelBoardTitle(this.state.level ?? 0, this.state.steps);
     const puzzle: Puzzle = { ...puzzleFromState(this.state), title, author: loadName() };
     this.setLibrary(addPuzzle(this.library, puzzle).library);
-    this.hud.showMessage(`Saved to the library as "${title}"`, { ms: LEVEL_MESSAGE_MS * 2 });
+    this.hud.showMessage(t.savedAs(title), { ms: LEVEL_MESSAGE_MS * 2 });
   }
 
   // It leaves the editor
   private openPuzzle(entryId: string): void {
     const puzzle = getEntry(this.library, entryId)?.puzzle;
     if (!puzzle || this.busy || !this.leaveEditor()) return;
-    const solved = puzzle.solution ? `solved in ${steps(puzzle.solution.length)}` : 'not solved yet';
-    const by = puzzle.author ? `by ${puzzle.author}, ${solved}` : solved;
+    const solved = puzzle.solution ? t.introSolvedIn(t.steps(puzzle.solution.length)) : t.notSolvedYet;
+    const by = puzzle.author ? t.solvedBy(puzzle.author, solved) : solved;
     this.startRun({ puzzle, entryId, actions: [] }, [puzzle.title, puzzle.description, by]);
   }
 
@@ -633,7 +670,7 @@ export class App {
     this.refresh();
     if (!intro) return;
     const text = intro.filter((line) => line !== '').join('\n');
-    this.hud.showMessage(text, { buttons: [{ label: 'Play', onClick: () => this.hud.hideMessage() }] });
+    this.hud.showMessage(text, { buttons: [{ label: t.play, onClick: () => this.hud.hideMessage() }] });
   }
 
   // Starts making today's puzzle of the day, if it isn't made or being made
@@ -658,26 +695,26 @@ export class App {
     }
     const spinner = document.createElement('div');
     spinner.className = 'spinner';
-    const card = this.hud.showMessage("Getting today's puzzle ready…", {
+    const card = this.hud.showMessage(t.dailyMaking, {
       content: [spinner],
-      buttons: [{ label: 'Cancel', onClick: () => this.hud.hideMessage() }],
+      buttons: [{ label: t.cancel, onClick: () => this.hud.hideMessage() }],
     });
     try {
       const daily = await this.daily.get();
       if (!this.hud.isShowing(card)) return;
       // In the editor, leaving it is the player's choice, made now (it can ask to discard the changes)
       if (this.edit) {
-        this.hud.showMessage("Today's puzzle is ready", {
+        this.hud.showMessage(t.dailyReady, {
           buttons: [
-            { label: 'Play', onClick: () => this.startDaily(daily) },
-            { label: 'Later', onClick: () => this.hud.hideMessage() },
+            { label: t.play, onClick: () => this.startDaily(daily) },
+            { label: t.later, onClick: () => this.hud.hideMessage() },
           ],
         });
       } else this.startDaily(daily);
     } catch {
       if (this.hud.isShowing(card)) {
-        this.hud.showMessage("Today's puzzle couldn't be made", {
-          buttons: [{ label: 'OK', onClick: () => this.hud.hideMessage() }],
+        this.hud.showMessage(t.dailyFailed, {
+          buttons: [{ label: t.ok, onClick: () => this.hud.hideMessage() }],
         });
       }
     }
@@ -688,10 +725,11 @@ export class App {
   private startDaily(daily: DailyRecord): void {
     if (this.busy || !this.leaveEditor()) return;
     const { date, puzzle, best } = daily;
-    const yours = best === undefined ? '' : `Your best today: ${steps(best)}`;
+    const yours = best === undefined ? '' : t.yourBestToday(t.steps(best));
     // The title, for Save board
-    const run = { puzzle: setTexts(puzzle, { title: `Puzzle of the Day ${date}` }), daily, actions: [] };
-    this.startRun(run, ['Puzzle of the Day', dayName(date), `Best possible: ${steps(puzzle.solution.length)}`, yours]);
+    const run = { puzzle: setTexts(puzzle, { title: t.dailyTitle(date) }), daily, actions: [] };
+    const possible = t.bestPossibleSteps(t.steps(puzzle.solution.length));
+    this.startRun(run, [t.puzzleOfTheDay, dayName(date), possible, yours]);
   }
 
   // On the board in free mode (in the others the player chose what to play), until it's put away for today or today's
@@ -734,14 +772,14 @@ export class App {
       this.solvedInEditor(this.edit, actions);
       return;
     }
-    let text = `Solved in ${steps(actions.length)}!`;
+    let text = t.solvedIn(t.steps(actions.length));
     if (daily) text += this.dailySolved(daily, actions.length);
-    else if (puzzle.solution) text += `\nThe author did it in ${puzzle.solution.length}`;
+    else if (puzzle.solution) text += `\n${t.authorDidIt(puzzle.solution.length)}`;
     const showSolved = () => this.hud.showMessage(text, { buttons });
     const buttons: MessageButton[] = [
-      { label: 'Replay', onClick: () => this.startReplay(puzzle, actions, showSolved) },
-      { label: 'Restart', onClick: () => this.restartPuzzle() },
-      { label: 'Library', onClick: () => this.showLibrary() },
+      { label: t.replay, onClick: () => this.startReplay(puzzle, actions, showSolved) },
+      { label: t.restart, onClick: () => this.restartPuzzle() },
+      { label: t.library, onClick: () => this.showLibrary() },
     ];
     const entry = entryId === undefined ? undefined : getEntry(this.library, entryId);
     if (!entry || !entersBestScores(entry, actions.length)) {
@@ -751,7 +789,7 @@ export class App {
     // Into the best scores: the name, or skip
     const input = document.createElement('input');
     input.value = loadName();
-    input.placeholder = 'Your name';
+    input.placeholder = t.yourName;
     input.maxLength = 30;
     const save = () => {
       const name = input.value.trim();
@@ -761,11 +799,11 @@ export class App {
       this.showScores(entry.id, buttons);
     };
     input.addEventListener('keydown', (event) => event.key === 'Enter' && save());
-    this.hud.showMessage(`${text}\nYou made the best scores:`, {
+    this.hud.showMessage(`${text}\n${t.madeBestScores}`, {
       content: [input],
       buttons: [
-        { label: 'Save', onClick: save },
-        { label: 'Skip', onClick: showSolved },
+        { label: t.save, onClick: save },
+        { label: t.skip, onClick: showSolved },
       ],
     });
     input.focus();
@@ -776,8 +814,8 @@ export class App {
   private dailySolved({ date, puzzle }: DailyRecord, count: number): string {
     const best = this.daily.solved(date, count);
     const optimal = puzzle.solution.length;
-    let text = count <= optimal ? "\nThat's the best possible!" : `\nThe best possible is ${optimal}`;
-    if (best < count) text += `\nYour best today: ${best}`;
+    let text = `\n${count <= optimal ? t.bestPossibleReached : t.bestPossibleIs(optimal)}`;
+    if (best < count) text += `\n${t.yourBestToday(t.steps(best))}`;
     return text;
   }
 
@@ -793,7 +831,7 @@ export class App {
       item.append(`${name} `, b);
       list.append(item);
     }
-    this.hud.showMessage(`Best scores\n${entry.puzzle.title || 'Untitled'}`, { content: [list], buttons });
+    this.hud.showMessage(`${t.bestScores}\n${entry.puzzle.title || t.untitled}`, { content: [list], buttons });
   }
 
   private get editing(): boolean {
@@ -842,22 +880,22 @@ export class App {
       el.placeholder = placeholder;
       return el;
     };
-    const titleEl = field('input', title, 'Title');
-    const authorEl = field('input', author, 'Author');
-    const descriptionEl = field('textarea', description, 'Description');
+    const titleEl = field('input', title, t.title);
+    const authorEl = field('input', author, t.author);
+    const descriptionEl = field('textarea', description, t.description);
     descriptionEl.rows = 3;
-    this.hud.showMessage('Puzzle texts', {
+    this.hud.showMessage(t.puzzleTexts, {
       content: [titleEl, authorEl, descriptionEl],
       buttons: [
         {
-          label: 'OK',
+          label: t.ok,
           onClick: () => {
             this.hud.hideMessage();
             const texts = { title: titleEl.value.trim(), author: authorEl.value.trim(), description: descriptionEl.value.trim() };
             this.changePuzzle((puzzle) => setTexts(puzzle, texts));
           },
         },
-        { label: 'Cancel', onClick: () => this.hud.hideMessage() },
+        { label: t.cancel, onClick: () => this.hud.hideMessage() },
       ],
     });
     titleEl.focus();
@@ -867,8 +905,8 @@ export class App {
     if (!this.edit) return;
     const problems = puzzleProblems(this.edit.puzzle);
     if (problems.length > 0) {
-      this.hud.showMessage(`It can't be played yet:\n${problems.join('\n')}`, {
-        buttons: [{ label: 'OK', onClick: () => this.hud.hideMessage() }],
+      this.hud.showMessage(`${t.cantPlayYet}\n${problems.join('\n')}`, {
+        buttons: [{ label: t.ok, onClick: () => this.hud.hideMessage() }],
       });
       return;
     }
@@ -887,18 +925,18 @@ export class App {
   // Solving it while testing records the solution, if it's better than the one it had
   private solvedInEditor(edit: EditSession, actions: Action[]): void {
     const recorded = recordSolution(edit.puzzle, actions);
-    let text = `Solved in ${steps(actions.length)}!`;
+    let text = t.solvedIn(t.steps(actions.length));
     if (recorded !== edit.puzzle) {
       this.edit = { ...edit, puzzle: recorded, dirty: true };
-      text += '\nSolution recorded (save the puzzle to keep it)';
+      text += `\n${t.solutionRecorded}`;
     } else if (edit.puzzle.solution) {
-      text += `\nThe recorded solution is better or the same: ${steps(edit.puzzle.solution.length)}`;
+      text += `\n${t.recordedIsBetter(t.steps(edit.puzzle.solution.length))}`;
     }
     const showSolved = () => this.hud.showMessage(text, { buttons });
     const buttons: MessageButton[] = [
-      { label: 'Back to editor', onClick: () => this.backToEditor() },
-      { label: 'Replay', onClick: () => this.startReplay(edit.puzzle, actions, showSolved) },
-      { label: 'Restart', onClick: () => this.restartPuzzle() },
+      { label: t.backToEditor, onClick: () => this.backToEditor() },
+      { label: t.replay, onClick: () => this.startReplay(edit.puzzle, actions, showSolved) },
+      { label: t.restart, onClick: () => this.restartPuzzle() },
     ];
     showSolved();
   }
@@ -916,7 +954,7 @@ export class App {
     if (puzzle.author) saveName(puzzle.author);
     this.edit = { puzzle, entryId: id, dirty: false };
     this.refresh();
-    this.hud.showMessage('Saved to the library', { ms: LEVEL_MESSAGE_MS });
+    this.hud.showMessage(t.savedToLibrary, { ms: LEVEL_MESSAGE_MS });
   }
 
   private closeEditor(): void {
@@ -926,7 +964,7 @@ export class App {
 
   // Leaves the editor, asking first if there are unsaved changes. False if the player wants to stay.
   private leaveEditor(): boolean {
-    if (this.edit?.dirty && !confirm('Discard the changes to the puzzle?')) return false;
+    if (this.edit?.dirty && !confirm(t.discardChanges)) return false;
     this.edit = undefined;
     return true;
   }
@@ -1036,17 +1074,17 @@ export class App {
     if (this.replay) {
       const { puzzle, actions, index, state, playing } = this.replay;
       stats = [
-        { label: 'Replay', value: puzzle.title || 'Untitled', fill: true },
-        { label: 'Foes', value: foesLeft(state), live: true },
-        { label: 'Step', value: `${index} / ${actions.length}` },
+        { label: t.replay, value: puzzle.title || t.untitled, fill: true },
+        { label: t.foes, value: foesLeft(state), live: true },
+        { label: t.step, value: `${index} / ${actions.length}` },
       ];
       this.replayView.update(index, actions.length, playing);
     } else if (this.edit && this.editing) {
       const { puzzle, dirty } = this.edit;
       stats = [
-        { label: 'Editing', value: `${puzzle.title || 'Untitled'}${dirty ? ' *' : ''}`, fill: true },
-        { label: 'Foes', value: puzzle.objects.filter((obj) => obj.kind === ObjectKind.FOE).length },
-        { label: 'Solution', value: puzzle.solution ? steps(puzzle.solution.length) : 'none (draft)' },
+        { label: t.editing, value: `${puzzle.title || t.untitled}${dirty ? ' *' : ''}`, fill: true },
+        { label: t.foes, value: puzzle.objects.filter((obj) => obj.kind === ObjectKind.FOE).length },
+        { label: t.solution, value: puzzle.solution ? t.steps(puzzle.solution.length) : t.noSolution },
       ];
       this.editor.update(puzzle, dirty);
     } else if (this.puzzleRun) {
@@ -1056,19 +1094,21 @@ export class App {
       let title: Stat;
       let solution: Stat | undefined;
       if (daily) {
-        title = { label: 'Puzzle of the Day', value: dayName(daily.date), fill: true };
-        solution = { label: 'Best possible', value: daily.puzzle.solution.length };
+        title = { label: t.puzzleOfTheDay, value: dayName(daily.date), fill: true };
+        solution = { label: t.bestPossible, value: daily.puzzle.solution.length };
       } else {
         const origin = entryId === undefined ? 'testing' : getEntry(this.library, entryId)?.origin;
-        const by = puzzle.author ? `by ${puzzle.author}` : '';
-        const about = [by, origin === 'own' ? '' : origin].filter(Boolean).join(' · ') || 'Puzzle';
-        title = { label: about, value: puzzle.title || 'Untitled', fill: true };
-        if (puzzle.solution) solution = { label: 'Author', value: puzzle.solution.length };
+        const by = puzzle.author ? t.by(puzzle.author) : '';
+        // An own puzzle doesn't say where it comes from: the rest do
+        const from = origin && origin !== 'own' ? t.origins[origin] : '';
+        const about = [by, from].filter(Boolean).join(' · ') || t.puzzle;
+        title = { label: about, value: puzzle.title || t.untitled, fill: true };
+        if (puzzle.solution) solution = { label: t.author, value: puzzle.solution.length };
       }
       stats = [
         title,
-        { label: 'Foes left', value: foesLeft(this.state), live: true },
-        { label: 'Steps', value: this.state.steps, key: 'steps' },
+        { label: t.foesLeft, value: foesLeft(this.state), live: true },
+        { label: t.stepsLabel, value: this.state.steps, key: 'steps' },
       ];
       if (solution) stats.push(solution);
     } else {
@@ -1077,10 +1117,10 @@ export class App {
         saveHighScore(this.highScore);
       }
       stats = [
-        { label: 'Level', value: this.state.level ?? 0 },
-        { label: 'Score', value: this.state.score, live: true },
-        { label: 'Best', value: this.highScore },
-        { label: 'Safety', value: `${Math.round(boardSafety(this.state) * 100)}%` },
+        { label: t.level, value: this.state.level ?? 0 },
+        { label: t.score, value: this.state.score, live: true },
+        { label: t.best, value: this.highScore },
+        { label: t.safety, value: `${Math.round(boardSafety(this.state) * 100)}%` },
       ];
     }
     const playing = !this.editing && this.replay === undefined;
@@ -1161,8 +1201,8 @@ function saveHighScore(score: number): void {
 // iOS Safari zooms the page with a double tap even with touch-action: manipulation (style.css): a tap that ends
 // soon after the one before doesn't do what the browser would (the zoom). The board works with pointer events, that
 // already went. Only taps: a touch that moved is a swipe or a scroll, and cancelling its end can stop the scroll.
-// Not on buttons and fields (they don't zoom, and a quick second tap on them must still work) nor in the list of
-// puzzles.
+// Not on buttons and fields (they don't zoom, and a quick second tap on them must still work) nor on the screens that
+// scroll (the list of puzzles, how to play).
 function preventDoubleTapZoom(): void {
   const DOUBLE_TAP_ZOOM_MS = 350;
   const TAP_MOVE_PX = 10;
@@ -1181,7 +1221,7 @@ function preventDoubleTapZoom(): void {
       lastTapEnd = event.timeStamp;
       if (event.timeStamp - last > DOUBLE_TAP_ZOOM_MS || !event.cancelable) return;
       if (!(event.target instanceof Element)) return;
-      if (event.target.closest('button, input, select, textarea, a, label, .library-screen')) return;
+      if (event.target.closest('button, input, select, textarea, a, label, .library-screen, .help-screen')) return;
       event.preventDefault();
     },
     { passive: false },

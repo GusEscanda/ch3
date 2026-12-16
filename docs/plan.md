@@ -60,7 +60,8 @@
     del turno, así muchas muertes suenan a chisporroteo); herramienta, nivel y derrota. Botón y tecla M para
     activarlo/desactivarlo (se recuerda en localStorage). El audio arranca con el primer click o tecla (regla de
     los navegadores).
-  - Textos de la UI en inglés, como en `chase/`.
+  - Textos de la UI en inglés, como en `chase/`. Desde el 2026-12-16, en inglés y español (`src/ui/i18n.ts`; ver
+    `docs/reglas-del-juego.md`, sección 8).
   - `.claude/launch.json`: configuración `dev` para levantar el servidor desde Claude (usa nvm).
 - ✅ Motor de puzzles, etapa A (2026-12-06, rama `puzzle-engine`): `puzzle.ts` con el tipo `Puzzle`,
   `puzzleProblems` (lista de problemas, vacía = válido; un borrador se puede guardar igual), `startPuzzle`,

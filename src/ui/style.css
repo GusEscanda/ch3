@@ -242,24 +242,17 @@ body {
   object-fit: contain;
 }
 
-/* The key of each tool, in a corner: only with a mouse (a desktop), not on a touch screen */
+/* The key of each tool, in a corner */
 .tools .tool {
   position: relative;
 }
 
 .tools .tool kbd {
-  display: none;
   position: absolute;
   top: 3px;
   right: 5px;
   font: 10px system-ui, sans-serif;
   color: var(--muted);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tools .tool kbd {
-    display: block;
-  }
 }
 
 .tools .tool.active {
@@ -594,6 +587,14 @@ button kbd {
   font-size: 0.8em;
 }
 
+/* The keys, and what speaks only of the keyboard, show only with a mouse (a desktop): a touch screen has no keyboard */
+@media not all and (hover: hover) and (pointer: fine) {
+  kbd,
+  .keys-only {
+    display: none;
+  }
+}
+
 button.active {
   border-color: var(--accent);
 }
@@ -611,9 +612,14 @@ button[hidden] {
   display: none;
 }
 
-.library-screen {
+/* The screens of puzzles and how to play: as wide as a phone, and no wider on a desktop */
+.library-screen,
+.help {
   box-sizing: border-box;
   width: min(100%, 560px);
+}
+
+.library-screen {
   padding: 8px 8px 24px;
 }
 
@@ -624,14 +630,19 @@ button[hidden] {
   display: none;
 }
 
-.library-top {
+.library-top,
+.help-top {
   display: flex;
   align-items: center;
+}
+
+.library-top {
   gap: 6px;
   margin-left: -10px; /* the back icon lines up with the list's edge */
 }
 
-.library-top h1 {
+.library-top h1,
+.help-top h1 {
   flex: 1;
   margin: 0;
   font-size: 18px;
@@ -650,7 +661,8 @@ button.text-button {
   color: var(--accent-text);
 }
 
-.library-list section h2 {
+.library-list section h2,
+.help h2 {
   margin: 18px 0 0;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
@@ -667,6 +679,72 @@ button.text-button {
 
 .entry {
   border-bottom: 1px solid var(--line);
+}
+
+/* How to play: a modal <dialog> over everything, the whole screen (without the browser's own dialog styles). Its
+   content as wide as the list of puzzles. */
+.help-screen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.help {
+  margin: 0 auto;
+  padding: 24px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.help-top {
+  margin-right: -10px; /* the close icon lines up with the text's edge */
+}
+
+.help kbd {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.help-moves {
+  padding-left: 1.2em;
+}
+
+.help-tools {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-tools li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.help-tools img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.help-tools div {
+  display: flex;
+  flex-direction: column;
+}
+
+.help-tools span {
+  color: var(--muted);
 }
 
 .entry-row {
