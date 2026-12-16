@@ -34,6 +34,9 @@ Dos modos, con espíritus opuestos:
     de los presets, **los presets se transponen una sola vez** al incorporarlos.
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
     (transpuesta) sigue funcionando con los mismos pasos.
+  - ✅ (2026-12-15, Nico) Excepción: **Wait** no se transpone, se redibujó vertical. Transpuesto, su W quedaba de
+    costado. Es la misma W, 4 columnas más angosta para que entre, con el héroe debajo (en la 9.ª fila desde abajo); se sigue resolviendo en 1 paso
+    (esperar).
 - Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre).
   En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). En `chase/` existía
   la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
