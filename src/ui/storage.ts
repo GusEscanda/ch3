@@ -9,6 +9,7 @@ const NAME_KEY = 'chase.name'; // the last name used, as an author or in the bes
 const SWIPE_LINE_KEY = 'chase.swipeLine'; // the option of the menu that shows the line of the swipe
 const DAILY_KEY = 'chase.daily'; // the puzzle of the day, with the player's best
 const DAILY_BANNER_KEY = 'chase.dailyBanner'; // the date the banner of the puzzle of the day was closed
+const LANG_KEY = 'chase.lang'; // the language chosen in the menu (none: the browser's)
 
 // A puzzle with its solution
 export type SolvedPuzzle = Puzzle & { solution: Action[] };
@@ -70,6 +71,16 @@ export function saveDailyBannerClosed(date: string): void {
   write(DAILY_BANNER_KEY, date);
 }
 
+// The code of the language ('en', 'es'), as it was saved: i18n.ts checks it
+export function loadLang(): string | undefined {
+  return read(LANG_KEY) ?? undefined;
+}
+
+// False if it couldn't be saved
+export function saveLang(lang: string): boolean {
+  return write(LANG_KEY, lang);
+}
+
 // The puzzle as a SolvedPuzzle, or undefined if it has no solution
 export function withSolution(puzzle: Puzzle): SolvedPuzzle | undefined {
   return puzzle.solution ? { ...puzzle, solution: puzzle.solution } : undefined;
@@ -83,10 +94,12 @@ function read(key: string): string | null {
   }
 }
 
-function write(key: string, value: string): void {
+// False if it couldn't be written (most callers can ignore it: the game works anyway)
+function write(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch {
-    // ignore
+    return false;
   }
 }

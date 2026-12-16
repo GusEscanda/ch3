@@ -62,6 +62,10 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - Código, nombres, comentarios y mensajes de commit en **inglés**. Documentación en **español**.
 - Respetar el estilo del código existente; cambios mínimos y enfocados.
 - No agregar dependencias sin acordarlo.
+- **Todo texto nuevo de la interfaz va en todos los idiomas que tenga el juego** (hoy inglés y español neutro, con
+  tú). Va en `src/ui/i18n.ts`, nunca escrito directo en el código. Si a un texto le falta un idioma, no compila: el
+  español tiene que tener las mismas claves que el inglés. Si se agrega un idioma, se completan todos los textos.
+  No se traducen los títulos y descripciones de los puzzles (los escribe cada autor).
 
 ## Commits
 

@@ -2,28 +2,33 @@
 // guided teleport and the messages over the board
 import { Tool, type ToolStock } from '../engine/constants';
 import type { BoardObject, Pos } from '../engine/types';
+import { LANG_NAMES, otherLang, t } from './i18n';
 import { GUIDED_TARGET_IMAGE, imageOf, SOUND_OFF_IMAGE, SOUND_ON_IMAGE, TOOL_IMAGES } from './images';
 
-export const TOOL_BUTTONS: { tool: Tool; key: string; name: string }[] = [
-  { tool: Tool.TELEPORT, key: 'T', name: 'Teleport' },
-  { tool: Tool.SAFE_TELEPORT, key: 'S', name: 'Safe teleport' },
-  { tool: Tool.GUIDED_TELEPORT, key: 'G', name: 'Guided teleport' },
-  { tool: Tool.SMALL_BOMB, key: 'V', name: 'Small bomb' },
-  { tool: Tool.BIG_BOMB, key: 'B', name: 'Big bomb' },
+// The tool buttons, in order, with their keys (their names: t.tools)
+export const TOOL_BUTTONS: { tool: Tool; key: string }[] = [
+  { tool: Tool.TELEPORT, key: 'T' },
+  { tool: Tool.SAFE_TELEPORT, key: 'S' },
+  { tool: Tool.GUIDED_TELEPORT, key: 'G' },
+  { tool: Tool.SMALL_BOMB, key: 'V' },
+  { tool: Tool.BIG_BOMB, key: 'B' },
 ];
 
 const ZOOM_RADIUS = 2; // the aim panel shows the target and 2 cells around it
 
-const ICONS = {
+// The line icons of the interface (paths in a 24x24 box), drawn with icon()
+export const ICONS = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   restart: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
   walk: '<path d="M5 12h12M13 6l6 6-6 6"/><path d="M3 6v12" opacity=".5"/>',
   swipeLine: '<path d="M5 19L19 5M9 5h10v10"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  language: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/>',
 };
-const icon = (paths: string) =>
+export const icon = (paths: string) =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
 export type HudHandlers = {
@@ -39,6 +44,7 @@ export type HudHandlers = {
   onBackToEditor: () => void;
   onSound: () => void;
   onSwipeLine: () => void;
+  onLanguage: () => void;
   onHelp: () => void;
   onAimConfirm: () => void;
   onAimCancel: () => void;
@@ -100,11 +106,11 @@ export class Hud {
 
     // Top right: undo and restart (puzzle) and the menu
     const actions = $('.actions');
-    this.undoButton = iconButton(actions, ICONS.undo, 'Undo the last action (U)');
+    this.undoButton = iconButton(actions, ICONS.undo, t.undoTitle);
     this.undoButton.addEventListener('click', handlers.onUndo);
-    this.restartButton = iconButton(actions, ICONS.restart, 'Restart the puzzle (R)');
+    this.restartButton = iconButton(actions, ICONS.restart, t.restartTitle);
     this.restartButton.addEventListener('click', handlers.onRestart);
-    this.menuButton = iconButton(actions, ICONS.menu, 'Menu');
+    this.menuButton = iconButton(actions, ICONS.menu, t.menu);
     this.menuButton.setAttribute('aria-haspopup', 'true');
     this.menu = $('.menu');
     const item = (label: string, key: string, onClick: () => void) => {
@@ -119,16 +125,19 @@ export class Hud {
       this.menu.append(b);
       return b;
     };
-    this.editorItem = item('Back to editor', '', handlers.onBackToEditor);
-    item('New game', 'N', handlers.onNewGame);
-    item('Puzzle of the Day', 'D', handlers.onDaily);
-    item('Puzzles', 'P', handlers.onLibrary);
-    item('Save board', '', handlers.onSaveBoard);
-    this.soundItem = item('Sound', 'M', handlers.onSound);
+    this.editorItem = item(t.backToEditor, '', handlers.onBackToEditor);
+    item(t.newGame, 'N', handlers.onNewGame);
+    item(t.puzzleOfTheDay, 'D', handlers.onDaily);
+    item(t.puzzles, 'P', handlers.onLibrary);
+    item(t.saveBoard, '', handlers.onSaveBoard);
+    this.soundItem = item('', 'M', handlers.onSound);
     this.soundItem.prepend(document.createElement('img'));
-    this.swipeLineItem = item('Swipe line', '', handlers.onSwipeLine);
+    this.swipeLineItem = item('', '', handlers.onSwipeLine);
     this.swipeLineItem.insertAdjacentHTML('afterbegin', icon(ICONS.swipeLine));
-    item('How to play', 'H', handlers.onHelp).insertAdjacentHTML('afterbegin', icon(ICONS.help));
+    item(t.howToPlay, 'H', handlers.onHelp).insertAdjacentHTML('afterbegin', icon(ICONS.help));
+    const languageItem = item(LANG_NAMES[otherLang], '', handlers.onLanguage);
+    languageItem.insertAdjacentHTML('afterbegin', icon(ICONS.language));
+    languageItem.querySelector('span')!.lang = otherLang; // it's written in that language: read aloud as such
     this.menuButton.addEventListener('click', () => this.toggleMenu(this.menu.hidden));
     document.addEventListener('pointerdown', (event) => {
       if (!this.menu.hidden && !actions.contains(event.target as Node)) this.toggleMenu(false);
@@ -137,20 +146,24 @@ export class Hud {
     // Over the top of the board: the invitation to the puzzle of the day
     const bannerText = document.createElement('div');
     bannerText.className = 'banner-text';
-    bannerText.innerHTML = '<b>Puzzle of the Day</b><span>A new puzzle every day. Can you match the best possible?</span>';
+    const bannerTitle = document.createElement('b');
+    bannerTitle.textContent = t.puzzleOfTheDay;
+    const bannerInvite = document.createElement('span');
+    bannerInvite.textContent = t.dailyInvite;
+    bannerText.append(bannerTitle, bannerInvite);
     const bannerPlay = document.createElement('button');
     bannerPlay.type = 'button';
     bannerPlay.className = 'confirm';
-    bannerPlay.textContent = 'Play';
+    bannerPlay.textContent = t.play;
     bannerPlay.addEventListener('click', handlers.onDaily);
     this.banner.append(bannerText, bannerPlay);
-    iconButton(this.banner, ICONS.close, 'Close').addEventListener('click', handlers.onCloseBanner);
+    iconButton(this.banner, ICONS.close, t.close).addEventListener('click', handlers.onCloseBanner);
 
     // Bottom: walk and the tools
-    this.walkButton = toolButton(this.tools, icon(ICONS.walk), 'Walk', 'W', 'Walk: repeat the next move while it is safe (W, or Shift + move)');
+    this.walkButton = toolButton(this.tools, icon(ICONS.walk), t.walk, 'W', t.walkTitle);
     this.walkButton.addEventListener('click', handlers.onWalk);
-    for (const { tool, key, name } of TOOL_BUTTONS) {
-      const b = toolButton(this.tools, `<img src="${TOOL_IMAGES[tool]}" alt="">`, '', key, `${name} (${key})`);
+    for (const { tool, key } of TOOL_BUTTONS) {
+      const b = toolButton(this.tools, `<img src="${TOOL_IMAGES[tool]}" alt="">`, '', key, `${t.tools[tool].name} (${key})`);
       b.addEventListener('click', () => handlers.onTool(tool));
       this.toolButtons.set(tool, b);
     }
@@ -165,11 +178,11 @@ export class Hud {
     buttons.className = 'aim-buttons';
     this.aimConfirm = document.createElement('button');
     this.aimConfirm.className = 'confirm';
-    this.aimConfirm.textContent = 'Teleport';
+    this.aimConfirm.textContent = t.teleport;
     this.aimConfirm.addEventListener('click', handlers.onAimConfirm);
     const cancel = document.createElement('button');
     cancel.className = 'cancel';
-    cancel.textContent = 'Cancel';
+    cancel.textContent = t.cancel;
     cancel.addEventListener('click', handlers.onAimCancel);
     buttons.append(this.aimConfirm, cancel);
     this.aim.append(this.zoom, this.aimText, buttons);
@@ -197,8 +210,8 @@ export class Hud {
     this.editorItem.hidden = !data.testing;
     this.banner.hidden = !data.banner;
     this.soundItem.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
-    this.soundItem.querySelector('span')!.textContent = data.sound ? 'Sound on' : 'Sound off';
-    this.swipeLineItem.querySelector('span')!.textContent = data.swipeLine ? 'Swipe line on' : 'Swipe line off';
+    this.soundItem.querySelector('span')!.textContent = data.sound ? t.soundOn : t.soundOff;
+    this.swipeLineItem.querySelector('span')!.textContent = data.swipeLine ? t.swipeLineOn : t.swipeLineOff;
 
     const aiming = data.aim !== undefined;
     this.play.hidden = !data.playing;
@@ -220,11 +233,9 @@ export class Hud {
   private updateAim({ target, objects }: AimData): void {
     this.aimConfirm.disabled = target === undefined;
     const title = document.createElement('b');
-    title.textContent = 'Guided teleport';
+    title.textContent = t.tools[Tool.GUIDED_TELEPORT].name;
     const where = document.createElement('span');
-    where.textContent = target
-      ? `Row ${target.row + 1} · Col ${target.col + 1}`
-      : 'Touch the board to aim. Drag to fine-tune.';
+    where.textContent = target ? t.aimCell(target.row + 1, target.col + 1) : t.aimHelp;
     this.aimText.replaceChildren(title, where);
     const cells: HTMLElement[] = [];
     if (target) {

@@ -1,66 +1,74 @@
 // How to play: a modal over the whole screen with the little that's needed to start playing, and what each tool does
 // (with the picture of its button). The keys show only with a mouse (a desktop): see style.css.
-import { Tool } from '../engine/constants';
-import { TOOL_BUTTONS } from './hud';
+// A <dialog> shown as modal: what's under it can't be clicked nor get the focus (Space would press a button of the
+// game), and Esc closes it.
+import { icon, ICONS, TOOL_BUTTONS } from './hud';
+import { t } from './i18n';
 import { TOOL_IMAGES } from './images';
 
-const TOOL_TEXTS: Record<Tool, string> = {
-  [Tool.TELEPORT]: 'Takes you to a random cell.',
-  [Tool.SAFE_TELEPORT]: 'The same, with no foes next to you.',
-  [Tool.GUIDED_TELEPORT]: 'You choose where.',
-  [Tool.SMALL_BOMB]: 'Destroys everything around you.',
-  [Tool.BIG_BOMB]: 'The same, and leaves fire.',
-};
-
-const CLOSE_ICON =
-  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-
 export class HelpView {
-  private readonly el: HTMLElement;
+  private readonly el: HTMLDialogElement;
 
-  constructor(el: HTMLElement) {
+  constructor(el: HTMLDialogElement) {
     this.el = el;
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'help-title');
+    el.tabIndex = -1; // it takes the focus itself, so that Space scrolls it (on the close button, it would close it)
     el.innerHTML = `
       <div class="help">
         <header class="help-top">
-          <h1 id="help-title">How to play</h1>
-          <button type="button" class="icon-button" aria-label="Close" title="Close (Esc)">${CLOSE_ICON}</button>
+          <h1 id="help-title"></h1>
+          <button type="button" class="icon-button">${icon(ICONS.close)}</button>
         </header>
-        <p>With every move you make, the foes take a step toward you. Make them crash into each other or into the
-          fire. If they touch you, you lose.</p>
-        <ul class="help-moves">
-          <li><b>Swipe:</b> move</li>
-          <li><b>Long swipe:</b> walk</li>
-          <li><b>Tap:</b> wait</li>
-          <li><b>Double tap:</b> keep waiting</li>
-        </ul>
-        <p class="keys-only">Keyboard: arrows, Shift to walk, Space to wait.</p>
-        <h2>Tools</h2>
+        <p class="help-intro"></p>
+        <ul class="help-moves"></ul>
+        <p class="keys-only"></p>
+        <h2></h2>
         <ul class="help-tools"></ul>
       </div>`;
-    el.querySelector('button')!.addEventListener('click', () => this.hide());
-    el.querySelector('.help-tools')!.append(
-      ...TOOL_BUTTONS.map(({ tool, key, name }) => {
+    const $ = (selector: string) => el.querySelector<HTMLElement>(selector)!;
+    $('h1').textContent = t.howToPlay;
+    const close = $('.help-top button');
+    close.setAttribute('aria-label', t.close);
+    close.title = `${t.close} (Esc)`;
+    close.addEventListener('click', () => this.hide());
+    $('.help-intro').textContent = t.helpIntro;
+    $('.help-moves').append(
+      ...t.helpMoves.map(([gesture, effect]) => {
         const item = document.createElement('li');
-        item.innerHTML = `<img src="${TOOL_IMAGES[tool]}" alt=""><div><b>${name} <kbd>${key}</kbd></b><span>${TOOL_TEXTS[tool]}</span></div>`;
+        const b = document.createElement('b');
+        b.textContent = `${gesture}:`;
+        item.append(b, ` ${effect}`);
+        return item;
+      }),
+    );
+    $('.keys-only').textContent = t.helpKeyboard;
+    $('h2').textContent = t.toolsTitle;
+    $('.help-tools').append(
+      ...TOOL_BUTTONS.map(({ tool, key }) => {
+        const { name, text } = t.tools[tool];
+        const item = document.createElement('li');
+        item.innerHTML = `<img src="${TOOL_IMAGES[tool]}" alt=""><div><b></b><span></span></div>`;
+        const kbd = document.createElement('kbd');
+        kbd.textContent = key;
+        item.querySelector('b')!.append(`${name} `, kbd);
+        item.querySelector('span')!.textContent = text;
         return item;
       }),
     );
   }
 
   get isOpen(): boolean {
-    return !this.el.hidden;
+    return this.el.open;
   }
 
   show(): void {
-    this.el.hidden = false;
+    if (this.el.open) return;
+    this.el.showModal();
     this.el.scrollTop = 0;
+    this.el.focus();
   }
 
   hide(): void {
-    this.el.hidden = true;
+    this.el.close();
   }
 }

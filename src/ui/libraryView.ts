@@ -6,6 +6,8 @@ import { libraryEntries, type Library, type LibraryEntry, type PuzzleOrigin } fr
 import { puzzleProblems, type Puzzle } from '../engine/puzzle';
 import { ObjectKind } from '../engine/types';
 import { dayName, todayKey } from './daily';
+import { icon, ICONS } from './hud';
+import { t } from './i18n';
 import type { DailyRecord } from './storage';
 
 export type LibraryHandlers = {
@@ -21,9 +23,9 @@ export type LibraryHandlers = {
 };
 
 const SECTIONS: { origin: PuzzleOrigin; name: string }[] = [
-  { origin: 'own', name: 'Mine' },
-  { origin: 'received', name: 'Received' },
-  { origin: 'preset', name: 'Presets' },
+  { origin: 'own', name: t.mine },
+  { origin: 'received', name: t.received },
+  { origin: 'preset', name: t.presets },
 ];
 
 const THUMB_CELL = 2; // px per cell in the picture of the board
@@ -33,9 +35,6 @@ const THUMB_COLORS: Record<string, string> = {
   [ObjectKind.FIRE]: '#ff8a3d',
   [ObjectKind.TOOL]: '#40aa3a',
 };
-
-const BACK_ICON =
-  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 export class LibraryView {
   private readonly el: HTMLElement;
@@ -49,13 +48,17 @@ export class LibraryView {
     this.handlers = handlers;
     el.innerHTML = `
       <header class="library-top">
-        <button type="button" class="icon-button" aria-label="Back to the game" title="Back (Esc)">${BACK_ICON}</button>
-        <h1>Puzzles</h1>
-        <button type="button" class="text-button">+ New</button>
+        <button type="button" class="icon-button">${icon(ICONS.back)}</button>
+        <h1></h1>
+        <button type="button" class="text-button"></button>
       </header>
       <div class="library-list"></div>`;
     const [back, add] = el.querySelectorAll('button');
+    back!.setAttribute('aria-label', t.backToGame);
+    back!.title = `${t.back} (Esc)`;
     back!.addEventListener('click', handlers.onClose);
+    el.querySelector('h1')!.textContent = t.puzzles;
+    add!.textContent = t.newPuzzle;
     add!.addEventListener('click', handlers.onNew);
     this.list = el.querySelector('.library-list')!;
   }
@@ -109,15 +112,15 @@ export class LibraryView {
   private entryItem(entry: LibraryEntry): HTMLElement {
     const { id, origin, puzzle, bestScores } = entry;
     const playable = puzzleProblems(puzzle).length === 0;
-    const main = entryMain(puzzle, puzzle.title || 'Untitled', details(entry), stateOf(entry), () => this.handlers.onPlay(id));
+    const main = entryMain(puzzle, puzzle.title || t.untitled, details(entry), stateOf(entry), () => this.handlers.onPlay(id));
     main.disabled = !playable;
-    if (!playable) main.title = "It can't be played yet: edit it";
+    if (!playable) main.title = t.cantPlayEdit;
 
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'icon-button entry-more';
     more.textContent = '⋮';
-    more.setAttribute('aria-label', 'Actions');
+    more.setAttribute('aria-label', t.actions);
     more.setAttribute('aria-expanded', 'false');
 
     const actions = document.createElement('div');
@@ -132,12 +135,12 @@ export class LibraryView {
       actions.append(b);
       return b;
     };
-    action('Play', () => this.handlers.onPlay(id)).disabled = !playable;
-    action('Edit', () => this.handlers.onEdit(id));
-    if (bestScores.length > 0) action('Scores', () => this.handlers.onScores(id));
-    if (origin === 'own' && puzzle.solution) action('Replay', () => this.handlers.onReplay(id));
-    if (puzzle.solution) action('Share', () => this.handlers.onShare(id));
-    if (origin !== 'preset') action('Delete', () => this.handlers.onDelete(id), true);
+    action(t.play, () => this.handlers.onPlay(id)).disabled = !playable;
+    action(t.edit, () => this.handlers.onEdit(id));
+    if (bestScores.length > 0) action(t.scores, () => this.handlers.onScores(id));
+    if (origin === 'own' && puzzle.solution) action(t.replay, () => this.handlers.onReplay(id));
+    if (puzzle.solution) action(t.share, () => this.handlers.onShare(id));
+    if (origin !== 'preset') action(t.delete, () => this.handlers.onDelete(id), true);
 
     more.addEventListener('click', () => {
       const open = actions.hidden;
@@ -156,7 +159,7 @@ export class LibraryView {
     const section = document.createElement('section');
     section.className = 'daily';
     const h2 = document.createElement('h2');
-    h2.textContent = 'Puzzle of the Day';
+    h2.textContent = t.puzzleOfTheDay;
     const title = dayName(daily?.date ?? todayKey());
     const main = entryMain(daily?.puzzle ?? newPuzzle(), title, dailyDetails(daily, making), dailyState(daily), () =>
       this.handlers.onDaily(),
@@ -180,7 +183,7 @@ function entryMain(
   const main = document.createElement('button');
   main.type = 'button';
   main.className = 'entry-main';
-  main.title = 'Play';
+  main.title = t.play;
   main.addEventListener('click', onClick);
   const text = document.createElement('span');
   text.className = 'entry-text';
@@ -209,34 +212,35 @@ function listItem(main: HTMLElement, side: HTMLElement, ...below: HTMLElement[])
 
 // What the list says under the title
 function details({ origin, puzzle, bestScores }: LibraryEntry): string {
-  const best = bestScores[0] ? `best: ${steps(bestScores[0].steps)} (${bestScores[0].name})` : '';
+  const best = bestScores[0] ? t.bestScore(t.steps(bestScores[0].steps), bestScores[0].name) : '';
   if (origin === 'own') {
-    const solution = puzzle.solution ? `Solution: ${steps(puzzle.solution.length)}` : 'Draft · not solved yet';
+    const solution = puzzle.solution ? t.solutionSteps(t.steps(puzzle.solution.length)) : t.draftNotSolved;
     return [solution, best].filter(Boolean).join(' · ');
   }
-  const by = puzzle.author ? `by ${puzzle.author}` : '';
-  const author = puzzle.solution ? `author: ${steps(puzzle.solution.length)}` : '';
+  const by = puzzle.author ? t.by(puzzle.author) : '';
+  const author = puzzle.solution ? t.authorSteps(t.steps(puzzle.solution.length)) : '';
   return [puzzle.description.split('\n')[0] || by, best || author].filter(Boolean).join(' · ');
 }
 
 // The state on the right: a draft or shareable (own), solved or new (received, presets)
 function stateOf({ origin, puzzle, bestScores }: LibraryEntry): [string, string] {
-  if (origin === 'own') return puzzle.solution ? ['Shareable', 'ok'] : ['Draft', 'draft'];
-  return bestScores.length > 0 ? ['Solved', 'ok'] : ['New', 'new'];
+  if (origin === 'own') return puzzle.solution ? [t.shareable, 'ok'] : [t.draft, 'draft'];
+  return bestScores.length > 0 ? [t.solved, 'ok'] : [t.isNew, 'new'];
 }
 
 // What the puzzle of the day says under its title
 function dailyDetails(daily: DailyRecord | undefined, making: boolean): string {
-  if (!daily) return making ? 'Getting it ready…' : "Couldn't be made · tap to try again";
-  const yours = daily.best === undefined ? '' : `yours: ${steps(daily.best)}`;
-  return [`best possible: ${steps(daily.puzzle.solution.length)}`, yours].filter(Boolean).join(' · ');
+  if (!daily) return making ? t.dailyGettingReady : t.dailyRetry;
+  const yours = daily.best === undefined ? '' : t.yours(t.steps(daily.best));
+  const possible = t.bestPossibleSteps(t.steps(daily.puzzle.solution.length)).toLowerCase(); // as the others: 'best: …'
+  return [possible, yours].filter(Boolean).join(' · ');
 }
 
 // Its state: new, solved, or perfect (in the best possible steps). None while it isn't made.
 function dailyState(daily: DailyRecord | undefined): [string, string] {
   if (!daily) return ['', 'new'];
-  if (daily.best === undefined) return ['New', 'new'];
-  return daily.best <= daily.puzzle.solution.length ? ['Perfect', 'ok'] : ['Solved', 'ok'];
+  if (daily.best === undefined) return [t.isNew, 'new'];
+  return daily.best <= daily.puzzle.solution.length ? [t.perfect, 'ok'] : [t.solved, 'ok'];
 }
 
 function thumbnail(puzzle: Puzzle): HTMLElement {
@@ -252,8 +256,4 @@ function thumbnail(puzzle: Puzzle): HTMLElement {
     el.append(dot);
   }
   return el;
-}
-
-export function steps(count: number): string {
-  return count === 1 ? '1 step' : `${count} steps`;
 }
