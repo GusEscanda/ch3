@@ -1,12 +1,16 @@
-// The puzzle library, a screen of its own: own puzzles, received ones and presets, each with a small picture of its
-// board, what it is and its actions (behind ⋮). Tapping a puzzle plays it.
+// The puzzle library, a screen of its own: the puzzle of the day on top, then own puzzles, received ones and presets,
+// each with a small picture of its board, what it is and its actions (behind ⋮). Tapping a puzzle plays it.
 // Built with textContent, not innerHTML: titles and names come from links, anyone could have written them.
+import { newPuzzle } from '../engine/editor';
 import { libraryEntries, type Library, type LibraryEntry, type PuzzleOrigin } from '../engine/library';
-import { puzzleProblems } from '../engine/puzzle';
+import { puzzleProblems, type Puzzle } from '../engine/puzzle';
 import { ObjectKind } from '../engine/types';
+import { dayName, todayKey } from './daily';
+import type { DailyRecord } from './storage';
 
 export type LibraryHandlers = {
   onPlay: (id: string) => void;
+  onDaily: () => void; // the puzzle of the day, made or not yet
   onShare: (id: string) => void;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
@@ -38,6 +42,7 @@ export class LibraryView {
   private readonly list: HTMLElement;
   private readonly handlers: LibraryHandlers;
   private openActions: HTMLElement | undefined; // the actions of one puzzle, open
+  private daily: HTMLElement | undefined; // the section of the puzzle of the day
 
   constructor(el: HTMLElement, handlers: LibraryHandlers) {
     this.el = el;
@@ -59,10 +64,13 @@ export class LibraryView {
     return !this.el.hidden;
   }
 
-  show(library: Library): void {
+  // daily: today's puzzle of the day, or undefined if it isn't made (makingDaily: it's being made)
+  show(library: Library, daily: DailyRecord | undefined, makingDaily: boolean): void {
     const entries = libraryEntries(library);
     this.openActions = undefined;
+    this.daily = this.dailySection(daily, makingDaily);
     this.list.replaceChildren(
+      this.daily,
       ...SECTIONS.flatMap(({ origin, name }) => {
         const items = entries.filter((entry) => entry.origin === origin);
         if (items.length === 0) return [];
@@ -81,6 +89,14 @@ export class LibraryView {
     this.el.hidden = true;
   }
 
+  // The puzzle of the day changed (it was made, or it couldn't be): only its section is built again
+  setDaily(daily: DailyRecord | undefined, making: boolean): void {
+    if (!this.daily) return;
+    const section = this.dailySection(daily, making);
+    this.daily.replaceWith(section);
+    this.daily = section;
+  }
+
   // A short note at the top of the list (like "Link copied") that goes away by itself
   notice(text: string): void {
     const note = document.createElement('p');
@@ -92,30 +108,10 @@ export class LibraryView {
 
   private entryItem(entry: LibraryEntry): HTMLElement {
     const { id, origin, puzzle, bestScores } = entry;
-    const item = document.createElement('div');
-    item.className = 'entry';
-
     const playable = puzzleProblems(puzzle).length === 0;
-    const main = document.createElement('button');
-    main.type = 'button';
-    main.className = 'entry-main';
+    const main = entryMain(puzzle, puzzle.title || 'Untitled', details(entry), stateOf(entry), () => this.handlers.onPlay(id));
     main.disabled = !playable;
-    main.title = playable ? 'Play' : "It can't be played yet: edit it";
-    main.addEventListener('click', () => this.handlers.onPlay(id));
-
-    const text = document.createElement('span');
-    text.className = 'entry-text';
-    const title = document.createElement('b');
-    title.textContent = puzzle.title || 'Untitled';
-    const meta = document.createElement('span');
-    meta.textContent = details(entry);
-    text.append(title, meta);
-
-    const state = document.createElement('span');
-    const [stateText, stateClass] = stateOf(entry);
-    state.className = `entry-state ${stateClass}`;
-    state.textContent = stateText;
-    main.append(thumbnail(entry), text, state);
+    if (!playable) main.title = "It can't be played yet: edit it";
 
     const more = document.createElement('button');
     more.type = 'button';
@@ -151,12 +147,64 @@ export class LibraryView {
       this.openActions = open ? actions : undefined;
     });
 
-    const row = document.createElement('div');
-    row.className = 'entry-row';
-    row.append(main, more);
-    item.append(row, actions);
-    return item;
+    return listItem(main, more, actions);
   }
+
+  // Its own section, on top. It has no actions: it isn't in the library (Save board, while playing it, saves a copy).
+  // Not made yet, its picture is an empty board.
+  private dailySection(daily: DailyRecord | undefined, making: boolean): HTMLElement {
+    const section = document.createElement('section');
+    section.className = 'daily';
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Puzzle of the Day';
+    const title = dayName(daily?.date ?? todayKey());
+    const main = entryMain(daily?.puzzle ?? newPuzzle(), title, dailyDetails(daily, making), dailyState(daily), () =>
+      this.handlers.onDaily(),
+    );
+    // Where the others have ⋮, so that the state lines up with theirs
+    const gap = document.createElement('span');
+    gap.className = 'entry-more';
+    section.append(h2, listItem(main, gap));
+    return section;
+  }
+}
+
+// The part of an item of the list that plays the puzzle: its picture, its title, what it is and its state
+function entryMain(
+  puzzle: Puzzle,
+  title: string,
+  meta: string,
+  [stateText, stateClass]: [string, string],
+  onClick: () => void,
+): HTMLButtonElement {
+  const main = document.createElement('button');
+  main.type = 'button';
+  main.className = 'entry-main';
+  main.title = 'Play';
+  main.addEventListener('click', onClick);
+  const text = document.createElement('span');
+  text.className = 'entry-text';
+  const b = document.createElement('b');
+  b.textContent = title;
+  const span = document.createElement('span');
+  span.textContent = meta;
+  text.append(b, span);
+  const state = document.createElement('span');
+  state.className = `entry-state ${stateClass}`;
+  state.textContent = stateText;
+  main.append(thumbnail(puzzle), text, state);
+  return main;
+}
+
+// An item of the list: a row with what plays it and what goes beside it, and what goes under the row
+function listItem(main: HTMLElement, side: HTMLElement, ...below: HTMLElement[]): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'entry-row';
+  row.append(main, side);
+  const item = document.createElement('div');
+  item.className = 'entry';
+  item.append(row, ...below);
+  return item;
 }
 
 // What the list says under the title
@@ -177,7 +225,21 @@ function stateOf({ origin, puzzle, bestScores }: LibraryEntry): [string, string]
   return bestScores.length > 0 ? ['Solved', 'ok'] : ['New', 'new'];
 }
 
-function thumbnail({ puzzle }: LibraryEntry): HTMLElement {
+// What the puzzle of the day says under its title
+function dailyDetails(daily: DailyRecord | undefined, making: boolean): string {
+  if (!daily) return making ? 'Getting it ready…' : "Couldn't be made · tap to try again";
+  const yours = daily.best === undefined ? '' : `yours: ${steps(daily.best)}`;
+  return [`best possible: ${steps(daily.puzzle.solution.length)}`, yours].filter(Boolean).join(' · ');
+}
+
+// Its state: new, solved, or perfect (in the best possible steps). None while it isn't made.
+function dailyState(daily: DailyRecord | undefined): [string, string] {
+  if (!daily) return ['', 'new'];
+  if (daily.best === undefined) return ['New', 'new'];
+  return daily.best <= daily.puzzle.solution.length ? ['Perfect', 'ok'] : ['Solved', 'ok'];
+}
+
+function thumbnail(puzzle: Puzzle): HTMLElement {
   const el = document.createElement('span');
   el.className = 'thumb';
   el.style.width = `${puzzle.cols * THUMB_CELL}px`;

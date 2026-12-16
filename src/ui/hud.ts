@@ -20,6 +20,7 @@ const ICONS = {
   restart: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
   walk: '<path d="M5 12h12M13 6l6 6-6 6"/><path d="M3 6v12" opacity=".5"/>',
   swipeLine: '<path d="M5 19L19 5M9 5h10v10"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 const icon = (paths: string) =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -29,6 +30,8 @@ export type HudHandlers = {
   onWalk: () => void;
   onNewGame: () => void;
   onLibrary: () => void;
+  onDaily: () => void;
+  onCloseBanner: () => void;
   onSaveBoard: () => void;
   onRestart: () => void;
   onUndo: () => void;
@@ -60,11 +63,13 @@ export type HudData = {
   aim: AimData | undefined;
   sound: boolean;
   swipeLine: boolean; // the option that shows the line of the swipe
+  banner: boolean; // the banner of the puzzle of the day
 };
 
 export class Hud {
   private readonly stats: HTMLElement;
   private readonly message: HTMLElement;
+  private readonly banner: HTMLElement;
   private readonly play: HTMLElement; // the hint and the tools, or the aim panel in their place
   private readonly tools: HTMLElement;
   private readonly aim: HTMLElement;
@@ -86,6 +91,7 @@ export class Hud {
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     this.stats = $('.stats');
     this.message = $('.message');
+    this.banner = $('.banner');
     this.play = $('.play');
     this.tools = $('.tools');
     this.aim = $('.aim');
@@ -113,6 +119,7 @@ export class Hud {
     };
     this.editorItem = item('Back to editor', '', handlers.onBackToEditor);
     item('New game', 'N', handlers.onNewGame);
+    item('Puzzle of the Day', 'D', handlers.onDaily);
     item('Puzzles', 'P', handlers.onLibrary);
     item('Save board', '', handlers.onSaveBoard);
     this.soundItem = item('Sound', 'M', handlers.onSound);
@@ -123,6 +130,18 @@ export class Hud {
     document.addEventListener('pointerdown', (event) => {
       if (!this.menu.hidden && !actions.contains(event.target as Node)) this.toggleMenu(false);
     });
+
+    // Over the top of the board: the invitation to the puzzle of the day
+    const bannerText = document.createElement('div');
+    bannerText.className = 'banner-text';
+    bannerText.innerHTML = '<b>Puzzle of the Day</b><span>A new puzzle every day. Can you match the best possible?</span>';
+    const bannerPlay = document.createElement('button');
+    bannerPlay.type = 'button';
+    bannerPlay.className = 'confirm';
+    bannerPlay.textContent = 'Play';
+    bannerPlay.addEventListener('click', handlers.onDaily);
+    this.banner.append(bannerText, bannerPlay);
+    iconButton(this.banner, ICONS.close, 'Close').addEventListener('click', handlers.onCloseBanner);
 
     // Bottom: walk and the tools
     this.walkButton = toolButton(this.tools, icon(ICONS.walk), 'Walk', 'W', 'Walk: repeat the next move while it is safe (W, or Shift + move)');
@@ -173,6 +192,7 @@ export class Hud {
     this.undoButton.hidden = !data.puzzle;
     this.undoButton.disabled = !data.undo;
     this.editorItem.hidden = !data.testing;
+    this.banner.hidden = !data.banner;
     this.soundItem.querySelector('img')!.src = data.sound ? SOUND_ON_IMAGE : SOUND_OFF_IMAGE;
     this.soundItem.querySelector('span')!.textContent = data.sound ? 'Sound on' : 'Sound off';
     this.swipeLineItem.querySelector('span')!.textContent = data.swipeLine ? 'Swipe line on' : 'Swipe line off';
@@ -234,7 +254,8 @@ export class Hud {
   }
 
   // A message over the board (one line per \n), with optional content and buttons. With `ms`, it hides by itself.
-  showMessage(text: string, options: { content?: Node[]; buttons?: MessageButton[]; ms?: number } = {}): void {
+  // Returns its token, to know later if it's still showing (isShowing).
+  showMessage(text: string, options: { content?: Node[]; buttons?: MessageButton[]; ms?: number } = {}): number {
     const token = ++this.messageToken;
     const card = document.createElement('div');
     card.className = 'card';
@@ -254,6 +275,13 @@ export class Hud {
     this.message.replaceChildren(card);
     this.message.hidden = false;
     if (options.ms) setTimeout(() => token === this.messageToken && this.hideMessage(), options.ms);
+    return token;
+  }
+
+  // Whether the message of that token (showMessage) is still showing: not hidden, nor replaced by another (both
+  // change the token)
+  isShowing(token: number): boolean {
+    return token === this.messageToken;
   }
 
   hideMessage(): void {

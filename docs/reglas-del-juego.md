@@ -34,6 +34,9 @@ Dos modos, con espíritus opuestos:
     de los presets, **los presets se transponen una sola vez** al incorporarlos.
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
     (transpuesta) sigue funcionando con los mismos pasos.
+  - ✅ (2026-12-15, Nico) Excepción: **Wait** no se transpone, se redibujó vertical. Transpuesto, su W quedaba de
+    costado. Es la misma W, 4 columnas más angosta para que entre, con el héroe debajo (en la 9.ª fila desde abajo); se sigue resolviendo en 1 paso
+    (esperar).
 - Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre).
   En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). En `chase/` existía
   la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
@@ -390,8 +393,20 @@ Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
 - **Se acepta que, mientras se genere en el navegador, cambiar los filtros cambia el puzzle de todos los días**,
   pasados incluidos. Si hace falta evitarlo (o usar filtros más caros), `dailyPuzzle` puede buscar primero en una
   tabla precalculada, sin cambiar la API.
-- ❓ A decidir por Nico (UI): si entra a la biblioteca, si tiene tabla de mejores marcas, si se pueden jugar los días
-  anteriores. La solución que trae el puzzle no se muestra (como la del autor).
+- ✅ (2026-12-16, Nico) **Cómo se llega a él** (UI, #47):
+  - Desde el menú (**Puzzle of the Day**, tecla `D`).
+  - Desde un **banner** sobre el tablero que lo recomienda al abrir la app. Se cierra con ×, y no vuelve hasta el día
+    siguiente. También se va al primer movimiento del modo libre (taparía el tablero) y no aparece si el de hoy ya se
+    resolvió.
+  - Desde **Puzzles**: arriba de todo, en su propia sección "Puzzle of the Day", con cómo te fue.
+  - Si todavía se está generando, un relojito espera (se puede cancelar).
+- ✅ (2026-12-16, Nico) **No entra a la biblioteca** como un puzzle más: se guarda aparte. Igual **se puede guardar**
+  como cualquier nivel, con *Save board*: queda como borrador propio, sin la solución que trae.
+- ✅ (2026-12-16, Nico) **Sin tabla de mejores marcas**: se guarda tu mejor resultado del día (en pasos) y se muestra
+  contra el **mejor posible** (el largo de la solución que trae). Se guarda junto con el puzzle, no solo la fecha.
+- ✅ (2026-12-16, Nico) **Solo el de hoy**: los de días anteriores no se juegan (lo guardado de un día se reemplaza al
+  generar el del siguiente).
+- La solución que trae el puzzle no se muestra (como la del autor): el replay es solo el de tu solución.
 
 ## 8. Controles y experiencia
 
