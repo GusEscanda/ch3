@@ -27,10 +27,12 @@ export class HelpView {
     close.title = `${t.close} (Esc)`;
     close.addEventListener('click', () => this.hide());
     el.querySelector('.help')!.append(...content);
-  }
-
-  get isOpen(): boolean {
-    return this.el.open;
+    // H closes it too, as it opens it (Esc does by itself). Handled: the game's keys, under it, leave it alone.
+    el.addEventListener('keydown', (event) => {
+      if (event.code !== 'KeyH' || event.ctrlKey || event.altKey || event.metaKey) return;
+      event.preventDefault();
+      this.hide();
+    });
   }
 
   show(): void {

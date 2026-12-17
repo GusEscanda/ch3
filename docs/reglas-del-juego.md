@@ -259,8 +259,19 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
 - Un único lugar donde están los **presets** (marcados como solo lectura) y los **puzzles del usuario**.
 - ✅ **Al modo puzzle se entra desde la biblioteca** (un botón o menú en la pantalla), para jugar un preset, uno
   propio o uno recibido. Abrir un link es la otra entrada: juega ese puzzle y lo agrega a la biblioteca como recibido.
-- Acciones: cargar, jugar, editar, guardar, borrar, **compartir** (copiar el link al portapapeles para mandarlo,
-  por ejemplo por WhatsApp).
+- Acciones: cargar, jugar, editar, guardar, borrar, **compartir** (mandar el link, por ejemplo por WhatsApp).
+  - ✅ (2026-12-17, Nico) **Compartir**: en una pantalla táctil (el teléfono) abre el menú de compartir del sistema
+    (WhatsApp, etc.) con un mensaje de dos renglones: el nombre del puzzle y el del juego ("Mi primer puzzle ·
+    Chase", o solo "Chase" si no tiene título) y el link, que se toca para abrirlo. En la computadora (con mouse)
+    copia solo el link al portapapeles y avisa "Enlace copiado" abajo de la pantalla. Si no se puede ninguna de las dos
+    (por ejemplo, en una página sin https), un diálogo del juego muestra el link seleccionado, con *Copiar* si el
+    navegador puede copiar.
+  - ✅ (2026-12-17, Nico) **Borrar** pide confirmación en un diálogo del juego, no en el del navegador: "¿Borrar
+    "Título"? No se puede deshacer.", con *Cancelar* y *Borrar* (en rojo). Esc también cancela; tocar afuera no lo
+    cierra.
+  - ✅ (2026-12-17, Nico) Cada puzzle de la lista muestra su miniatura, el título, una línea (la descripción o el
+    autor, y la mejor marca o los pasos del autor) y su estado. Alcanza: no se agregan más datos (por ejemplo, la
+    cantidad de enemigos o con qué empieza).
 - Se guarda en el navegador (localStorage). Sin back ✅: es un hobby, no se paga una base de datos.
   Si algún día hay muchos usuarios, se reevalúa.
 - **Se puede guardar siempre**, con o sin solución (un borrador). **Solo se puede compartir si tiene solución.**
@@ -460,13 +471,21 @@ Sin doble toque. El botón W existe: hace caminar el próximo movimiento (W + to
 activo, tocar una celda la elige como destino (ver la mira, abajo). Los números (1,5 celdas, un cuarto del tablero)
 son provisorios: se ajustan probando (issue #27).
 
-✅ **Mientras se desliza** (decidido por Nico, 2026-12-13, en vez de una flecha o resaltar la celda): una **línea verde
-fina** sale del centro de la celda del héroe y hace el mismo recorrido que el dedo (misma dirección y largo). Al pasar el largo de caminar se vuelve **gruesa**
-(también con W activo); mientras es demasiado corta para mover, no se ve. Al soltar desaparece. Es **opcional y viene
-apagada** (opt-in): se prende en el menú, con "Swipe line", y queda guardado en el navegador.
+✅ **Mientras se desliza** (decidido por Nico, 2026-12-13; rediseñado el 2026-12-17): dos líneas salen del centro de la
+celda del héroe.
+- Una **blanca tenue** hace el mismo recorrido que el dedo (misma dirección y largo). Aparece en cuanto el dedo se
+  desliza más que un toque.
+- Una **flecha verde** muestra lo que va a hacer el gesto: va en la más cercana de las 8 direcciones (la que va a tomar
+  el héroe) y crece siguiendo al dedo, sin saltos, hasta el centro de la **tercera celda**: ahí se queda, aunque el
+  dedo siga. Tampoco sale del tablero. Tiene **una punta** si es un paso y **tres puntas seguidas** (como velocidad) si
+  camina, también con W activo. Mientras el gesto es demasiado corto para mover, no aparece. Un paso mueve una sola
+  celda aunque la flecha llegue más lejos.
+
+Al soltar desaparecen. Es **opcional y viene apagada** (opt-in): se prende en el menú, con "Swipe line", y queda
+guardado en el navegador.
 
 💡 **Propuesta de Nico (2026-12-13), cambia el "deslizar muy poco = quedarse quieto" de la tabla; a acordar con
-Gustavo:** deslizar muy poco (menos de 1,5 celdas) **no hace nada**. Así, si se está viendo la línea y se prefiere no
+Gustavo:** deslizar muy poco (menos de 1,5 celdas) **no hace nada**. Así, si se está viendo la flecha y se prefiere no
 moverse, se cancela achicándola hasta que no se vea y soltando, aunque el dedo vuelva al punto de partida (una vez que
 se deslizó ya no cuenta como toque). Tocar sin deslizar sigue siendo quedarse quieto. Implementada en la rama de la
 línea (#27) para probarla.
@@ -519,6 +538,15 @@ teclado, así que en el celular no aparecen en ningún lado (menú, botones de h
   de error del motor que muestra el editor (vienen de `src/engine/`). Todo texto nuevo va en los dos idiomas: ver
   `CLAUDE.md`, "Convenciones".
 - La fecha del puzzle del día va con el mes abreviado ("Dec 16", "16 dic"): con el mes entero no entraba arriba.
+
+✅ (2026-12-17, Nico) **Ícono y vista previa de los links: el Ω rojo de los enemigos.** El ícono de la pestaña es el
+mismo dibujo que el enemigo del tablero (`omega.svg`); en la pantalla de inicio del iPhone, sobre el fondo oscuro del
+juego. La vista previa de un link (WhatsApp, etc.) es un Ω grande sobre la grilla del tablero, con el título *Chase*,
+sin descripción (tendría que estar en un solo idioma). La idea: **todo link del juego que se comparta tiene el nombre y
+el logo**, también uno copiado en la computadora. Como es la misma página para todos los puzzles, todos los links
+muestran la misma vista previa: el nombre de cada puzzle va en el mensaje de *Compartir* (sección 7). Que la vista
+previa dijera el nombre del puzzle necesitaría un servidor que arme la página de cada link, y el puzzle va en el `#`
+justamente para que no llegue al servidor.
 
 ## 9. Diseño del código (según `chase/`)
 

@@ -469,25 +469,28 @@ button.cancel {
   }
 }
 
-/* The swipe being made, drawn from the hero as the finger goes (left, top, width and rotation set by boardView.ts):
-   thin for a step, thick once it walks; none while it's too short to move */
-.swipe-line {
+/* The swipe being made, drawn from the hero as the finger goes (boardView.ts, in pixels of the board): a faint white
+   line the way the finger went, and a green arrow with what the swipe does (one head for a step, three to walk) */
+.swipe {
   position: absolute;
+  inset: 0;
   z-index: 2;
-  height: 2px;
-  margin-top: -1px; /* centered on the hero: it turns around the middle of its left end */
-  border-radius: 3px;
-  background: var(--accent);
-  transform-origin: 0 50%;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  transition:
-    height 80ms,
-    margin-top 80ms;
+  fill: none;
+  stroke-width: 1.5; /* both lines: a wider white one would show on the sides of the arrow over it */
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.swipe-line.walk {
-  height: 6px;
-  margin-top: -3px;
+.swipe .finger {
+  stroke: #fff;
+  stroke-opacity: 0.35;
+}
+
+.swipe .move {
+  stroke: var(--accent);
 }
 
 /* The flames of a bomb: they flare up, flicker and burn out in one step (BLAST_MS in boardView.ts) */
@@ -531,13 +534,18 @@ button.cancel {
   display: none;
 }
 
-.message .card {
+/* A message over the board, or a dialog (messageCard in hud.ts) */
+.card {
   padding: 16px 24px;
   border: 1px solid var(--line);
   background: var(--overlay);
   text-align: center;
   font-size: 14px;
   white-space: pre-line;
+  overflow-wrap: anywhere; /* a long title without spaces (they come from links) wraps instead of going out of it */
+}
+
+.message .card {
   max-width: 80%;
   pointer-events: auto;
 }
@@ -585,7 +593,7 @@ button.cancel {
   color: var(--muted);
 }
 
-.message .card .buttons {
+.card .buttons {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -693,9 +701,22 @@ button.text-button {
   font-weight: 600;
 }
 
+/* A short note (like "Link copied") at the bottom of the screen: at the top of the list it wasn't seen with the list
+   scrolled down, as when sharing a puzzle from far down */
 .library-notice {
-  margin: 8px 0 0;
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 10;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  background: var(--panel);
   color: var(--accent-text);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: appear var(--step);
 }
 
 .library-list section h2,
@@ -904,7 +925,8 @@ button.entry-main:disabled {
   font-size: 12px;
 }
 
-.message .card input,
+/* 16px: with less, an iPhone zooms the page in when one gets the focus */
+.card input,
 .editor-texts input {
   box-sizing: border-box;
   padding: 6px;
@@ -912,9 +934,10 @@ button.entry-main:disabled {
   background: var(--panel);
   color: var(--text);
   font: inherit;
+  font-size: 16px;
 }
 
-.message .card input {
+.card input {
   display: block;
   width: 100%;
   margin-top: 12px;
@@ -936,11 +959,9 @@ button.entry-main:disabled {
   grid-column: 1 / -1;
 }
 
-/* 16px: with less, an iPhone zooms the page in when it gets the focus */
 .editor-texts input {
   min-width: 0;
   padding: 4px 6px;
-  font-size: 16px;
 }
 
 .scores {
@@ -952,6 +973,34 @@ button.entry-main:disabled {
 .scores b {
   float: right;
   margin-left: 24px;
+}
+
+/* The game's own dialogs (dialog.ts), instead of the browser's: a card in the middle of the screen, over the page
+   darkened. The dialog only holds it. */
+.dialog {
+  width: min(100% - 32px, 360px);
+  max-width: none;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 7 13 / 70%);
+}
+
+/* Opaque: over the list, its texts would show through the card */
+.dialog .card {
+  background: var(--panel);
+}
+
+/* Bigger than the ones of a message over the board: easier to hit */
+.dialog .buttons button {
+  justify-content: center;
+  min-width: 96px;
+  height: 36px;
 }
 
 /* The editor's toolbar, under the board: a row for the brushes, one for what the hero starts with, one for the
