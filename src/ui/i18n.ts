@@ -49,7 +49,6 @@ const en = {
   step: 'Step',
   author: 'Author',
   bestPossible: 'Best possible',
-  editing: 'Editing',
   solution: 'Solution',
   noSolution: 'none (draft)',
   puzzle: 'Puzzle',
@@ -107,6 +106,8 @@ const en = {
   // The library
   backToGame: 'Back to the game',
   newPuzzle: '+ New',
+  show: 'Show', // what the filter of the list is, for screen readers
+  all: 'All',
   mine: 'Mine',
   received: 'Received',
   presets: 'Presets',
@@ -134,24 +135,19 @@ const en = {
   foe: 'Foe',
   fire: 'Fire',
   brushesTitle: 'Brushes: click a cell to put it there',
-  eraser: 'eraser',
   eraserTitle: 'Eraser: click a cell to empty it',
-  fillGroupTitle: 'Random fill: put that many objects of the brush on empty cells',
-  fill: 'fill',
-  fillTitle: 'Random fill with the brush (not the hero)',
-  stockTitle: 'Tool stock of the puzzle',
+  startsWith: 'Starts with',
+  startsWithTitle: 'The tools the hero has at the start (a brush puts a tool on the board, to pick it up)',
   oneLess: 'One less',
   oneMore: 'One more',
-  texts: 'texts',
-  textsTitle: 'Title, author and description',
   test: 'test',
   testTitle: 'Play it: solving it records the solution',
   saveTitle: 'Save it to the library',
   closeEditorTitle: 'Close the editor',
-  puzzleTexts: 'Puzzle texts',
   title: 'Title',
   description: 'Description',
   cantPlayYet: "It can't be played yet:",
+  recordSolution: 'Record solution',
   solutionRecorded: 'Solution recorded (save the puzzle to keep it)',
   recordedIsBetter: (steps: string) => `The recorded solution is better or the same: ${steps}`,
   savedToLibrary: 'Saved to the library',
@@ -179,6 +175,21 @@ const en = {
   ] satisfies [gesture: string, effect: string][],
   helpKeyboard: 'Keyboard: arrows, Shift to walk, Space to wait.',
   toolsTitle: 'Tools',
+
+  // How to use the editor
+  editorHelpTitle: 'How to use the editor',
+  editorHelpIntro: 'Draw a puzzle on the board, solve it and save it.',
+  editorHelpItems: [
+    [
+      'Brushes',
+      'Pick one and tap the cells to put it there. The eraser empties them. There is only one hero, putting it ' +
+        'somewhere else moves it.',
+    ],
+    ['Starts with', 'The tools the hero has at the start.'],
+    ['Test', "Play it. When you solve it record the solution. Without one it's a draft, and it can't be shared."],
+    ['Save', 'Saves it in Puzzles. You can share it from there.'],
+  ] satisfies [term: string, text: string][],
+  editorHelpNote: 'Changing the board or Starts with erases the recorded solution.',
 };
 
 type Texts = typeof en;
@@ -225,7 +236,6 @@ const es: Texts = {
   step: 'Paso',
   author: 'Autor',
   bestPossible: 'Mejor posible',
-  editing: 'Editando',
   solution: 'Solución',
   noSolution: 'ninguna (borrador)',
   puzzle: 'Puzzle',
@@ -279,6 +289,8 @@ const es: Texts = {
 
   backToGame: 'Volver al juego',
   newPuzzle: '+ Nuevo',
+  show: 'Mostrar',
+  all: 'Todos',
   mine: 'Míos',
   received: 'Recibidos',
   presets: 'Predefinidos',
@@ -305,24 +317,19 @@ const es: Texts = {
   foe: 'Enemigo',
   fire: 'Fuego',
   brushesTitle: 'Pinceles: haz clic en una celda para ponerlo ahí',
-  eraser: 'goma',
   eraserTitle: 'Goma: haz clic en una celda para vaciarla',
-  fillGroupTitle: 'Relleno al azar: pone esa cantidad de objetos del pincel en celdas vacías',
-  fill: 'rellenar',
-  fillTitle: 'Rellenar al azar con el pincel (no el héroe)',
-  stockTitle: 'Herramientas del puzzle',
+  startsWith: 'Empieza con',
+  startsWithTitle: 'Las herramientas que tiene el héroe al empezar (un pincel pone una herramienta en el tablero, para juntarla)',
   oneLess: 'Una menos',
   oneMore: 'Una más',
-  texts: 'textos',
-  textsTitle: 'Título, autor y descripción',
   test: 'probar',
   testTitle: 'Jugarlo: al resolverlo se graba la solución',
   saveTitle: 'Guardarlo en la biblioteca',
   closeEditorTitle: 'Cerrar el editor',
-  puzzleTexts: 'Textos del puzzle',
   title: 'Título',
   description: 'Descripción',
   cantPlayYet: 'Todavía no se puede jugar:',
+  recordSolution: 'Grabar solución',
   solutionRecorded: 'Solución grabada (guarda el puzzle para conservarla)',
   recordedIsBetter: (steps) => `La solución grabada es mejor o igual: ${steps}`,
   savedToLibrary: 'Guardado en la biblioteca',
@@ -348,6 +355,23 @@ const es: Texts = {
   ],
   helpKeyboard: 'Teclado: flechas, Shift para caminar, Espacio para esperar.',
   toolsTitle: 'Herramientas',
+
+  editorHelpTitle: 'Cómo usar el editor',
+  editorHelpIntro: 'Dibuja un puzzle en el tablero, resuélvelo y guárdalo.',
+  editorHelpItems: [
+    [
+      'Pinceles',
+      'elige uno y toca las celdas para ponerlo. La goma las vacía. Hay un solo héroe: si lo pones en otro lugar, ' +
+        'se mueve.',
+    ],
+    [
+      'Empieza con',
+      'las herramientas que tiene el héroe al empezar. Las que pones con los pinceles quedan en el tablero, para juntarlas.',
+    ],
+    ['Probar', 'juégalo. Al resolverlo, graba la solución: sin ella es un borrador y no se puede compartir.'],
+    ['Guardar', 'lo guarda en Puzzles. Desde ahí lo puedes compartir.'],
+  ],
+  editorHelpNote: 'Si cambias el tablero o Empieza con, se borra la solución grabada.',
 };
 
 // Every language of the game, with all its texts, in the order the menu goes through them

@@ -13,6 +13,10 @@
   --accent-text: #8fd88a;
   --danger: #ff5a4a;
   --overlay: rgb(0 7 13 / 92%); /* over the board: the messages and the banner */
+  /* The board's size in cells, set by BoardView from the game (these, only until it draws the first one). Here and
+     not in .board: the column of the game is rounded to whole cells too. */
+  --rows: 26;
+  --cols: 22;
   font-size: 13px;
 }
 
@@ -55,12 +59,31 @@ body {
   color: var(--text);
 }
 
-.game {
-  /* One column as wide as the board: the rest stretches to it */
+/* The container of the game and the list of puzzles: the whole width, and they are centered in it. Centered itself,
+   it took the width of what it had, and the list (as wide as the container, up to 560px) got narrower when its
+   texts were short, as with only own puzzles. min-width: 0 here and in the list: a grid item can't be narrower than
+   its longest line otherwise, and on a phone the list went off the screen (its texts get an ellipsis instead). */
+#app {
   display: grid;
-  grid-template-columns: min-content;
+  justify-items: center;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.game {
+  /* One column as wide as the board, and no narrower than a phone (or the screen): the rest stretches to it. Not just
+     the board's width: on a short screen the board got narrower, the controls under it wrapped in more rows, the
+     board got narrower again... and in the editor it vanished. Rounded down to whole cells, as the board: where the
+     board takes the whole width, the column is just as wide and the top lines up with it. */
+  display: grid;
+  grid-template-columns: minmax(round(down, min(100vw - 16px, 400px), var(--cols) * 1px), min-content);
   gap: 10px;
   padding: 8px;
+}
+
+/* A board narrower than the column, in its middle */
+.game > .board-wrap {
+  justify-self: center;
 }
 
 /* Top: the name of the game and the actions beside it, the stats under them, as wide as the board (beside the actions,
@@ -117,7 +140,8 @@ body {
   white-space: nowrap;
 }
 
-.stats span {
+.stats span,
+.controls.editor .caption {
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -126,6 +150,14 @@ body {
 
 .stats b {
   font-size: 18px;
+}
+
+/* The help of the editor, after the stats: no taller than them, so the row doesn't grow */
+.stats .icon-button {
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
 }
 
 .actions {
@@ -337,12 +369,15 @@ button.cancel {
 }
 
 .board {
-  --rows: 22;
-  --cols: 26;
   /* The most the board can take: the width, and the height left by the rest (svh: the screen without the browser
      bars; 100vh counts them on an iPhone). --reserve, the height of everything but the board, is measured by
-     fitBoard (app.ts): it changes with the screen (the stats' rows, the editor's controls, the hint's lines). */
-  --fit: min(calc(100vw - 16px), calc((100svh - var(--reserve, 284px)) * var(--cols) / var(--rows)));
+     fitBoard (app.ts): it changes with the screen (the stats' rows, the editor's controls, the hint's lines).
+     But no smaller than cells of 12px (if the screen is that wide): a smaller board can't be played or edited, so
+     on a short screen the page scrolls instead. */
+  --fit: max(
+    min(calc(100vw - 16px), calc(12px * var(--cols))),
+    min(calc(100vw - 16px), calc((100svh - var(--reserve, 284px)) * var(--cols) / var(--rows)))
+  );
   /* Each cell, a whole number of pixels: with fractions Safari rounds the grid pattern and it drifts away from the
      objects, cutting the last row and column */
   --cell: round(down, calc(var(--fit) / var(--cols)), 1px);
@@ -620,11 +655,13 @@ button[hidden] {
 }
 
 .library-screen {
+  min-width: 0; /* see #app */
   padding: 8px 8px 24px;
 }
 
 .library-screen[hidden],
 .game[hidden],
+.editor-texts[hidden],
 .entry-actions[hidden],
 .banner[hidden] {
   display: none;
@@ -677,6 +714,36 @@ button.text-button {
   color: var(--accent-text);
 }
 
+/* The filter of the list: joined buttons, the pressed one in the accent color */
+.library-filter {
+  display: flex;
+  margin-top: 18px;
+}
+
+.library-filter button {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 32px;
+  padding: 0 8px;
+  background: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.library-filter button + button {
+  margin-left: -1px; /* one border between two buttons */
+}
+
+.library-filter button:hover,
+.library-filter button[aria-pressed='true'] {
+  position: relative; /* its border over its neighbors' */
+}
+
+.library-filter button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
 .entry {
   border-bottom: 1px solid var(--line);
 }
@@ -714,7 +781,7 @@ button.text-button {
   color: var(--muted);
 }
 
-.help-moves {
+.help-list {
   padding-left: 1.2em;
 }
 
@@ -838,16 +905,42 @@ button.entry-main:disabled {
 }
 
 .message .card input,
-.message .card textarea {
-  display: block;
+.editor-texts input {
   box-sizing: border-box;
-  width: 100%;
-  margin-top: 12px;
   padding: 6px;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
   font: inherit;
+}
+
+.message .card input {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* The puzzle's texts while editing, over the board: the title and the author (the title wider) on a row, the
+   description under them */
+.editor-texts {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.editor-texts .title {
+  font-weight: 600;
+}
+
+.editor-texts .description {
+  grid-column: 1 / -1;
+}
+
+/* 16px: with less, an iPhone zooms the page in when it gets the focus */
+.editor-texts input {
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 16px;
 }
 
 .scores {
@@ -861,25 +954,49 @@ button.entry-main:disabled {
   margin-left: 24px;
 }
 
-.controls .group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+/* The editor's toolbar, under the board: a row for the brushes, one for what the hero starts with, one for the
+   buttons */
+.controls.editor {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* The brushes and the eraser, all as wide, in a single row */
+.controls.editor .brushes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 4px;
 }
 
-.controls .group + .group {
-  padding-left: 8px;
-  border-left: 1px solid var(--line);
+.controls.editor .brushes button {
+  justify-content: center;
+  height: 40px;
+  padding: 0;
 }
 
-.controls input[type='number'] {
-  width: 4em;
-  padding: 6px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
+.controls.editor .brushes img {
+  max-width: calc(100% - 8px);
+  object-fit: contain;
+}
+
+.controls.editor .stock,
+.controls.editor .puzzle-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
+/* "Starts with", over the counters */
+.controls.editor .caption {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.controls.editor .puzzle-buttons {
+  gap: 8px;
 }
 
 .stock-control {
@@ -890,6 +1007,11 @@ button.entry-main:disabled {
 
 .stock-control img {
   height: 22px;
+}
+
+/* Narrow, so that the three counters fit in a row on a phone */
+.stock-control button {
+  padding: 4px 7px;
 }
 
 .stock-control b {

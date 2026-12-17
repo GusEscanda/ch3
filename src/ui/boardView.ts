@@ -105,8 +105,9 @@ export class BoardView {
   render(state: Pick<GameState, 'rows' | 'cols' | 'objects'>): void {
     this.rows = state.rows;
     this.cols = state.cols;
-    this.el.style.setProperty('--rows', String(state.rows));
-    this.el.style.setProperty('--cols', String(state.cols));
+    // On the root, not on the board: the column of the game is rounded to whole cells too (style.css)
+    document.documentElement.style.setProperty('--rows', String(state.rows));
+    document.documentElement.style.setProperty('--cols', String(state.cols));
     this.el.replaceChildren();
     this.objects.clear();
     for (const obj of state.objects) this.add(obj.id, imageOf(obj), obj.pos).dataset.kind = obj.kind;
