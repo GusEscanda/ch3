@@ -37,6 +37,11 @@ Dos modos, con espíritus opuestos:
   - ✅ (2026-12-15, Nico) Excepción: **Wait** no se transpone, se redibujó vertical. Transpuesto, su W quedaba de
     costado. Es la misma W, 4 columnas más angosta para que entre, con el héroe debajo (en la 9.ª fila desde abajo); se sigue resolviendo en 1 paso
     (esperar).
+- ✅ (2026-12-17, Nico) **Tamaño en la pantalla**: el tablero ocupa lo que deja el resto, para que todo se vea sin
+  scroll, pero **nunca con celdas de menos de 12 px**. Si en una pantalla baja no entra (sobre todo en el editor, con
+  sus controles), la página scrollea. La columna del juego es al menos tan ancha como un celular (400 px, o la
+  pantalla si es más angosta), con el tablero centrado: si siguiera el ancho del tablero, en una pantalla baja los
+  controles se apilaban, ocupaban más alto y el tablero del editor se achicaba hasta desaparecer.
 - Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre).
   En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). En `chase/` existía
   la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
@@ -263,6 +268,14 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
   el nombre para agregarte, o "cancelar" para no registrarte. ✅ Hasta **10 entradas** por puzzle, de menos a más
   pasos; en un empate queda primero el que llegó antes. La de los presets también se guarda (el preset no).
   ✅ Se puede **ver siempre**, aunque no hayas resuelto el puzzle (si nadie lo resolvió, aparece vacía).
+- ✅ (2026-12-17, Nico) **Filtro de la lista**: debajo del puzzle del día, una barra de botones unidos para ver
+  todos (*Todos*, el que arranca elegido) o un solo tipo: *Míos*, *Recibidos* (los que llegaron por link) o
+  *Predefinidos*. Se elige uno a la vez.
+  - Solo aparecen los tipos que tienen puzzles. Si hay uno solo, no hay barra: no habría nada que filtrar. Si el
+    tipo elegido se queda sin puzzles (por ejemplo, al borrar el último), vuelve a *Todos*.
+  - Se recuerda mientras la app está abierta (al cerrar y volver a abrir la lista); al cargar la página vuelve a
+    *Todos*.
+  - Con un solo tipo elegido, su sección conserva el título, igual que con *Todos*.
 - Presets conocidos: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways,
   El Renegau, Taxi!!, Walk (codificados en `chase/puzzle.py` y `Puzzles.txt`).
 
@@ -273,18 +286,26 @@ Como en la Palm, funciona como un programa de dibujo:
 - ✅ Poner un objeto en una celda ocupada **reemplaza** lo que había.
 - Una **goma** para quitar un objeto.
 - El **héroe es único**: al ponerlo en una celda se quita de donde estaba.
-- **Relleno al azar**: pedir que se coloquen X objetos de un tipo en celdas vacías al azar, para arrancar rápido
-  diseños con muchos enemigos y después hacer el ajuste fino. ✅ Sirve para **cualquier objeto salvo el héroe**
-  (es único: se pone con el pincel).
-- **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado).
+- ✅ (2026-12-17, Nico) Los pinceles y la goma van **en una sola fila**, todos del mismo ancho (la goma, con un ícono).
+- ✅ (2026-12-17, Nico) **Sin relleno al azar.** Antes se podía pedir que se colocaran X objetos de un tipo en celdas
+  vacías al azar; se sacó del editor. El motor lo sigue usando para generar puzzles.
+- **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado). ✅ (2026-12-17, Nico) En el
+  editor se llama **Empieza con** y va en una fila: son las herramientas con las que empieza el héroe. No es lo mismo
+  que los pinceles de herramientas, que las ponen en el tablero para que el héroe las junte. Se queda porque 6 de los
+  12 predefinidos empiezan con un teleport guiado.
 - **Probar** ("play") en cualquier momento.
 - **Título y descripción.** ✅ El **autor** es un texto más del puzzle: la UI recuerda el último nombre usado y lo
-  propone.
+  propone. ✅ (2026-12-17, Nico) Los tres se escriben **en inputs arriba del tablero**, sin un formulario aparte: el
+  título y el autor en un renglón (el título más ancho), y la descripción debajo, en una línea. Al salir de un campo se le
+  sacan los espacios de los costados.
 - ✅ **El editor solo arma tableros válidos** por construcción: un único héroe, un objeto por celda, solo herramientas
   sin azar y stock entre 0 y `MAX_TOOL_STOCK`. Lo que sí puede faltar mientras se edita (el héroe o los enemigos) deja
   al puzzle como borrador: se guarda, pero no se juega ni se comparte. El motor igual valida todo
   (`puzzleProblems`), para defenderse de un link armado a mano o de un error nuestro al guardar.
-- ✅ La solución del autor se graba al resolverlo jugando desde el editor (queda la mejor). Si después se modifica
+- ✅ La solución del autor se graba al resolverlo jugando desde el editor (queda la mejor). ✅ (2026-12-17, Nico) **No
+  se graba sola**: si es mejor que la grabada, al resolverlo aparece el botón *Grabar solución* (graba y vuelve al
+  editor); si no es mejor, el botón es *Volver al editor*. Para no grabarla: *Reiniciar*, o *Volver al editor* desde
+  el menú. Si después se modifica
   el tablero **o el stock**, esa solución deja de valer y el puzzle vuelve a ser borrador hasta resolverlo de nuevo.
   Cambiar el título, el autor o la descripción no la borra.
 
@@ -478,6 +499,11 @@ Otros elementos de UI de `chase/`: pantalla de título, panel de instrucciones, 
 pantalla completa. Es **breve**, solo para poder jugar: el objetivo en tres frases, los gestos (deslizar, deslizar
 largo, tocar, doble toque) y, debajo, el ícono de cada herramienta con lo que hace en una línea. Se cierra con ×,
 Esc o `H`.
+
+✅ (2026-12-17, Nico) **Ayuda del editor**: en el editor, un botón **?** al lado de *Solución* abre otro modal de
+pantalla completa, *Cómo usar el editor*. También **breve**: una frase de qué se hace (dibujar, resolver, guardar), qué
+hacen los pinceles, *Empieza con*, *Probar* y *Guardar*, y que cambiar el tablero o *Empieza con* borra la solución
+grabada. Se cierra con ×, Esc o `H`.
 
 ✅ (2026-12-16, Nico) **Las teclas solo se muestran con mouse** (en la computadora): en una pantalla táctil no hay
 teclado, así que en el celular no aparecen en ningún lado (menú, botones de herramientas, replay, *How to play*).

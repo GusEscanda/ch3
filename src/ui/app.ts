@@ -5,13 +5,13 @@
 import { Tool } from '../engine/constants';
 import {
   editCopy,
-  fillRandom,
   newPuzzle,
   placeObject,
   recordSolution,
   removeObject,
   setTexts,
   setToolStock,
+  type PuzzleTexts,
 } from '../engine/editor';
 import { newFreeGame, nextLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
@@ -40,7 +40,7 @@ import {
 import { BoardView, sleep, STEP_MS, type AimPointer } from './boardView';
 import { Daily, dayName, todayKey } from './daily';
 import { EditorView } from './editorView';
-import { HelpView } from './helpView';
+import { editorHelp, HelpView, howToPlay } from './helpView';
 import { lang, otherLang, t } from './i18n';
 import { ReplayView } from './replayView';
 import { Hud, type MessageButton, type Stat } from './hud';
@@ -143,12 +143,14 @@ export class App {
   private dailyBannerOff = loadDailyBannerClosed();
   private readonly board: BoardView;
   private readonly hud: Hud;
+  private readonly editorTexts: HTMLElement;
   private readonly editorControls: HTMLElement;
   private readonly editor: EditorView;
   private readonly replayControls: HTMLElement;
   private readonly replayView: ReplayView;
   private readonly libraryView: LibraryView;
   private readonly helpView: HelpView;
+  private readonly editorHelpView: HelpView;
   private readonly gameEl: HTMLElement;
   private readonly sound = new Sound();
 
@@ -160,6 +162,7 @@ export class App {
           <div class="stats"></div>
           <div class="actions"><div class="menu" hidden></div></div>
         </header>
+        <div class="editor-texts" hidden></div>
         <div class="board-wrap">
           <div class="board"></div>
           <div class="banner" hidden></div>
@@ -174,7 +177,8 @@ export class App {
         <nav class="controls replay" hidden></nav>
       </div>
       <div class="library-screen" hidden></div>
-      <dialog class="help-screen"></dialog>`;
+      <dialog class="help-screen game-help"></dialog>
+      <dialog class="help-screen editor-help"></dialog>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     document.documentElement.lang = lang;
     $('.hint').textContent = t.hint;
@@ -201,14 +205,15 @@ export class App {
       onSwipeLine: () => this.toggleSwipeLine(),
       onLanguage: () => this.changeLanguage(),
       onHelp: () => this.helpView.show(),
+      onEditorHelp: () => this.editorHelpView.show(),
       onAimConfirm: () => this.confirmAim(),
       onAimCancel: () => this.setAiming(false),
     });
+    this.editorTexts = $('.editor-texts');
     this.editorControls = $('.controls.editor');
-    this.editor = new EditorView(this.editorControls, {
-      onFill: (brush, count) => this.changePuzzle((puzzle) => fillRandom(puzzle, brush, count, randomSeed())),
+    this.editor = new EditorView(this.editorTexts, this.editorControls, {
+      onTexts: (texts) => this.changeTexts(texts),
       onStock: (tool, count) => this.changePuzzle((puzzle) => setToolStock(puzzle, tool, count)),
-      onTexts: () => this.editTexts(),
       onTest: () => this.testPuzzle(),
       onSave: () => this.savePuzzle(),
       onClose: () => this.closeEditor(),
@@ -239,7 +244,8 @@ export class App {
       onNew: closing(() => this.openEditor()),
       onClose: () => this.hideLibrary(),
     });
-    this.helpView = new HelpView(root.querySelector('dialog')!);
+    this.helpView = new HelpView(root.querySelector('dialog.game-help')!, t.howToPlay, howToPlay());
+    this.editorHelpView = new HelpView(root.querySelector('dialog.editor-help')!, t.editorHelpTitle, editorHelp());
     document.addEventListener('keydown', (event) => this.onKey(event));
     document.addEventListener('keyup', (event) => this.heldArrows.delete(event.code));
     window.addEventListener('blur', () => this.heldArrows.clear());
@@ -269,10 +275,12 @@ export class App {
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-    if (this.helpView.isOpen) {
+    // A help open: Esc or H closes it, the other keys do nothing
+    const help = [this.helpView, this.editorHelpView].find((view) => view.isOpen);
+    if (help) {
       if (event.code === 'Escape' || event.code === 'KeyH') {
         event.preventDefault();
-        this.helpView.hide();
+        help.hide();
       }
       return;
     }
@@ -871,34 +879,11 @@ export class App {
     this.renderEdit();
   }
 
-  private editTexts(): void {
+  // On each key: the board isn't drawn again, the texts don't change it
+  private changeTexts(texts: Partial<PuzzleTexts>): void {
     if (!this.edit) return;
-    const { title, author, description } = this.edit.puzzle;
-    const field = <K extends 'input' | 'textarea'>(tag: K, value: string, placeholder: string) => {
-      const el = document.createElement(tag);
-      el.value = value;
-      el.placeholder = placeholder;
-      return el;
-    };
-    const titleEl = field('input', title, t.title);
-    const authorEl = field('input', author, t.author);
-    const descriptionEl = field('textarea', description, t.description);
-    descriptionEl.rows = 3;
-    this.hud.showMessage(t.puzzleTexts, {
-      content: [titleEl, authorEl, descriptionEl],
-      buttons: [
-        {
-          label: t.ok,
-          onClick: () => {
-            this.hud.hideMessage();
-            const texts = { title: titleEl.value.trim(), author: authorEl.value.trim(), description: descriptionEl.value.trim() };
-            this.changePuzzle((puzzle) => setTexts(puzzle, texts));
-          },
-        },
-        { label: t.cancel, onClick: () => this.hud.hideMessage() },
-      ],
-    });
-    titleEl.focus();
+    this.edit = { ...this.edit, puzzle: setTexts(this.edit.puzzle, texts), dirty: true };
+    this.refresh();
   }
 
   private testPuzzle(): void {
@@ -922,19 +907,24 @@ export class App {
     this.renderEdit();
   }
 
-  // Solving it while testing records the solution, if it's better than the one it had
+  // Solving it while testing offers to record the solution, if it's better than the one it had. Not recording it:
+  // Restart, or Back to editor in the menu.
   private solvedInEditor(edit: EditSession, actions: Action[]): void {
     const recorded = recordSolution(edit.puzzle, actions);
     let text = t.solvedIn(t.steps(actions.length));
-    if (recorded !== edit.puzzle) {
-      this.edit = { ...edit, puzzle: recorded, dirty: true };
-      text += `\n${t.solutionRecorded}`;
-    } else if (edit.puzzle.solution) {
+    if (recorded === edit.puzzle && edit.puzzle.solution) {
       text += `\n${t.recordedIsBetter(t.steps(edit.puzzle.solution.length))}`;
     }
+    const record = () => {
+      this.edit = { ...edit, puzzle: recorded, dirty: true };
+      this.backToEditor();
+      this.hud.showMessage(t.solutionRecorded, { ms: LEVEL_MESSAGE_MS * 2 });
+    };
     const showSolved = () => this.hud.showMessage(text, { buttons });
     const buttons: MessageButton[] = [
-      { label: t.backToEditor, onClick: () => this.backToEditor() },
+      recorded === edit.puzzle
+        ? { label: t.backToEditor, onClick: () => this.backToEditor() }
+        : { label: t.recordSolution, onClick: record },
       { label: t.replay, onClick: () => this.startReplay(edit.puzzle, actions, showSolved) },
       { label: t.restart, onClick: () => this.restartPuzzle() },
     ];
@@ -1069,6 +1059,7 @@ export class App {
 
   private refresh(): void {
     this.editorControls.hidden = !this.editing || this.replay !== undefined;
+    this.editorTexts.hidden = this.editorControls.hidden;
     this.replayControls.hidden = this.replay === undefined;
     let stats: Stat[];
     if (this.replay) {
@@ -1080,9 +1071,9 @@ export class App {
       ];
       this.replayView.update(index, actions.length, playing);
     } else if (this.edit && this.editing) {
+      // The title is in its input, over the board; save shows if there are changes
       const { puzzle, dirty } = this.edit;
       stats = [
-        { label: t.editing, value: `${puzzle.title || t.untitled}${dirty ? ' *' : ''}`, fill: true },
         { label: t.foes, value: puzzle.objects.filter((obj) => obj.kind === ObjectKind.FOE).length },
         { label: t.solution, value: puzzle.solution ? t.steps(puzzle.solution.length) : t.noSolution },
       ];
@@ -1137,6 +1128,7 @@ export class App {
       sound: this.sound.enabled,
       swipeLine: this.swipeLine,
       banner: this.dailyBannerShowing(),
+      editorHelp: this.editing && this.replay === undefined,
     });
     this.board.setAim(aim);
     this.board.setSwipeLine(playing && this.swipeLine ? { walk: this.walk } : undefined);
@@ -1229,7 +1221,8 @@ function preventDoubleTapZoom(): void {
 }
 
 // Keeps --reserve (style.css) up to date: the height of the page but the board, so that the board takes what's left
-// of the screen and everything else shows without scrolling. Measured each time the game changes size.
+// of the screen and everything else shows without scrolling (unless the board would be smaller than its minimum, in
+// style.css). Measured each time the game changes size.
 function fitBoard(game: HTMLElement, board: HTMLElement): void {
   const BOTTOM_GAP = 8; // under the last row of buttons
   const root = document.documentElement;

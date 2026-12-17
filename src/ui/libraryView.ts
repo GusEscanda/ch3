@@ -1,5 +1,6 @@
-// The puzzle library, a screen of its own: the puzzle of the day on top, then own puzzles, received ones and presets,
-// each with a small picture of its board, what it is and its actions (behind ⋮). Tapping a puzzle plays it.
+// The puzzle library, a screen of its own: the puzzle of the day on top, then a filter, and own puzzles, received
+// ones and presets, each with a small picture of its board, what it is and its actions (behind ⋮). Tapping a puzzle
+// plays it.
 // Built with textContent, not innerHTML: titles and names come from links, anyone could have written them.
 import { newPuzzle } from '../engine/editor';
 import { libraryEntries, type Library, type LibraryEntry, type PuzzleOrigin } from '../engine/library';
@@ -28,6 +29,9 @@ const SECTIONS: { origin: PuzzleOrigin; name: string }[] = [
   { origin: 'preset', name: t.presets },
 ];
 
+// What the list shows: every section, or only one
+type Filter = PuzzleOrigin | 'all';
+
 const THUMB_CELL = 2; // px per cell in the picture of the board
 const THUMB_COLORS: Record<string, string> = {
   [ObjectKind.HERO]: '#8fd88a',
@@ -40,6 +44,9 @@ export class LibraryView {
   private readonly el: HTMLElement;
   private readonly list: HTMLElement;
   private readonly handlers: LibraryHandlers;
+  private readonly sections = document.createElement('div'); // the sections the filter shows
+  private entries: LibraryEntry[] = [];
+  private filter: Filter = 'all'; // kept while the app is open: loading the page shows all again
   private openActions: HTMLElement | undefined; // the actions of one puzzle, open
   private daily: HTMLElement | undefined; // the section of the puzzle of the day
 
@@ -69,21 +76,13 @@ export class LibraryView {
 
   // daily: today's puzzle of the day, or undefined if it isn't made (makingDaily: it's being made)
   show(library: Library, daily: DailyRecord | undefined, makingDaily: boolean): void {
-    const entries = libraryEntries(library);
-    this.openActions = undefined;
+    this.entries = libraryEntries(library);
     this.daily = this.dailySection(daily, makingDaily);
-    this.list.replaceChildren(
-      this.daily,
-      ...SECTIONS.flatMap(({ origin, name }) => {
-        const items = entries.filter((entry) => entry.origin === origin);
-        if (items.length === 0) return [];
-        const section = document.createElement('section');
-        const h2 = document.createElement('h2');
-        h2.textContent = name;
-        section.append(h2, ...items.map((entry) => this.entryItem(entry)));
-        return [section];
-      }),
-    );
+    // Only the kinds the library has; with only one, there's nothing to filter
+    const kinds = SECTIONS.filter(({ origin }) => this.entries.some((entry) => entry.origin === origin));
+    if (kinds.length < 2 || !kinds.some(({ origin }) => origin === this.filter)) this.filter = 'all';
+    this.list.replaceChildren(this.daily, ...(kinds.length < 2 ? [] : [this.filterBar(kinds)]), this.sections);
+    this.showSections();
     this.el.hidden = false;
     this.el.scrollTop = 0;
   }
@@ -107,6 +106,43 @@ export class LibraryView {
     note.textContent = text;
     this.list.before(note);
     setTimeout(() => note.remove(), 1500);
+  }
+
+  // One button per kind and one for all of them; only one pressed
+  private filterBar(kinds: typeof SECTIONS): HTMLElement {
+    const bar = document.createElement('div');
+    bar.className = 'library-filter';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', t.show);
+    const button = (filter: Filter, name: string) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name;
+      b.setAttribute('aria-pressed', String(filter === this.filter));
+      b.addEventListener('click', () => {
+        this.filter = filter;
+        for (const other of bar.children) other.setAttribute('aria-pressed', String(other === b));
+        this.showSections();
+      });
+      return b;
+    };
+    bar.append(button('all', t.all), ...kinds.map(({ origin, name }) => button(origin, name)));
+    return bar;
+  }
+
+  private showSections(): void {
+    this.openActions = undefined;
+    this.sections.replaceChildren(
+      ...SECTIONS.flatMap(({ origin, name }) => {
+        const items = this.entries.filter((entry) => entry.origin === origin);
+        if (items.length === 0 || (this.filter !== 'all' && this.filter !== origin)) return [];
+        const section = document.createElement('section');
+        const h2 = document.createElement('h2');
+        h2.textContent = name;
+        section.append(h2, ...items.map((entry) => this.entryItem(entry)));
+        return [section];
+      }),
+    );
   }
 
   private entryItem(entry: LibraryEntry): HTMLElement {

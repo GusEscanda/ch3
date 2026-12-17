@@ -27,6 +27,7 @@ export const ICONS = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   language: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/>',
+  eraser: '<path d="M7 21l-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21"/><path d="M22 21H7"/><path d="M5 11l9 9"/>',
 };
 export const icon = (paths: string) =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -46,6 +47,7 @@ export type HudHandlers = {
   onSwipeLine: () => void;
   onLanguage: () => void;
   onHelp: () => void;
+  onEditorHelp: () => void;
   onAimConfirm: () => void;
   onAimCancel: () => void;
 };
@@ -72,10 +74,12 @@ export type HudData = {
   sound: boolean;
   swipeLine: boolean; // the option that shows the line of the swipe
   banner: boolean; // the banner of the puzzle of the day
+  editorHelp: boolean; // editing: the button of its help, after the stats
 };
 
 export class Hud {
   private readonly stats: HTMLElement;
+  private readonly editorHelpButton: HTMLButtonElement; // after the stats, while editing
   private readonly message: HTMLElement;
   private readonly banner: HTMLElement;
   private readonly play: HTMLElement; // the hint and the tools, or the aim panel in their place
@@ -98,6 +102,8 @@ export class Hud {
   constructor(root: HTMLElement, handlers: HudHandlers) {
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     this.stats = $('.stats');
+    this.editorHelpButton = iconButton(this.stats, ICONS.help, t.editorHelpTitle);
+    this.editorHelpButton.addEventListener('click', handlers.onEditorHelp);
     this.message = $('.message');
     this.banner = $('.banner');
     this.play = $('.play');
@@ -204,6 +210,7 @@ export class Hud {
         return stat;
       }),
     );
+    if (data.editorHelp) this.stats.append(this.editorHelpButton);
     this.restartButton.hidden = !data.puzzle;
     this.undoButton.hidden = !data.puzzle;
     this.undoButton.disabled = !data.undo;

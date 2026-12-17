@@ -156,7 +156,12 @@ Las versiones definitivas de lo que los fronts mínimos (3b y 3e) hacen de forma
 afuera (ver la sección 7 de las reglas). La lógica la da el motor (3a y 3d): la UI muestra, recibe los clics y guarda
 en localStorage. El issue #5 es el índice; las tareas (2026-12-07):
 - #19 **Biblioteca**: presets, propios y recibidos; jugar, editar, borrar y compartir; guardar el tablero actual.
+  Hecho (2026-12-17, rama `library-filter`): el filtro de la lista por tipo (sección 7 de las reglas).
 - #20 **Editor**: pinceles (pintar arrastrando), goma, relleno al azar, stock, textos, probar y grabar la solución.
+  Hecho (2026-12-17, rama `library-filter`): el tablero del editor ya no se achica hasta desaparecer en una pantalla
+  baja (tamaño mínimo, sección 2 de las reglas). Los textos son inputs arriba del tablero, los pinceles van en una
+  fila, el stock se llama "Empieza con" y se sacó el relleno al azar (sección 7 de las reglas). Falta de #20:
+  pintar arrastrando, mostrar por qué un borrador no se puede jugar y diálogos propios en vez de `confirm()`.
 - #21 **Jugar un puzzle**: tarjeta de inicio, resuelto, mejores marcas, deshacer y replay.
 - #22 **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - #23 **Diseño** de las pantallas y orientación (P6, que afecta a todo: conviene decidirla primero).
