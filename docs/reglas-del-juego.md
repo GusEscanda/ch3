@@ -229,6 +229,33 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
   no matarte). Complica las reglas y haría que el número de seguridad deje de ser honesto.
 - Fin: el héroe muere. Cualquier acción posterior pregunta "¿Nueva partida?".
 
+### Código de nivel ✅ (2026-12-17, Nico)
+
+Copiar un nivel del modo libre como un código corto, para volver a jugarlo o pasárselo a otro.
+
+- **Con la semilla de la partida no alcanza.** Cada nivel sale del estado del generador al terminar el anterior, y el
+  teleport común (al azar) lo hace avanzar. Con la semilla inicial se recrea el nivel 1, pero el 7 depende de cuántos
+  teleports al azar se usaron en los niveles 1 a 6. Además, cada nivel empieza con las herramientas juntadas antes.
+- **Qué lleva el código:** el **nivel**, la **semilla con que se armó ese nivel** (en base 36, como número sin signo)
+  y el **stock al empezarlo**, una cifra por herramienta: bomba chica, bomba grande, teleport seguro y teleport guiado
+  (el común es infinito). Por ejemplo `7-21i3v9-3120`. Lo arman `encodeLevel` / `decodeLevel` (`levelCode.ts`);
+  el estado de cada nivel guarda con qué se armó (`levelStart`) y `startLevel` (`freeMode.ts`) lo vuelve a armar.
+- **Qué recrea:** el mismo tablero con el mismo stock; hasta los teleports al azar caen igual si se usan en el mismo
+  momento. Al superarlo, sigue al nivel siguiente como una partida normal.
+- **Copiarlo:** un botón *Compartir* (ícono de flecha curva y texto, con borde y sin fondo) al lado de *Seguridad*, en
+  la fila de los datos de arriba (solo en modo libre, también después de perder), arma un link `#l=<código>` y se
+  comparte como un puzzle: con el menú de compartir en el celular, copiado en la computadora. Mensaje: "Nivel 7 ·
+  Chase".
+- **Recrearlo:** abrir el link empieza un juego libre en ese nivel, con una tarjeta "Nivel 7 / Nivel compartido: no
+  cuenta para tu récord" y *Jugar*. No hay un campo para escribir el código a mano.
+- **Una partida recreada no cuenta para el récord** (*Best*): el código se puede editar a mano (ponerse 5 bombas) y el
+  mismo nivel se puede jugar todas las veces que se quiera. **El puntaje empieza en 0.**
+- **Si cambia cómo se arman los niveles** (enemigos por nivel, herramientas en el piso, tamaño del tablero), los
+  códigos viejos dan otro nivel. Se acepta, como con el puzzle del día.
+- Distinto de *Guardar tablero*, que guarda el tablero como está en ese momento y lo convierte en un puzzle (sin azar).
+- 💡 Idea para después: *Reintentar nivel* en la tarjeta de *Fin del juego*, con el código del nivel en que moriste.
+  Cambia el modo libre (perder deja de ser definitivo): se decide aparte.
+
 ## 7. Modo puzzle
 
 ### Qué es un puzzle
@@ -266,6 +293,10 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
     copia solo el link al portapapeles y avisa "Enlace copiado" abajo de la pantalla. Si no se puede ninguna de las dos
     (por ejemplo, en una página sin https), un diálogo del juego muestra el link seleccionado, con *Copiar* si el
     navegador puede copiar.
+  - ✅ (2026-12-17, Nico) **El link apunta a la página donde corre el juego**, no a una dirección fija: en el sitio
+    publicado, al sitio publicado; en el servidor de desarrollo, a ese servidor (así se prueba lo que todavía no está
+    publicado). Desde el teléfono en la red local la dirección es `192.168…`, que WhatsApp no convierte en un link
+    para tocar.
   - ✅ (2026-12-17, Nico) **Borrar** pide confirmación en un diálogo del juego, no en el del navegador: "¿Borrar
     "Título"? No se puede deshacer.", con *Cancelar* y *Borrar* (en rojo). Esc también cancela; tocar afuera no lo
     cierra.
@@ -518,6 +549,19 @@ Otros elementos de UI de `chase/`: pantalla de título, panel de instrucciones, 
 pantalla completa. Es **breve**, solo para poder jugar: el objetivo en tres frases, los gestos (deslizar, deslizar
 largo, tocar, doble toque) y, debajo, el ícono de cada herramienta con lo que hace en una línea. Se cierra con ×,
 Esc o `H`.
+
+✅ (2026-12-17, Nico) **El logo vuelve al inicio**: tocar *Chase.* (arriba a la izquierda) empieza un juego libre
+nuevo, lo mismo que se ve al abrir el juego, desde cualquier modo (un puzzle, el editor, una repetición). Si hay un juego
+libre en curso (ya se movió y no terminó), primero pregunta en un diálogo del juego ("¿Empezar un juego nuevo? Se
+pierde el que estás jugando."), porque el logo es fácil de tocar sin querer. Del editor con cambios sin guardar
+pregunta si descartarlos, como al cerrarlo.
+
+✅ (2026-12-17, Nico) **Cómo se explican los puzzles**: no hay una ayuda aparte para los puzzles. *How to play* dice,
+en una frase después del objetivo, que hay dos formas de jugar (la libre, nivel tras nivel, y los *Puzzles*, tableros
+fijos para resolver en la menor cantidad de pasos). Y la tarjeta que presenta un puzzle al empezarlo (de la
+biblioteca, de un link o el del día) dice el objetivo debajo, más chico, **solo la primera vez** que se juega un
+puzzle en ese navegador: "Elimina a todos los enemigos en la menor cantidad de pasos." Se recuerda en
+`localStorage`; si no se puede guardar, aparece siempre.
 
 ✅ (2026-12-17, Nico) **Ayuda del editor**: en el editor, un botón **?** al lado de *Solución* abre otro modal de
 pantalla completa, *Cómo usar el editor*. También **breve**: una frase de qué se hace (dibujar, resolver, guardar), qué

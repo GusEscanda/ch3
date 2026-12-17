@@ -27,9 +27,12 @@ const en = {
   restartTitle: 'Restart the puzzle (R)',
   backToEditor: 'Back to editor',
   newGame: 'New game',
+  homeTitle: 'Back to the start',
+  newGameConfirm: "Start a new game?\nYou'll lose this one.",
   puzzleOfTheDay: 'Puzzle of the Day',
   puzzles: 'Puzzles',
   saveBoard: 'Save board',
+  shareLevel: 'Share level',
   soundOn: 'Sound on',
   soundOff: 'Sound off',
   swipeLineOn: 'Swipe line on',
@@ -74,6 +77,9 @@ const en = {
   youDied: 'You died',
   gameOver: 'Game over',
   levelCleared: (level: number) => `Level ${level} cleared!`,
+  levelName: (level: number) => `Level ${level}`, // in the message that shares a level
+  sharedLevel: (level: number) => `Level ${level}\nA shared level: it doesn't count for your best score.`,
+  invalidLevelLink: 'Invalid level link',
   savedBoardTitle: (title: string, step: number) => `${title}, step ${step}`,
   levelBoardTitle: (level: number, step: number) => `Level ${level}, step ${step}`,
   savedAs: (title: string) => `Saved to the library as "${title}"`,
@@ -82,6 +88,7 @@ const en = {
   solvedBy: (author: string, solved: string) => `by ${author}, ${solved}`,
   introSolvedIn: (steps: string) => `solved in ${steps}`,
   notSolvedYet: 'not solved yet',
+  puzzleGoal: 'Get rid of all the foes in as few steps as you can.',
   solvedIn: (steps: string) => `Solved in ${steps}!`,
   authorDidIt: (steps: number) => `The author did it in ${steps}`,
   madeBestScores: 'You made the best scores:',
@@ -168,6 +175,9 @@ const en = {
   helpIntro:
     'With every move you make, the foes take a step toward you. Make them crash into each other or into the fire. ' +
     'If they touch you, you lose.',
+  helpModes:
+    'There are two ways to play: The free game, level after level, and Puzzles, fixed boards to solve in as few ' +
+    'steps as you can.',
   helpMoves: [
     ['Swipe', 'move'],
     ['Long swipe', 'walk'],
@@ -216,9 +226,12 @@ const es: Texts = {
   restartTitle: 'Reiniciar el puzzle (R)',
   backToEditor: 'Volver al editor',
   newGame: 'Juego nuevo',
+  homeTitle: 'Volver al inicio',
+  newGameConfirm: '¿Empezar un juego nuevo?\nSe pierde el que estás jugando.',
   puzzleOfTheDay: 'Puzzle del día',
   puzzles: 'Puzzles',
   saveBoard: 'Guardar tablero',
+  shareLevel: 'Compartir nivel',
   soundOn: 'Sonido activado',
   soundOff: 'Sonido desactivado',
   swipeLineOn: 'Línea del gesto activada',
@@ -261,6 +274,9 @@ const es: Texts = {
   youDied: 'Moriste',
   gameOver: 'Fin del juego',
   levelCleared: (level) => `¡Nivel ${level} superado!`,
+  levelName: (level) => `Nivel ${level}`,
+  sharedLevel: (level) => `Nivel ${level}\nNivel compartido: no cuenta para tu récord.`,
+  invalidLevelLink: 'El enlace del nivel no es válido',
   savedBoardTitle: (title, step) => `${title}, paso ${step}`,
   levelBoardTitle: (level, step) => `Nivel ${level}, paso ${step}`,
   savedAs: (title) => `Guardado en la biblioteca como "${title}"`,
@@ -268,6 +284,7 @@ const es: Texts = {
   solvedBy: (author, solved) => `de ${author}, ${solved}`,
   introSolvedIn: (steps) => `resuelto en ${steps}`,
   notSolvedYet: 'aún sin resolver',
+  puzzleGoal: 'Elimina a todos los enemigos en la menor cantidad de pasos.',
   solvedIn: (steps) => `¡Resuelto en ${steps}!`,
   authorDidIt: (steps) => `El autor lo hizo en ${steps}`,
   madeBestScores: 'Entraste en las mejores marcas:',
@@ -349,6 +366,9 @@ const es: Texts = {
   helpIntro:
     'Con cada jugada que haces, los enemigos dan un paso hacia ti. Hazlos chocar entre sí o contra el fuego. ' +
     'Si te tocan, pierdes.',
+  helpModes:
+    'Hay dos formas de jugar: el juego libre, nivel tras nivel, y los Puzzles, tableros fijos para resolver en la ' +
+    'menor cantidad de pasos.',
   helpMoves: [
     ['Desliza', 'moverte'],
     ['Desliza largo', 'caminar'],

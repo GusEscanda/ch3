@@ -2,7 +2,15 @@
 import { Settings, Tool } from './constants';
 import { addToStock, createGame } from './game';
 import { Rng } from './random';
-import { GameStatus, ObjectKind, type GameEvent, type GameState, type ObjectSpec, type Pos } from './types';
+import {
+  GameStatus,
+  ObjectKind,
+  type GameEvent,
+  type GameState,
+  type LevelStart,
+  type ObjectSpec,
+  type Pos,
+} from './types';
 
 // Tools that can lie on the floor in free mode (the common teleport is infinite, so it's never dropped)
 const FLOOR_TOOLS = [Tool.SMALL_BOMB, Tool.BIG_BOMB, Tool.SAFE_TELEPORT, Tool.GUIDED_TELEPORT] as const;
@@ -12,7 +20,14 @@ export function foeCount(level: number): number {
 }
 
 export function newFreeGame(seed: number): GameState {
-  return createLevel(1, new Rng(seed), { ...Settings.INIT_TOOL_STOCK }, 0);
+  return createLevel(1, seed, { ...Settings.INIT_TOOL_STOCK }, 0);
+}
+
+// A free mode game that starts at a level made before (its levelStart, sent as a level code): the same board, the
+// same stock and, if the same moves are played, the same random teleports. The score starts at 0.
+export function startLevel({ level, seed, toolStock }: LevelStart): GameState {
+  if (!(Number.isInteger(level) && level >= 1)) throw new Error(`Invalid level: ${level}`);
+  return createLevel(level, seed, toolStock, 0);
 }
 
 // Goes on to the next level once the board is cleared. The tools left on the floor are collected
@@ -27,11 +42,13 @@ export function nextLevel(state: GameState): { state: GameState; events: GameEve
     addToStock(toolStock, obj.tool);
     events.push({ type: 'toolPicked', id: obj.id, tool: obj.tool });
   }
-  return { state: createLevel(state.level + 1, new Rng(state.rngState), toolStock, state.score), events };
+  return { state: createLevel(state.level + 1, state.rngState, toolStock, state.score), events };
 }
 
 // Hero, foes and floor tools, each in a random cell. A foe can start next to the hero: the hero moves first.
-function createLevel(level: number, rng: Rng, toolStock: GameState['toolStock'], score: number): GameState {
+function createLevel(level: number, seed: number, toolStock: GameState['toolStock'], score: number): GameState {
+  const levelStart: LevelStart = { level, seed: seed | 0, toolStock: { ...toolStock } };
+  const rng = new Rng(seed);
   const rows = Settings.BOARD_ROWS;
   const cols = Settings.BOARD_COLS;
   // For each tool, max(0, int(normal)): with mu = 0 and sigma = 1, ~16% chance of at least one
@@ -49,5 +66,5 @@ function createLevel(level: number, rng: Rng, toolStock: GameState['toolStock'],
     ...cells.slice(0, foes).map((pos): ObjectSpec => ({ kind: ObjectKind.FOE, pos })),
     ...cells.slice(foes).map((pos, i): ObjectSpec => ({ kind: ObjectKind.TOOL, tool: floorTools[i]!, pos })),
   ];
-  return { ...createGame({ rows, cols, objects, toolStock, score, seed: rng.state }), level };
+  return { ...createGame({ rows, cols, objects, toolStock, score, seed: rng.state }), level, levelStart };
 }

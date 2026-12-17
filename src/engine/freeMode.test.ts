@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Settings, Tool } from './constants';
 import { applyAction, boardSafety, createGame } from './game';
-import { foeCount, newFreeGame, nextLevel } from './freeMode';
+import { foeCount, newFreeGame, nextLevel, startLevel } from './freeMode';
 import { parseBoard } from './textBoard';
 import { GameStatus, ObjectKind, type GameState } from './types';
 
@@ -89,6 +89,36 @@ describe('nextLevel', () => {
   it('only works once the board is cleared, in free mode', () => {
     expect(() => nextLevel(newFreeGame(1))).toThrow();
     expect(() => nextLevel({ ...clearedLevel(1), level: undefined })).toThrow();
+  });
+});
+
+describe('startLevel', () => {
+  it('makes the first level of a game again', () => {
+    const game = newFreeGame(9);
+    expect(game.levelStart).toEqual({ level: 1, seed: 9, toolStock: Settings.INIT_TOOL_STOCK });
+    expect(startLevel(game.levelStart!)).toEqual(game);
+  });
+
+  it('makes a later level again, with the stock it started with, from 0 points', () => {
+    const cleared = clearedLevel(3);
+    const { state } = nextLevel(cleared);
+    expect(state.levelStart).toEqual({ level: 4, seed: cleared.rngState, toolStock: state.toolStock });
+    expect(startLevel(state.levelStart!)).toEqual({ ...state, score: 0 });
+  });
+
+  it('gives the same random teleports, if the same moves are played', () => {
+    const { state } = nextLevel(clearedLevel(3));
+    const teleport = { type: 'useTool', tool: Tool.TELEPORT } as const;
+    const original = applyAction(state, teleport).state;
+    const again = applyAction(startLevel(state.levelStart!), teleport).state;
+    expect(again.objects).toEqual(original.objects);
+    expect(again.rngState).toBe(original.rngState);
+  });
+
+  it('only makes a level from 1 on', () => {
+    const toolStock = Settings.INIT_TOOL_STOCK;
+    expect(() => startLevel({ level: 0, seed: 1, toolStock })).toThrow();
+    expect(() => startLevel({ level: 1.5, seed: 1, toolStock })).toThrow();
   });
 });
 
