@@ -99,12 +99,12 @@ export class LibraryView {
     this.daily = section;
   }
 
-  // A short note at the top of the list (like "Link copied") that goes away by itself
+  // A short note (like "Link copied") at the bottom of the screen that goes away by itself
   notice(text: string): void {
     const note = document.createElement('p');
     note.className = 'library-notice';
     note.textContent = text;
-    this.list.before(note);
+    this.el.append(note); // it hides with the library
     setTimeout(() => note.remove(), 1500);
   }
 

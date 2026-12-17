@@ -21,6 +21,7 @@ import {
   addReceived,
   entersBestScores,
   getEntry,
+  libraryEntries,
   removePuzzle,
   updatePuzzle,
   type Library,
@@ -39,6 +40,7 @@ import {
 } from '../engine/types';
 import { BoardView, sleep, STEP_MS, type AimPointer } from './boardView';
 import { Daily, dayName, todayKey } from './daily';
+import { Dialog, type DialogButton } from './dialog';
 import { EditorView } from './editorView';
 import { editorHelp, HelpView, howToPlay } from './helpView';
 import { lang, otherLang, t } from './i18n';
@@ -62,6 +64,12 @@ import {
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
 const DOUBLE_TAP_MS = 250; // a second tap within this time makes a double tap: walk in place
+// A touch screen without a mouse (a phone, a tablet): the same query that hides the keys in style.css
+const TOUCH_SCREEN = 'not all and (hover: hover) and (pointer: fine)';
+// The published game: the links to puzzles point there, wherever they are made. For now (2026-12-17), to try sharing
+// from a phone on the local network: a link to its address (192.168…) didn't come out in WhatsApp as a link to tap.
+const SITE = 'https://gusescanda.github.io/ch3/';
+const GAME_NAME = 'Chase'; // in the message that shares a link: not translated, it's the name
 
 const d = (dr: Delta, dc: Delta): Direction => ({ dr, dc });
 
@@ -137,6 +145,9 @@ export class App {
   private chord: { keys: Set<string>; shift: boolean } | undefined; // arrows pressed, waiting for a second one
   private highScore = loadHighScore();
   private library = loadLibrary();
+  // The links to the puzzles that can be shared, made when the library opens (see share). By puzzle: a puzzle that
+  // changes is a new object, with a link of its own.
+  private readonly links = new WeakMap<Puzzle, string>();
   private readonly daily = new Daily(() => this.dailyChanged());
   // The date (dailyKey) the banner of the puzzle of the day was put away: closed (kept for the day), the puzzle
   // played, or a move of free mode. It shows again the next day, until today's puzzle is solved.
@@ -151,6 +162,7 @@ export class App {
   private readonly libraryView: LibraryView;
   private readonly helpView: HelpView;
   private readonly editorHelpView: HelpView;
+  private readonly dialog: Dialog;
   private readonly gameEl: HTMLElement;
   private readonly sound = new Sound();
 
@@ -178,7 +190,8 @@ export class App {
       </div>
       <div class="library-screen" hidden></div>
       <dialog class="help-screen game-help"></dialog>
-      <dialog class="help-screen editor-help"></dialog>`;
+      <dialog class="help-screen editor-help"></dialog>
+      <dialog class="dialog"></dialog>`;
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     document.documentElement.lang = lang;
     $('.hint').textContent = t.hint;
@@ -234,7 +247,7 @@ export class App {
       onPlay: closing((id) => this.openPuzzle(id)),
       onDaily: closing(() => void this.playDaily()),
       onShare: (id) => void this.share(id),
-      onDelete: (id) => this.deletePuzzle(id),
+      onDelete: (id) => void this.deletePuzzle(id),
       onScores: closing((id) => this.showScores(id, [{ label: t.back, onClick: () => this.showLibrary() }])),
       onEdit: closing((id) => this.openEditor(id)),
       onReplay: closing((id) => {
@@ -246,6 +259,7 @@ export class App {
     });
     this.helpView = new HelpView(root.querySelector('dialog.game-help')!, t.howToPlay, howToPlay());
     this.editorHelpView = new HelpView(root.querySelector('dialog.editor-help')!, t.editorHelpTitle, editorHelp());
+    this.dialog = new Dialog(root.querySelector('dialog.dialog')!);
     document.addEventListener('keydown', (event) => this.onKey(event));
     document.addEventListener('keyup', (event) => this.heldArrows.delete(event.code));
     window.addEventListener('blur', () => this.heldArrows.clear());
@@ -275,15 +289,9 @@ export class App {
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-    // A help open: Esc or H closes it, the other keys do nothing
-    const help = [this.helpView, this.editorHelpView].find((view) => view.isOpen);
-    if (help) {
-      if (event.code === 'Escape' || event.code === 'KeyH') {
-        event.preventDefault();
-        help.hide();
-      }
-      return;
-    }
+    // A modal open (a help, a dialog) takes the keys itself: Esc closes it (only it, not the screen under it), H a help
+    // (it comes here already handled), Enter and Space press its buttons
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
     if (this.libraryView.isOpen) {
       if (event.code === 'Escape' || event.code === 'KeyP') {
         event.preventDefault();
@@ -442,10 +450,11 @@ export class App {
     void this.play({ type: 'useTool', tool: Tool.GUIDED_TELEPORT, target });
   }
 
-  // A swipe moves the hero that way: a short one, one step; a long one walks (a very short one never gets here)
-  private onSwipe({ dr, dc, walk }: { dr: number; dc: number; walk: boolean }): void {
+  // A swipe moves the hero that way (the board tells which of the 8 ways, as its arrow shows): a short one, one step;
+  // a long one walks (a very short one never gets here)
+  private onSwipe({ dir, walk }: { dir: Direction; walk: boolean }): void {
     if (this.replay || this.editing || this.aiming) return;
-    this.move(directionTowards(dr, dc), walk);
+    this.move(dir, walk);
   }
 
   private move(dir: Direction, shift: boolean): void {
@@ -613,6 +622,7 @@ export class App {
     this.hud.hideMessage();
     this.gameEl.hidden = true;
     this.makeDaily(); // if it isn't there: a new day with the app open, or it couldn't be made before
+    this.makeLinks();
     this.libraryView.show(this.library, this.daily.today, this.daily.isMaking);
   }
 
@@ -621,23 +631,80 @@ export class App {
     this.gameEl.hidden = false;
   }
 
-  // Copies the link to the puzzle (it has a solution: the library only offers it then)
+  // The link to the puzzle (it has a solution: the library only offers it then). On a touch screen, with the system's
+  // share menu (WhatsApp, etc.); on a computer, copied. If neither can be done, a dialog shows it. A browser only lets
+  // a page share or copy right in the tap, before any await: that's why the link was made before (makeLinks).
   private async share(id: string): Promise<void> {
     const puzzle = getEntry(this.library, id)?.puzzle;
-    if (!puzzle) return;
-    const link = `${location.origin}${location.pathname}#p=${await encodePuzzle(puzzle)}`;
+    if (!puzzle?.solution) return;
+    const link = this.links.get(puzzle) ?? (await this.linkOf(puzzle));
+    if (matchMedia(TOUCH_SCREEN).matches && 'share' in navigator) {
+      try {
+        // The names of the puzzle and of the game, and the link on a line of its own: one text, the same in every app
+        // (given apart, each app puts them together its own way). The preview of the link has the name and the Ω
+        // (index.html).
+        const name = [puzzle.title, GAME_NAME].filter(Boolean).join(' · ');
+        await navigator.share({ text: `${name}\n${link}` });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return; // the menu was closed
+      }
+    }
     try {
       await navigator.clipboard.writeText(link);
-      if (this.libraryView.isOpen) this.libraryView.notice(t.linkCopied);
-      else this.hud.showMessage(t.linkCopied, { ms: LEVEL_MESSAGE_MS });
+      this.libraryView.notice(t.linkCopied);
     } catch {
-      prompt(t.copyLink, link);
+      this.showLink(link);
     }
   }
 
-  private deletePuzzle(id: string): void {
+  // The link to a puzzle in the published game (#p=<code>, the one openLink opens)
+  private async linkOf(puzzle: Puzzle): Promise<string> {
+    const made = this.links.get(puzzle);
+    if (made !== undefined) return made;
+    const link = `${SITE}#p=${await encodePuzzle(puzzle)}`;
+    this.links.set(puzzle, link);
+    return link;
+  }
+
+  // The links of the puzzles of the library that can be shared, in the background: they are compressed
+  private makeLinks(): void {
+    for (const { puzzle } of libraryEntries(this.library)) {
+      if (puzzle.solution) this.linkOf(puzzle).catch((error: unknown) => console.warn("A link couldn't be made:", error));
+    }
+  }
+
+  // The link in a dialog, selected, to copy it by hand or with Copy (if this browser can: not on a page without https)
+  private showLink(link: string): void {
+    const input = document.createElement('input');
+    input.readOnly = true;
+    input.value = link;
+    input.setAttribute('aria-label', t.copyLink);
+    // All of it, showing its start (http…): selecting it scrolls the field to its end
+    const select = () => {
+      input.select();
+      input.scrollLeft = 0;
+    };
+    const buttons: DialogButton[] = [{ label: t.close }];
+    if ('clipboard' in navigator) {
+      const copy = () =>
+        navigator.clipboard.writeText(link).then(
+          () => {
+            this.dialog.close();
+            this.libraryView.notice(t.linkCopied);
+          },
+          select, // it stays open, to copy it by hand
+        );
+      buttons.push({ label: t.copy, onClick: () => void copy() });
+    }
+    void this.dialog.show(t.copyLink, buttons, [input]);
+    select();
+  }
+
+  // Asking first, in a dialog of the game: it can't be undone
+  private async deletePuzzle(id: string): Promise<void> {
     const title = getEntry(this.library, id)?.puzzle.title || t.untitled;
-    if (!confirm(t.deleteConfirm(title))) return;
+    if (!(await this.dialog.confirm(t.deleteConfirm(title), t.delete))) return;
     this.setLibrary(removePuzzle(this.library, id));
     this.showLibrary();
   }
@@ -1148,12 +1215,6 @@ function arrowsDirection(keys: Set<string>): Direction | undefined {
   }
   if (dr === 0 && dc === 0) return undefined;
   return d(Math.sign(dr) as Delta, Math.sign(dc) as Delta);
-}
-
-// The closest of the 8 directions (45° each)
-function directionTowards(dr: number, dc: number): Direction {
-  const angle = (Math.round(Math.atan2(dr, dc) / (Math.PI / 4)) * Math.PI) / 4;
-  return d(Math.round(Math.sin(angle)) as Delta, Math.round(Math.cos(angle)) as Delta);
 }
 
 // The state after playing the actions from the start of the puzzle

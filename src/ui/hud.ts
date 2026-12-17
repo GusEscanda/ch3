@@ -57,7 +57,8 @@ export type HudHandlers = {
 // it's long it's cut, it doesn't push the others to one more row (that would make the board smaller).
 export type Stat = { label: string; value: string | number; live?: boolean; key?: string; fill?: boolean };
 
-export type MessageButton = { label: string; onClick: (button: HTMLButtonElement) => void };
+// danger: in red, for what can't be undone
+export type MessageButton = { label: string; onClick: (button: HTMLButtonElement) => void; danger?: boolean };
 
 // Aiming the guided teleport: the target chosen so far (none yet) and the objects on the board, for the zoom
 export type AimData = { target: Pos | undefined; objects: BoardObject[] };
@@ -278,22 +279,7 @@ export class Hud {
   // Returns its token, to know later if it's still showing (isShowing).
   showMessage(text: string, options: { content?: Node[]; buttons?: MessageButton[]; ms?: number } = {}): number {
     const token = ++this.messageToken;
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.textContent = text;
-    if (options.content) card.append(...options.content);
-    if (options.buttons) {
-      const row = document.createElement('div');
-      row.className = 'buttons';
-      for (const { label, onClick } of options.buttons) {
-        const b = document.createElement('button');
-        b.textContent = label;
-        b.addEventListener('click', () => onClick(b));
-        row.append(b);
-      }
-      card.append(row);
-    }
-    this.message.replaceChildren(card);
+    this.message.replaceChildren(messageCard(text, options.content, options.buttons));
     this.message.hidden = false;
     if (options.ms) setTimeout(() => token === this.messageToken && this.hideMessage(), options.ms);
     return token;
@@ -309,6 +295,29 @@ export class Hud {
     this.messageToken++;
     this.message.hidden = true;
   }
+}
+
+// A card with a text (one line per \n), what goes under it and its buttons: a message over the board, or a dialog
+// (dialog.ts). textContent, not innerHTML: the texts can have titles of puzzles, which come from links.
+export function messageCard(text: string, content: Node[] = [], buttons: MessageButton[] = []): HTMLElement {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.textContent = text;
+  card.append(...content);
+  if (buttons.length > 0) {
+    const row = document.createElement('div');
+    row.className = 'buttons';
+    for (const { label, onClick, danger } of buttons) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      if (danger) b.className = 'cancel'; // red, as Delete in the library
+      b.addEventListener('click', () => onClick(b));
+      row.append(b);
+    }
+    card.append(row);
+  }
+  return card;
 }
 
 function iconButton(parent: HTMLElement, paths: string, title: string): HTMLButtonElement {

@@ -157,11 +157,18 @@ afuera (ver la sección 7 de las reglas). La lógica la da el motor (3a y 3d): l
 en localStorage. El issue #5 es el índice; las tareas (2026-12-07):
 - #19 **Biblioteca**: presets, propios y recibidos; jugar, editar, borrar y compartir; guardar el tablero actual.
   Hecho (2026-12-17, rama `library-filter`): el filtro de la lista por tipo (sección 7 de las reglas).
+  Hecho (2026-12-17, rama `library-screen`), y con eso #19 queda completo (la pantalla propia, con miniaturas y el
+  puzzle del día, ya estaba): borrar pide confirmación en un diálogo del juego (`src/ui/dialog.ts`, que sirve para
+  reemplazar los otros `confirm()`); compartir abre el menú del sistema en una pantalla táctil y copia el link en la
+  computadora, con un diálogo si no se puede; "Enlace copiado" se ve abajo de la pantalla aunque la lista esté
+  bajada. No se agregan más datos a cada puzzle. Los links se arman al abrir la biblioteca: el navegador del
+  teléfono solo deja compartir o copiar en el momento del toque, y armarlos (comprimirlos) lleva un instante.
 - #20 **Editor**: pinceles (pintar arrastrando), goma, relleno al azar, stock, textos, probar y grabar la solución.
   Hecho (2026-12-17, rama `library-filter`): el tablero del editor ya no se achica hasta desaparecer en una pantalla
   baja (tamaño mínimo, sección 2 de las reglas). Los textos son inputs arriba del tablero, los pinceles van en una
   fila, el stock se llama "Empieza con" y se sacó el relleno al azar (sección 7 de las reglas). Falta de #20:
-  pintar arrastrando, mostrar por qué un borrador no se puede jugar y diálogos propios en vez de `confirm()`.
+  pintar arrastrando, mostrar por qué un borrador no se puede jugar y diálogos propios en vez de `confirm()` (ya
+  está el de `src/ui/dialog.ts`, de #19).
 - #21 **Jugar un puzzle**: tarjeta de inicio, resuelto, mejores marcas, deshacer y replay.
 - #22 **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - #23 **Diseño** de las pantallas y orientación (P6, que afecta a todo: conviene decidirla primero).

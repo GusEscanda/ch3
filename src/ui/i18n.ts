@@ -90,7 +90,8 @@ const en = {
   invalidLink: 'Invalid puzzle link',
   linkCopied: 'Link copied',
   copyLink: 'Copy this link:',
-  deleteConfirm: (title: string) => `Delete "${title}"?`,
+  copy: 'Copy',
+  deleteConfirm: (title: string) => `Delete "${title}"?\nThis can't be undone.`,
 
   // The puzzle of the day
   dailyInvite: 'A new puzzle every day. Can you match the best possible?',
@@ -275,7 +276,8 @@ const es: Texts = {
   invalidLink: 'El enlace del puzzle no es válido',
   linkCopied: 'Enlace copiado',
   copyLink: 'Copia este enlace:',
-  deleteConfirm: (title) => `¿Borrar "${title}"?`,
+  copy: 'Copiar',
+  deleteConfirm: (title) => `¿Borrar "${title}"?\nNo se puede deshacer.`,
 
   dailyInvite: 'Un puzzle nuevo cada día. ¿Puedes igualar lo mejor posible?',
   dailyTitle: (date) => `Puzzle del día ${date}`,

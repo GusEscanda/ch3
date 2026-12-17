@@ -1,6 +1,6 @@
 // Draws the board and animates the events of each turn.
 // Each object is an absolutely positioned <img>; moving it is a CSS transition of its transform.
-import { ObjectKind, type GameEvent, type GameState, type Pos } from '../engine/types';
+import { ObjectKind, type Delta, type Direction, type GameEvent, type GameState, type Pos } from '../engine/types';
 import { DEAD_HERO_IMAGE, FIRE_IMAGE, GUIDED_TARGET_IMAGE, HERO_IMAGE, HERO_MOVING_IMAGE, imageOf } from './images';
 
 export const STEP_MS = 150; // duration of the animation of one turn (keep in sync with --step in style.css)
@@ -8,6 +8,12 @@ const BLAST_MS = STEP_MS; // the flames of a bomb (keep in sync with .flame in s
 const TAP_MAX_PX = 12; // a pointer that moves less than this between down and up is a tap, not a swipe
 const MIN_SWIPE = 1.5; // a swipe shorter than this (in cells) does nothing: shrinking it back cancels it
 const WALK_SWIPE = 0.6; // a swipe this long (a fraction of the board width) walks; a shorter one is one step
+const ARROW_CELLS = 3; // the arrow of a swipe (see drawSwipe) grows up to the center of this cell that way
+// The heads of the arrow, in cells: each of their sides, and between one and the next
+const ARROW_SIDE = 0.5;
+const ARROW_GAP = 0.45;
+const ARROW_ANGLE = (35 * Math.PI) / 180; // between a side and the line
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // What a swipe does: nothing, one step, or walk
 type SwipeKind = 'none' | 'step' | 'walk';
@@ -27,16 +33,18 @@ export class BoardView {
   private aiming = false;
   private readonly target: HTMLImageElement; // the aim of the guided teleport, on the board while there is one
   private swipeLine: { walk: boolean } | undefined; // the line of the swipe, if it shows: whether W is on
-  private readonly line: HTMLElement; // the swipe being made, drawn from the hero as the finger goes
+  // The swipe being made, drawn from the hero (drawSwipe): the way the finger goes and what the swipe does
+  private readonly swipe: SVGSVGElement;
+  private readonly fingerLine: SVGLineElement;
+  private readonly moveArrow: SVGPathElement;
 
-
-  // A tap (or click) gives the cell under it. A swipe (touch or mouse drag) long enough to move gives how far it
-  // went in cells (dc to the right and dr down) and whether it walks. Once the pointer went beyond a tap, it isn't
-  // a tap any more: coming back and lifting it does nothing.
+  // A tap (or click) gives the cell under it. A swipe (touch or mouse drag) long enough to move gives the way it goes
+  // (the closest of the 8 directions: the one its arrow shows) and whether it walks. Once the pointer went beyond a
+  // tap, it isn't a tap any more: coming back and lifting it does nothing.
   constructor(
     el: HTMLElement,
     onCellClick: (pos: Pos) => void,
-    onSwipe: (swipe: { dr: number; dc: number; walk: boolean }) => void,
+    onSwipe: (swipe: { dir: Direction; walk: boolean }) => void,
     onAim: (pointer: AimPointer) => void,
   ) {
     this.el = el;
@@ -47,7 +55,13 @@ export class BoardView {
     this.target.src = GUIDED_TARGET_IMAGE;
     this.target.alt = '';
     this.target.draggable = false;
-    this.line = document.createElement('div');
+    this.swipe = document.createElementNS(SVG_NS, 'svg');
+    this.swipe.setAttribute('class', 'swipe');
+    this.fingerLine = document.createElementNS(SVG_NS, 'line');
+    this.fingerLine.setAttribute('class', 'finger');
+    this.moveArrow = document.createElementNS(SVG_NS, 'path');
+    this.moveArrow.setAttribute('class', 'move');
+    this.swipe.append(this.fingerLine, this.moveArrow); // the arrow over the finger's line
     let start: { id: number; x: number; y: number; aiming: boolean; swiped: boolean } | undefined;
     const cellAt = (x: number, y: number): Pos => {
       const rect = this.el.getBoundingClientRect();
@@ -76,13 +90,13 @@ export class BoardView {
     });
     this.el.addEventListener('pointercancel', () => {
       start = undefined;
-      this.line.remove();
+      this.swipe.remove();
     });
     this.el.addEventListener('pointerup', (event) => {
       if (!start || start.id !== event.pointerId) return;
       const { x, y, aiming, swiped } = start;
       start = undefined;
-      this.line.remove();
+      this.swipe.remove();
       const rect = this.el.getBoundingClientRect();
       const dx = event.clientX - x;
       const dy = event.clientY - y;
@@ -92,8 +106,7 @@ export class BoardView {
       }
       if (swiped || Math.hypot(dx, dy) >= TAP_MAX_PX) {
         const kind = this.swipeKind(dx, dy, rect.width);
-        const cell = rect.width / this.cols;
-        if (kind !== 'none') onSwipe({ dr: dy / cell, dc: dx / cell, walk: kind === 'walk' });
+        if (kind !== 'none') onSwipe({ dir: directionTowards(dy, dx), walk: kind === 'walk' });
         return;
       }
       const row = Math.floor(((y - rect.top) / rect.height) * this.rows);
@@ -114,10 +127,10 @@ export class BoardView {
   }
 
   // Whether the line of the swipe shows (an option of the menu, and only while a swipe moves the hero: not editing
-  // nor in a replay), and whether W is on: then a step walks and the line is thick
+  // nor in a replay), and whether W is on: then a step walks, and its arrow has three heads
   setSwipeLine(line: { walk: boolean } | undefined): void {
     this.swipeLine = line;
-    if (!line) this.line.remove();
+    if (!line) this.swipe.remove();
   }
 
   // Aiming the guided teleport: the target so far (none yet)
@@ -230,28 +243,43 @@ export class BoardView {
     return length >= WALK_SWIPE * width ? 'walk' : 'step';
   }
 
-  // The line of the swipe so far, from the center of the hero's cell as far and that way as the finger went (from
-  // where the finger went down if there is no hero): none while it's too short to move, thin for a step, thick
-  // once it walks
-  private drawSwipe(start: { x: number; y: number }, x: number, y: number): void {
+  // The swipe so far, from the center of the hero's cell (from where the finger went down if there is no hero), once
+  // the finger moved more than a tap: a faint white line as far and that way as the finger went, and a green arrow
+  // with what the swipe does. The arrow goes the way the hero would (the closest of the 8 directions), as far that way
+  // as the finger went, up to the center of the third cell (ARROW_CELLS): there it stays. Never out of the board. One
+  // head for a step, three for walking (also with W on). None while the swipe is too short to move.
+  private drawSwipe(start: { x: number; y: number; swiped: boolean }, x: number, y: number): void {
+    if (!this.swipeLine || !start.swiped) {
+      this.swipe.remove();
+      return;
+    }
     const dx = x - start.x;
     const dy = y - start.y;
     const rect = this.el.getBoundingClientRect();
-    const kind = this.swipeKind(dx, dy, rect.width);
-    if (!this.swipeLine || kind === 'none') {
-      this.line.remove();
-      return;
-    }
-    this.line.className = kind === 'walk' || this.swipeLine.walk ? 'swipe-line walk' : 'swipe-line';
-    const hero = [...this.objects.values()].find((el) => el.dataset.kind === ObjectKind.HERO);
     const cell = rect.width / this.cols;
-    const left = hero ? (Number(hero.style.getPropertyValue('--col')) + 0.5) * cell : start.x - rect.left;
-    const top = hero ? (Number(hero.style.getPropertyValue('--row')) + 0.5) * cell : start.y - rect.top;
-    this.line.style.left = `${left}px`;
-    this.line.style.top = `${top}px`;
-    this.line.style.width = `${Math.hypot(dx, dy)}px`;
-    this.line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-    if (!this.line.isConnected) this.el.append(this.line); // also after a render, that empties the board
+    const hero = this.heroCell();
+    const x0 = hero ? (hero.col + 0.5) * cell : start.x - rect.left;
+    const y0 = hero ? (hero.row + 0.5) * cell : start.y - rect.top;
+    setLine(this.fingerLine, x0, y0, x0 + dx, y0 + dy);
+    const kind = this.swipeKind(dx, dy, rect.width);
+    const { dr, dc } = directionTowards(dy, dx);
+    const unit = Math.hypot(dr, dc); // 1, or √2 on a diagonal: from a cell to the next one that way, in cells
+    const along = (dx * dc + dy * dr) / unit; // how far the finger went that way, in pixels
+    const cells = hero ? Math.min(ARROW_CELLS, cellsToEdge(hero, dr, dc, this.rows, this.cols)) : ARROW_CELLS;
+    const length = Math.min(along, cells * unit * cell);
+    if (kind === 'none' || length <= 0) this.moveArrow.removeAttribute('d');
+    else {
+      const heads = kind === 'walk' || this.swipeLine.walk ? 3 : 1;
+      this.moveArrow.setAttribute('d', arrowPath(x0, y0, dc / unit, dr / unit, length, cell, heads));
+    }
+    if (!this.swipe.isConnected) this.el.append(this.swipe); // also after a render, that empties the board
+  }
+
+  // The cell of the hero on the board, if there is one
+  private heroCell(): Pos | undefined {
+    const hero = [...this.objects.values()].find((el) => el.dataset.kind === ObjectKind.HERO);
+    if (!hero) return undefined;
+    return { row: Number(hero.style.getPropertyValue('--row')), col: Number(hero.style.getPropertyValue('--col')) };
   }
 
   // A flame flickers in each of the (up to 8) cells around the hero, then burns out
@@ -279,6 +307,50 @@ export class BoardView {
 function place(el: HTMLElement, pos: Pos): void {
   el.style.setProperty('--row', String(pos.row));
   el.style.setProperty('--col', String(pos.col));
+}
+
+// The closest of the 8 directions (45° each) to a swipe of dr rows and dc columns: the one the hero moves, and the one
+// its arrow shows
+function directionTowards(dr: number, dc: number): Direction {
+  const angle = (Math.round(Math.atan2(dr, dc) / (Math.PI / 4)) * Math.PI) / 4;
+  return { dr: Math.round(Math.sin(angle)) as Delta, dc: Math.round(Math.cos(angle)) as Delta };
+}
+
+// How many cells there are from pos to the edge of the board going that way (not both 0)
+function cellsToEdge(pos: Pos, dr: number, dc: number, rows: number, cols: number): number {
+  const limits: number[] = [];
+  if (dr !== 0) limits.push(dr > 0 ? rows - 1 - pos.row : pos.row);
+  if (dc !== 0) limits.push(dc > 0 ? cols - 1 - pos.col : pos.col);
+  return Math.min(...limits);
+}
+
+function setLine(line: SVGLineElement, x1: number, y1: number, x2: number, y2: number): void {
+  line.setAttribute('x1', x1.toFixed(1));
+  line.setAttribute('y1', y1.toFixed(1));
+  line.setAttribute('x2', x2.toFixed(1));
+  line.setAttribute('y2', y2.toFixed(1));
+}
+
+// A line from (x0, y0) that way (ux, uy: a unit vector) and that long, in pixels, with `heads` heads of an arrow at
+// its end, one behind the other
+function arrowPath(x0: number, y0: number, ux: number, uy: number, length: number, cell: number, heads: number): string {
+  const x1 = x0 + ux * length;
+  const y1 = y0 + uy * length;
+  // A side of a head, from its tip: back along the line, turned that angle from it
+  const side = (angle: number) => ({
+    x: -(ux * Math.cos(angle) - uy * Math.sin(angle)) * ARROW_SIDE * cell,
+    y: -(uy * Math.cos(angle) + ux * Math.sin(angle)) * ARROW_SIDE * cell,
+  });
+  const a = side(ARROW_ANGLE);
+  const b = side(-ARROW_ANGLE);
+  const n = (value: number) => value.toFixed(1);
+  let path = `M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}`;
+  for (let i = 0; i < heads; i++) {
+    const x = x1 - ux * i * ARROW_GAP * cell;
+    const y = y1 - uy * i * ARROW_GAP * cell;
+    path += `M${n(x + a.x)} ${n(y + a.y)}L${n(x)} ${n(y)}L${n(x + b.x)} ${n(y + b.y)}`;
+  }
+  return path;
 }
 
 export function sleep(ms: number): Promise<void> {
