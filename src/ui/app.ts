@@ -13,7 +13,7 @@ import {
   setToolStock,
   type PuzzleTexts,
 } from '../engine/editor';
-import { newFreeGame, nextLevel } from '../engine/freeMode';
+import { newFreeGame, nextLevel, startLevel } from '../engine/freeMode';
 import { applyAction, boardSafety } from '../engine/game';
 import {
   addBestScore,
@@ -26,6 +26,7 @@ import {
   updatePuzzle,
   type Library,
 } from '../engine/library';
+import { decodeLevel, encodeLevel } from '../engine/levelCode';
 import { puzzleFromState, puzzleProblems, startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
 import { decodePuzzle, encodePuzzle } from '../engine/puzzleCodec';
 import {
@@ -36,6 +37,7 @@ import {
   type Direction,
   type GameEvent,
   type GameState,
+  type LevelStart,
   type Pos,
 } from '../engine/types';
 import { BoardView, sleep, STEP_MS, type AimPointer } from './boardView';
@@ -52,11 +54,13 @@ import {
   loadDailyBannerClosed,
   loadLibrary,
   loadName,
+  loadPuzzleGoalSeen,
   loadSwipeLine,
   saveDailyBannerClosed,
   saveLang,
   saveLibrary,
   saveName,
+  savePuzzleGoalSeen,
   saveSwipeLine,
   type DailyRecord,
 } from './storage';
@@ -66,9 +70,10 @@ const LEVEL_MESSAGE_MS = 1200;
 const DOUBLE_TAP_MS = 250; // a second tap within this time makes a double tap: walk in place
 // A touch screen without a mouse (a phone, a tablet): the same query that hides the keys in style.css
 const TOUCH_SCREEN = 'not all and (hover: hover) and (pointer: fine)';
-// The published game: the links to puzzles point there, wherever they are made. For now (2026-12-17), to try sharing
-// from a phone on the local network: a link to its address (192.168…) didn't come out in WhatsApp as a link to tap.
-const SITE = 'https://gusescanda.github.io/ch3/';
+// Where the links to puzzles and levels point: this same page, wherever it runs (the published game, or the
+// development server while trying it). From a phone on the local network the address is 192.168…: WhatsApp doesn't
+// make it a link to tap, but it can be copied.
+const SITE = location.origin + location.pathname;
 const GAME_NAME = 'Chase'; // in the message that shares a link: not translated, it's the name
 
 const d = (dr: Delta, dc: Delta): Direction => ({ dr, dc });
@@ -144,6 +149,7 @@ export class App {
   private tapTimer: ReturnType<typeof setTimeout> | undefined; // a tap waiting to see if a second one comes
   private chord: { keys: Set<string>; shift: boolean } | undefined; // arrows pressed, waiting for a second one
   private highScore = loadHighScore();
+  private recreated = false; // a free game started from a level link: it doesn't count for the best score
   private library = loadLibrary();
   // The links to the puzzles that can be shared, made when the library opens (see share). By puzzle: a puzzle that
   // changes is a new object, with a link of its own.
@@ -170,7 +176,7 @@ export class App {
     root.innerHTML = `
       <div class="game">
         <header class="top">
-          <h1 class="brand">Chase.</h1>
+          <h1 class="brand"><button type="button">Chase.</button></h1>
           <div class="stats"></div>
           <div class="actions"><div class="menu" hidden></div></div>
         </header>
@@ -195,6 +201,8 @@ export class App {
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     document.documentElement.lang = lang;
     $('.hint').textContent = t.hint;
+    $('.brand button').title = t.homeTitle;
+    $('.brand button').addEventListener('click', () => void this.goHome());
     this.gameEl = $('.game');
     fitBoard(this.gameEl, $('.board'));
     this.board = new BoardView(
@@ -211,6 +219,7 @@ export class App {
       onDaily: () => void this.playDaily(),
       onCloseBanner: () => this.hideDailyBanner(true),
       onSaveBoard: () => this.saveBoard(),
+      onShareLevel: () => this.shareLevel(),
       onRestart: () => this.restartPuzzle(),
       onUndo: () => this.undo(),
       onBackToEditor: () => this.backToEditor(),
@@ -275,15 +284,32 @@ export class App {
     this.makeDaily(); // in the background: when it's asked for, it's almost always ready
   }
 
-  private newGame(): void {
-    if (this.busy || !this.leaveEditor()) return;
+  // A free game: a new one, or one that starts at a level made before (from a level link), which doesn't count for
+  // the best score. It leaves the editor and any replay. False if it didn't start (busy, or the player stays in the
+  // editor).
+  private newGame(start?: LevelStart): boolean {
+    if (this.busy || !this.leaveEditor()) return false;
+    if (this.replay) this.replay.playing = false;
+    this.replay = undefined;
     this.puzzleRun = undefined;
-    this.state = newFreeGame(randomSeed());
+    this.recreated = start !== undefined;
+    this.state = start ? startLevel(start) : newFreeGame(randomSeed());
     this.walk = false;
     this.resetAim();
     this.hud.hideMessage();
     this.board.render(this.state);
     this.refresh();
+    return true;
+  }
+
+  // The logo: back to the start, a new free game, as when the game opens. From any mode (a puzzle, the editor, a
+  // replay). A free game in progress would be lost: it asks first, a tap on the logo is easy to make by mistake.
+  private async goHome(): Promise<void> {
+    if (this.busy) return;
+    const free = !this.puzzleRun && !this.edit;
+    const inProgress = free && this.state.status === GameStatus.PLAYING && this.state.steps > 0;
+    if (inProgress && !(await this.dialog.confirm(t.newGameConfirm, t.newGame))) return;
+    this.newGame();
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -590,12 +616,19 @@ export class App {
     this.refresh();
   }
 
-  // A link to a puzzle (#p=<code>) opens it, if its solution solves it, and adds it to the library
+  // A link to a puzzle (#p=<code>) opens it, if its solution solves it, and adds it to the library. A link to a level
+  // (#l=<code>) starts a free game at that level.
   private async openLink(): Promise<void> {
-    const code = new URLSearchParams(location.hash.slice(1)).get('p');
-    if (!code) return;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const code = params.get('p');
+    const levelCode = params.get('l');
+    if (!code && !levelCode) return;
     // Without the hash, opening the same link again is a hashchange too
     history.replaceState(null, '', location.pathname + location.search);
+    if (!code) {
+      this.openLevel(levelCode!);
+      return;
+    }
     try {
       const puzzle = await decodePuzzle(code);
       if (!puzzle.solution) throw new Error('The puzzle has no solution');
@@ -608,6 +641,32 @@ export class App {
       console.warn('Invalid puzzle link:', error);
       this.hud.showMessage(t.invalidLink, { ms: LEVEL_MESSAGE_MS * 2 });
     }
+  }
+
+  // A level of free mode as it was made, with a card that says it doesn't count for the best score
+  private openLevel(code: string): void {
+    let start: LevelStart;
+    try {
+      start = decodeLevel(code);
+    } catch (error) {
+      console.warn('Invalid level link:', error);
+      this.hud.showMessage(t.invalidLevelLink, { ms: LEVEL_MESSAGE_MS * 2 });
+      return;
+    }
+    if (!this.newGame(start)) return;
+    this.hud.showMessage(t.sharedLevel(start.level), {
+      buttons: [{ label: t.play, onClick: () => this.hud.hideMessage() }],
+    });
+  }
+
+  // The level being played in free mode, as a link (#l=<code>, the one openLink opens): whoever opens it gets the same
+  // board, with the same stock. Made right in the tap (see shareLink).
+  private shareLevel(): void {
+    const start = this.state.levelStart;
+    if (!start || this.puzzleRun || this.edit || this.replay) return;
+    const link = `${SITE}#l=${encodeLevel(start)}`;
+    const copied = () => this.hud.showMessage(t.linkCopied, { ms: LEVEL_MESSAGE_MS });
+    void this.shareLink(`${t.levelName(start.level)} · ${GAME_NAME}`, link, copied);
   }
 
   private setLibrary(library: Library): void {
@@ -631,19 +690,25 @@ export class App {
     this.gameEl.hidden = false;
   }
 
-  // The link to the puzzle (it has a solution: the library only offers it then). On a touch screen, with the system's
-  // share menu (WhatsApp, etc.); on a computer, copied. If neither can be done, a dialog shows it. A browser only lets
-  // a page share or copy right in the tap, before any await: that's why the link was made before (makeLinks).
+  // The link to the puzzle (it has a solution: the library only offers it then). It was made before (makeLinks): it's
+  // compressed, and that's async (see shareLink).
   private async share(id: string): Promise<void> {
     const puzzle = getEntry(this.library, id)?.puzzle;
     if (!puzzle?.solution) return;
     const link = this.links.get(puzzle) ?? (await this.linkOf(puzzle));
+    const name = [puzzle.title, GAME_NAME].filter(Boolean).join(' · ');
+    await this.shareLink(name, link, () => this.libraryView.notice(t.linkCopied));
+  }
+
+  // On a touch screen, with the system's share menu (WhatsApp, etc.); on a computer, copied (then `copied` says so).
+  // If neither can be done, a dialog shows it. A browser only lets a page share or copy right in the tap, before any
+  // await: the link has to be ready by then.
+  private async shareLink(name: string, link: string, copied: () => void): Promise<void> {
     if (matchMedia(TOUCH_SCREEN).matches && 'share' in navigator) {
       try {
-        // The names of the puzzle and of the game, and the link on a line of its own: one text, the same in every app
-        // (given apart, each app puts them together its own way). The preview of the link has the name and the Ω
-        // (index.html).
-        const name = [puzzle.title, GAME_NAME].filter(Boolean).join(' · ');
+        // The name (of the puzzle or the level, and of the game), and the link on a line of its own: one text, the
+        // same in every app (given apart, each app puts them together its own way). The preview of the link has the
+        // name and the Ω (index.html).
         await navigator.share({ text: `${name}\n${link}` });
         return;
       } catch (error) {
@@ -652,7 +717,7 @@ export class App {
     }
     try {
       await navigator.clipboard.writeText(link);
-      this.libraryView.notice(t.linkCopied);
+      copied();
     } catch {
       this.showLink(link);
     }
@@ -730,7 +795,8 @@ export class App {
   }
 
   // Leaving the editor is for the callers: a test from the editor stays in it. With an intro, a card presents the
-  // puzzle with its lines (the empty ones are left out).
+  // puzzle with its lines (the empty ones are left out). The card of the first puzzle played also says what the goal
+  // is: How to play only tells that there are puzzles.
   private startRun(run: PuzzleRun, intro?: string[]): void {
     if (this.busy) return;
     // A replay (the menu and the library can be opened during one) is left without going back to what was under it
@@ -745,7 +811,15 @@ export class App {
     this.refresh();
     if (!intro) return;
     const text = intro.filter((line) => line !== '').join('\n');
-    this.hud.showMessage(text, { buttons: [{ label: t.play, onClick: () => this.hud.hideMessage() }] });
+    const content: Node[] = [];
+    if (!loadPuzzleGoalSeen()) {
+      const goal = document.createElement('p');
+      goal.className = 'card-hint';
+      goal.textContent = t.puzzleGoal;
+      content.push(goal);
+      savePuzzleGoalSeen();
+    }
+    this.hud.showMessage(text, { content, buttons: [{ label: t.play, onClick: () => this.hud.hideMessage() }] });
   }
 
   // Starts making today's puzzle of the day, if it isn't made or being made
@@ -1170,7 +1244,7 @@ export class App {
       ];
       if (solution) stats.push(solution);
     } else {
-      if (this.state.score > this.highScore) {
+      if (this.state.score > this.highScore && !this.recreated) {
         this.highScore = this.state.score;
         saveHighScore(this.highScore);
       }
@@ -1187,6 +1261,7 @@ export class App {
       stats,
       playing,
       puzzle: this.puzzleRun !== undefined,
+      freeGame: !this.puzzleRun && !this.edit && !this.replay,
       testing: this.edit !== undefined,
       undo: (this.puzzleRun?.actions.length ?? 0) > 0 && this.state.status !== GameStatus.CLEARED,
       toolStock: this.state.toolStock,

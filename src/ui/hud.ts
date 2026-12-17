@@ -26,6 +26,7 @@ export const ICONS = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  share: '<path d="M13 4l8.5 8-8.5 8v-4.5h-2c-4 0-6.5 1.5-8 4.5 0-7 3-11.5 8-11.5h2z"/>',
   language: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/>',
   eraser: '<path d="M7 21l-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21"/><path d="M22 21H7"/><path d="M5 11l9 9"/>',
 };
@@ -40,6 +41,7 @@ export type HudHandlers = {
   onDaily: () => void;
   onCloseBanner: () => void;
   onSaveBoard: () => void;
+  onShareLevel: () => void;
   onRestart: () => void;
   onUndo: () => void;
   onBackToEditor: () => void;
@@ -67,6 +69,7 @@ export type HudData = {
   stats: Stat[];
   playing: boolean; // the board takes moves: the tools and the hint show
   puzzle: boolean; // playing a puzzle: it can be restarted
+  freeGame: boolean; // playing free mode: the button that shares the level, after the stats
   undo: boolean; // there is an action to undo
   testing: boolean; // playing a puzzle from the editor
   toolStock: ToolStock;
@@ -81,6 +84,7 @@ export type HudData = {
 export class Hud {
   private readonly stats: HTMLElement;
   private readonly editorHelpButton: HTMLButtonElement; // after the stats, while editing
+  private readonly shareLevelButton: HTMLButtonElement; // after the stats, in free mode
   private readonly message: HTMLElement;
   private readonly banner: HTMLElement;
   private readonly play: HTMLElement; // the hint and the tools, or the aim panel in their place
@@ -105,6 +109,14 @@ export class Hud {
     this.stats = $('.stats');
     this.editorHelpButton = iconButton(this.stats, ICONS.help, t.editorHelpTitle);
     this.editorHelpButton.addEventListener('click', handlers.onEditorHelp);
+    // Its icon and its name, as the label of a stat
+    this.shareLevelButton = document.createElement('button');
+    this.shareLevelButton.type = 'button';
+    this.shareLevelButton.className = 'share-level';
+    this.shareLevelButton.innerHTML = `${icon(ICONS.share)}<span></span>`;
+    this.shareLevelButton.querySelector('span')!.textContent = t.share;
+    this.shareLevelButton.title = t.shareLevel;
+    this.shareLevelButton.addEventListener('click', handlers.onShareLevel);
     this.message = $('.message');
     this.banner = $('.banner');
     this.play = $('.play');
@@ -212,6 +224,7 @@ export class Hud {
       }),
     );
     if (data.editorHelp) this.stats.append(this.editorHelpButton);
+    if (data.freeGame) this.stats.append(this.shareLevelButton);
     this.restartButton.hidden = !data.puzzle;
     this.undoButton.hidden = !data.puzzle;
     this.undoButton.disabled = !data.undo;

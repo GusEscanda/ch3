@@ -10,6 +10,7 @@ const SWIPE_LINE_KEY = 'chase.swipeLine'; // the option of the menu that shows t
 const DAILY_KEY = 'chase.daily'; // the puzzle of the day, with the player's best
 const DAILY_BANNER_KEY = 'chase.dailyBanner'; // the date the banner of the puzzle of the day was closed
 const LANG_KEY = 'chase.lang'; // the language chosen in the menu (none: the browser's)
+const PUZZLE_GOAL_KEY = 'chase.puzzleGoal'; // whether the card of a puzzle already said what the goal is
 
 // A puzzle with its solution
 export type SolvedPuzzle = Puzzle & { solution: Action[] };
@@ -79,6 +80,15 @@ export function loadLang(): string | undefined {
 // False if it couldn't be saved
 export function saveLang(lang: string): boolean {
   return write(LANG_KEY, lang);
+}
+
+// The goal of the puzzles is told once, on the card of the first one played
+export function loadPuzzleGoalSeen(): boolean {
+  return read(PUZZLE_GOAL_KEY) === 'seen';
+}
+
+export function savePuzzleGoalSeen(): void {
+  write(PUZZLE_GOAL_KEY, 'seen');
 }
 
 // The puzzle as a SolvedPuzzle, or undefined if it has no solution

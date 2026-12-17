@@ -48,7 +48,12 @@ export type GameState = {
   nextId: number;
   rngState?: number; // state of the random generator (see random.ts); missing = a game without randomness (puzzle)
   level?: number; // free mode only
+  levelStart?: LevelStart; // free mode only: what this level was made from, to make it again (see levelCode.ts)
 };
+
+// A level of free mode as it was made: its number, the seed it was made from and the stock it started with.
+// startLevel (freeMode.ts) makes it again.
+export type LevelStart = { level: number; seed: number; toolStock: ToolStock };
 
 export type Action =
   | { type: 'move'; dir: Direction } // a single step, or stay in place

@@ -90,6 +90,9 @@
   **El motor está completo** salvo las respuestas a desafíos (P8, a discutir).
 - ✅ Front mínimo del editor y de la biblioteca (2026-12-07, PR #18, ver 3e): biblioteca, guardar el tablero,
   editor, mejores marcas, deshacer y replay. Provisorio, como el 3b.
+- ✅ Código de nivel (2026-12-17, Nico, motor y UI; sección 6 de las reglas): el botón *Compartir nivel* (al lado de
+  *Seguridad*, en el modo libre) arma un link `#l=<código>` que vuelve a armar ese nivel. En el motor, todo agregado:
+  `levelStart` en el estado, `startLevel` (`freeMode.ts`) y `encodeLevel` / `decodeLevel` (`levelCode.ts`), con tests.
 - ✅ Después de probarlo en el teléfono (2026-12-08): la biblioteca lista primero los propios, después los recibidos
   (los dos del más nuevo al más viejo) y al final los presets (PR #25); moverse en el táctil es deslizar, y tocar es
   quedarse quieto (PRs #26 y #29; decisión en la sección 8 de las reglas, pulido en #27).

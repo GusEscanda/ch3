@@ -106,6 +106,16 @@ body {
   color: var(--accent);
 }
 
+/* The logo is a button (back to the start) that looks like the logo */
+.brand button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 .hint {
   font-size: 11px;
   color: var(--muted);
@@ -157,6 +167,16 @@ body {
   align-self: center;
   width: 32px;
   height: 32px;
+  color: var(--muted);
+}
+
+/* Share level, after the stats in free mode: its icon and its name (styled as the label of a stat), with the outline
+   of the buttons but no background. No taller than the stats, so the row doesn't grow. */
+.stats .share-level {
+  align-self: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: none;
   color: var(--muted);
 }
 
@@ -548,6 +568,13 @@ button.cancel {
 .message .card {
   max-width: 80%;
   pointer-events: auto;
+}
+
+/* What the goal of the puzzles is, on the card of the first one played */
+.card-hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 /* Waiting for the puzzle of the day */

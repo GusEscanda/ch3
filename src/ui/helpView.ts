@@ -47,7 +47,7 @@ export class HelpView {
   }
 }
 
-// What How to play says: the goal, the moves, the keys and the tools
+// What How to play says: the goal, the two ways to play, the moves, the keys and the tools
 export function howToPlay(): Node[] {
   const tools = document.createElement('ul');
   tools.className = 'help-tools';
@@ -65,7 +65,14 @@ export function howToPlay(): Node[] {
   );
   const toolsTitle = document.createElement('h2');
   toolsTitle.textContent = t.toolsTitle;
-  return [paragraph(t.helpIntro), termList(t.helpMoves), paragraph(t.helpKeyboard, 'keys-only'), toolsTitle, tools];
+  return [
+    paragraph(t.helpIntro),
+    paragraph(t.helpModes),
+    termList(t.helpMoves),
+    paragraph(t.helpKeyboard, 'keys-only'),
+    toolsTitle,
+    tools,
+  ];
 }
 
 // What How to use the editor says: the brushes, what the hero starts with, testing and saving
