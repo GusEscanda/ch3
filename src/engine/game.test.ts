@@ -14,6 +14,13 @@ function move(state: GameState, dr: Delta, dc: Delta) {
   return { state: result.state, events: result.turns[0]! };
 }
 
+function expectNoMove(start: GameState, dr: Delta, dc: Delta) {
+  const { state, turns } = applyAction(start, { type: 'move', dir: { dr, dc } });
+  expect(turns).toEqual([]);
+  expect(state).toBe(start);
+  expect(state.steps).toBe(0);
+}
+
 function walk(state: GameState, dr: Delta, dc: Delta) {
   return applyAction(state, { type: 'walk', dir: { dr, dc } });
 }
@@ -82,15 +89,20 @@ describe('a turn', () => {
     expect(events).toEqual([{ type: 'moved', id: 1, from: { row: 0, col: 0 }, to: { row: 0, col: 1 } }]);
   });
 
-  it('keeps the hero on the edge when it tries to go beyond it, and the turn goes on', () => {
-    const { state } = move(game('H..F'), 0, -1);
-    expect(boardToText(state)).toBe('H.F.');
-    expect(state.steps).toBe(1);
+  it('does nothing if the hero tries to go beyond the edge: no turn and no step', () => {
+    expectNoMove(game('H..F'), 0, -1);
   });
 
   it('does not slide the hero along the edge on a diagonal move', () => {
-    const { state } = move(game('.H.\n...\n..F'), -1, 1);
-    expect(boardToText(state)).toBe('.H.\n.F.\n...');
+    expectNoMove(game('.H.\n...\n..F'), -1, 1);
+  });
+
+  it('does nothing if the hero tries to step into a fire: no turn and no step', () => {
+    expectNoMove(game('H#..F'), 0, 1);
+  });
+
+  it('does nothing if the hero tries to step into a fire that a foe is about to reach', () => {
+    expectNoMove(game('H#F'), 0, 1);
   });
 
   it('moves the foes simultaneously: a foe can take the cell another one is leaving', () => {
@@ -200,13 +212,6 @@ describe('the death of the hero', () => {
     ]);
   });
 
-  it('happens when the hero walks into a fire, which is replaced by the dead hero', () => {
-    const { state, events } = move(game('H#..F'), 0, 1);
-    expect(boardToText(state)).toBe('.X.F.');
-    expect(state.objects.filter((obj) => obj.kind === ObjectKind.FIRE)).toHaveLength(0);
-    expect(events.find((e) => e.type === 'heroDied')).toMatchObject({ cause: ObjectKind.FIRE, causeId: 2 });
-  });
-
   it('means losing even if no foes are left', () => {
     const { state, events } = move(game('FH'), 0, 0);
     expect(state.objects.some((obj) => obj.kind === ObjectKind.FOE)).toBe(false);
@@ -229,6 +234,13 @@ describe('walking', () => {
     expect(turns).toEqual([]);
     expect(state).toBe(start);
     expect(state.steps).toBe(0);
+  });
+
+  it('stops next to a fire', () => {
+    const { state, turns } = walk(game('F.H..#'), 0, 1);
+    expect(boardToText(state)).toBe('..F.H#');
+    expect(turns).toHaveLength(2);
+    expect(state.steps).toBe(1);
   });
 
   it('stops one turn before the hero would die', () => {
