@@ -35,7 +35,7 @@ Dos modos, con espíritus opuestos:
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
     (transpuesta) sigue funcionando con los mismos pasos.
   - ✅ (2026-12-15, Nico) Excepción: **Wait** no se transpone, se redibujó vertical. Transpuesto, su W quedaba de
-    costado. Es la misma W, 4 columnas más angosta para que entre, con el héroe debajo (en la 9.ª fila desde abajo); se sigue resolviendo en 1 paso
+    costado. Es la misma W, 4 columnas más angosta para que entre, con el héroe debajo (en la 7.ª fila desde abajo); se sigue resolviendo en 1 paso
     (esperar).
 - ✅ (2026-12-17, Nico) **Tamaño en la pantalla**: el tablero ocupa lo que deja el resto, para que todo se vea sin
   scroll, pero **nunca con celdas de menos de 12 px**. Si en una pantalla baja no entra (sobre todo en el editor, con
@@ -231,6 +231,9 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
 
 ### Código de nivel ✅ (2026-12-17, Nico)
 
+✅ (2026-12-18, Gustavo y Nico) **Se elimina: no va a haber opción de compartir un nivel del modo libre.** La saca Nico,
+que la hizo; al sacarla se borra también esta sección. Lo que sigue describe lo que todavía está en el código.
+
 Copiar un nivel del modo libre como un código corto, para volver a jugarlo o pasárselo a otro.
 
 - **Con la semilla de la partida no alcanza.** Cada nivel sale del estado del generador al terminar el anterior, y el
@@ -354,7 +357,8 @@ Como en la Palm, funciona como un programa de dibujo:
 **Guardar el tablero actual** ✅ (botón de la Palm): desde **cualquier modo** y en cualquier momento de una partida,
 guardar la configuración del tablero **con el stock de herramientas** como un puzzle borrador en la biblioteca, para
 después mirarlo, jugarlo o editarlo. En modo libre, los teleports común y seguro del stock y del piso no pasan al
-puzzle (no hay azar en puzzle).
+puzzle (no hay azar en puzzle). 💡 (2026-12-18, Gustavo y Nico) Quizás más adelante se elimine esta opción; por ahora
+queda.
 
 **Editar un puzzle ajeno** ✅: no hay `editPass` (en `chase/` era para que solo el autor pudiera editar). Sin back no
 se puede hacer cumplir, y tampoco protege nada: el puzzle del autor vive en su navegador y en su link, y editarlo en
@@ -415,9 +419,11 @@ Flujo implementado en `chase/`, como referencia:
 
     El código queda en la mitad o menos. Con los 36 caracteres fijos de `https://gusescanda.github.io/ch3/#p=`, el
     link de un puzzle del día pasa de ~260 a ~135 caracteres, y el de uno de ~100 objetos, de ~330 a ~140.
-  - ✅ **Los links de la versión 1 siguen abriendo**: el motor todavía los lee, y los links nuevos salen en la
-    versión 2. La biblioteca del navegador no cambia: guarda el JSON de la versión 1, sin comprimir.
-  - ✅ Versión 1 (hasta el 2026-12-17): el puzzle como JSON comprimido. Dentro del JSON, objetos y jugadas van
+  - ✅ (2026-12-18, Gustavo) **Por ahora no se mantiene compatibilidad con links viejos**: el juego lo usamos solo
+    nosotros dos. Si cambia el formato, sube el número de versión y los links de antes dejan de abrir (con un aviso).
+    Los de la versión 1 (JSON comprimido, hasta el 2026-12-17) ya no abren. Cuando haya otros jugadores se revisa.
+  - ✅ **La biblioteca del navegador no usa el formato del link**: guarda cada puzzle como JSON, así que cambiar el
+    formato del link no pierde puzzles guardados. Dentro del JSON, objetos y jugadas van
     compactos: una letra por coordenada (`a`=0 … `z`=25), los objetos agrupados por tipo; un carácter por
     `move`/`walk`, dispuestos como el teclado numérico (`move`: `789`/`456`/`123`, `5` = quieto; `walk`:
     `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el teleport guiado.
@@ -425,11 +431,9 @@ Flujo implementado en `chase/`, como referencia:
     formato. Excepción (2026-12-14, Gustavo): al pasar a vertical (P6) se mantuvo la versión 1 y **los links
     horizontales de antes dejaron de abrir**; se aceptó porque estábamos en desarrollo y casi no había links
     compartidos (los generados se rehacen desde su semilla).
-  - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado); se agregan después
-    como un campo opcional sin romper los links viejos.
-  - ✅ En la versión 1, la compresión (deflate-raw) dejaba el código entre 11% y 25% más corto en los presets y 29%
-    con 250 enemigos. Un puzzle de ~100 objetos quedaba en unos 330 caracteres, y uno de 250 en unos 600. La
-    versión 2 no comprime: con tan pocos datos, comprimir casi no achica.
+  - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado). El formato en bits no admite
+    campos opcionales: cuando se agreguen, será una versión nueva.
+  - ✅ El código no se comprime: con tan pocos datos, comprimir casi no achica.
 - **Verificación**: al recibir una respuesta, el motor **reproduce la solución**; si no elimina a todos los enemigos
   en la cantidad de pasos declarada, no vale. Reemplaza al MD5 de `chase/`.
 - **La solución del autor viaja solo para verificar** ✅: al abrir un desafío, el motor la reproduce en silencio y,

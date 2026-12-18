@@ -1,6 +1,6 @@
 // The puzzles that come with the game, ported from chase/ (reference/chase/puzzle.py).
 // chase/ only had filler with the right length as solutions, so they were solved again (the comment over each one
-// says how many steps the author's solution had there). The solution is in the link format (see puzzleCodec.ts);
+// says how many steps the author's solution had there). The solution is written as in encodeActions (puzzleCodec.ts);
 // '' = not solved yet. All of them are the shortest possible: scripts/solvePuzzle.ts tried every shorter one.
 // Boards as in textBoard.ts: H hero, F foe, # fire, v small bomb, b big bomb, g guided teleport.
 import { Settings } from './constants';
