@@ -402,22 +402,34 @@ Flujo implementado en `chase/`, como referencia:
 
 ### Formato para compartir y verificación ✅
 
-- El puzzle como objeto (JSON) → comprimido → **base64url** (caracteres seguros para URL), con un número de versión.
+- El puzzle → **empaquetado en bits** → **base64url** (caracteres seguros para URL), con un número de versión.
   Puzzle + soluciones viajan completos en la URL, sin back.
   - ✅ El link va en el fragmento (`#p=<versión>.<código>`), que no llega al servidor.
-  - ✅ Dentro del JSON, objetos y jugadas van compactos: una letra por coordenada (`a`=0 … `z`=25), los objetos
-    agrupados por tipo; un carácter por `move`/`walk`, dispuestos como el teclado numérico (`move`: `789`/`456`/`123`,
-    `5` = quieto; `walk`: `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el
-    teleport guiado.
+  - ✅ **Versión 2 (2026-12-17, Nico, con el OK de Gustavo en el PR): links más cortos, empaquetados en bits.** Cada
+    dato ocupa solo los bits que necesita (el detalle, en `src/engine/puzzleCodec.ts`):
+    - las celdas se numeran fila por fila; los objetos de cada tipo van ordenados y cada uno se guarda como la
+      distancia al anterior (código de Rice): un enemigo de un puzzle del día ocupa unos 5 bits;
+    - cada jugada ocupa 5 bits, más la celda de destino en el teleport guiado;
+    - el stock, las cantidades y los largos usan un código corto para números chicos (Elias gamma);
+    - título, autor y descripción van en UTF-8.
+
+    El código queda en la mitad o menos. Con los 36 caracteres fijos de `https://gusescanda.github.io/ch3/#p=`, el
+    link de un puzzle del día pasa de ~260 a ~135 caracteres, y el de uno de ~100 objetos, de ~330 a ~140.
+  - ✅ **Los links de la versión 1 siguen abriendo**: el motor todavía los lee, y los links nuevos salen en la
+    versión 2. La biblioteca del navegador no cambia: guarda el JSON de la versión 1, sin comprimir.
+  - ✅ Versión 1 (hasta el 2026-12-17): el puzzle como JSON comprimido. Dentro del JSON, objetos y jugadas van
+    compactos: una letra por coordenada (`a`=0 … `z`=25), los objetos agrupados por tipo; un carácter por
+    `move`/`walk`, dispuestos como el teclado numérico (`move`: `789`/`456`/`123`, `5` = quieto; `walk`:
+    `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el teleport guiado.
   - ✅ El tamaño del tablero no viaja en el link: es siempre el del juego. Si cambiara, sería una versión nueva del
     formato. Excepción (2026-12-14, Gustavo): al pasar a vertical (P6) se mantuvo la versión 1 y **los links
     horizontales de antes dejaron de abrir**; se aceptó porque estábamos en desarrollo y casi no había links
     compartidos (los generados se rehacen desde su semilla).
   - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado); se agregan después
     como un campo opcional sin romper los links viejos.
-  - ✅ **Compresión (deflate-raw): se queda.** Medida con los presets y con tableros al azar, con soluciones de 40
-    jugadas: el código queda entre 11% y 25% más corto en los presets (25% en los de ~100 objetos) y 29% con 250
-    enemigos. Un puzzle de ~100 objetos queda en unos 330 caracteres, y uno de 250 en unos 600.
+  - ✅ En la versión 1, la compresión (deflate-raw) dejaba el código entre 11% y 25% más corto en los presets y 29%
+    con 250 enemigos. Un puzzle de ~100 objetos quedaba en unos 330 caracteres, y uno de 250 en unos 600. La
+    versión 2 no comprime: con tan pocos datos, comprimir casi no achica.
 - **Verificación**: al recibir una respuesta, el motor **reproduce la solución**; si no elimina a todos los enemigos
   en la cantidad de pasos declarada, no vale. Reemplaza al MD5 de `chase/`.
 - **La solución del autor viaja solo para verificar** ✅: al abrir un desafío, el motor la reproduce en silencio y,
@@ -425,8 +437,9 @@ Flujo implementado en `chase/`, como referencia:
   sin solución armando un link a mano. La interfaz **nunca** se la muestra al desafiado (no hay replay de la solución
   del autor y la copia del editor sale sin solución). Espiarla exige decodificar el link a mano; se acepta, porque
   solo perjudica al que espía, mientras que un puzzle sin solución perjudicaría al que lo recibe.
-- **Ofuscación liviana**: alcanza con que la solución no se pueda leer mirando la URL. La compresión + base64url ya lo
-  logra; no hace falta un cifrado propio. Si algún día hay miles de jugadores desafiándose por dinero, se refuerza.
+- **Ofuscación liviana**: alcanza con que la solución no se pueda leer mirando la URL. El empaquetado en bits +
+  base64url ya lo logra (una jugada son 5 bits y una letra de la URL, 6, así que no hay una letra por jugada); no
+  hace falta un cifrado propio. Si algún día hay miles de jugadores desafiándose por dinero, se refuerza.
 
 Referencia de cómo era en `chase/`:
 `?puzzle=<integridad>/<autor>/<título>/<mensaje>/<solAutor>/<editPass>/<respondedor>/<respuesta>/<solRespuesta>/<herramientas>/<objetos>`

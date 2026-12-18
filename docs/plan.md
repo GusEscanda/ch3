@@ -68,7 +68,7 @@
   `verifySolution` y `puzzleFromState`. El tablero tiene que ser `BOARD_ROWS` × `BOARD_COLS` (por eso el link no
   necesita llevar el tamaño: lo implica la versión del formato).
 - ✅ Motor de puzzles, etapa B (2026-12-06, rama `puzzle-engine`): `puzzleCodec.ts` con `encodePuzzle` /
-  `decodePuzzle` (async; código `1.<base64url>`, sin el `#p=`, que lo arma la UI) y `encodeActions` /
+  `decodePuzzle` (async; código `<versión>.<base64url>`, sin el `#p=`, que lo arma la UI) y `encodeActions` /
   `decodeActions`. `decodePuzzle` valida el puzzle pero no verifica la solución (eso es `verifySolution`).
 - ✅ Motor de puzzles, etapa C (2026-12-06, rama `puzzle-engine`): `presets.ts` con los 12 presets de `chase/`, cada
   tablero dibujado como texto (formato de `textBoard.ts`), sin solución todavía; un comentario dice cuántos pasos
@@ -136,7 +136,9 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
   jugadas que devolvieron `turns` no vacío (una jugada vacía no cuenta paso y no se graba).
 - `verifySolution(puzzle, actions)` la reproduce y dice si resuelve el puzzle y en cuántos pasos.
 - `encodePuzzle` / `decodePuzzle` (async) pasan de `Puzzle` al código del link y al revés; el link es
-  `#p=<código>`. Al abrir un link: `decodePuzzle` y después `verifySolution` con la solución del autor.
+  `#p=<código>`. Al abrir un link: `decodePuzzle` y después `verifySolution` con la solución del autor. Desde el
+  2026-12-17 el código es la versión 2 del formato (en bits, de la mitad del largo o menos), y los de la
+  versión 1 siguen abriendo.
 - `puzzleProblems(puzzle)` dice por qué un puzzle no se puede jugar (para el editor); `puzzleFromState(state)` es
   "guardar el tablero actual".
 - `PRESETS`: los 12 presets; los que tienen solución la traen como la del autor (la mejor conocida).

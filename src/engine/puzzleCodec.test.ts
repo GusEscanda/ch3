@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Settings, Tool } from './constants';
+import { PRESETS } from './presets';
 import { type Puzzle } from './puzzle';
-import { decodeActions, decodePuzzle, encodeActions, encodePuzzle } from './puzzleCodec';
+import { decodeActions, decodePuzzle, encodeActions, encodePuzzle, puzzleToPayload } from './puzzleCodec';
 import { parseBoard } from './textBoard';
-import { type Action, type ObjectSpec } from './types';
+import { ObjectKind, type Action, type ObjectSpec } from './types';
 
 function puzzle(text: string, extra: Partial<Puzzle> = {}): Puzzle {
   return {
@@ -24,7 +25,7 @@ function sorted(objects: ObjectSpec[]): ObjectSpec[] {
   return [...objects].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
-// A code with any JSON inside, to test what decodePuzzle does with a damaged or handmade link
+// A version 1 code with any JSON inside, as the links were made before version 2, or a damaged or handmade one
 async function codeOf(json: string, version = '1'): Promise<string> {
   const stream = new Blob([new TextEncoder().encode(json)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -62,7 +63,7 @@ describe('actions', () => {
 describe('a puzzle code', () => {
   it('has the version and is safe for a URL', async () => {
     const code = await encodePuzzle(puzzle(BOARD, { solution: ALL_ACTIONS }));
-    expect(code).toMatch(/^1\.[A-Za-z0-9_-]+$/);
+    expect(code).toMatch(/^2\.[A-Za-z0-9_-]+$/);
   });
 
   it('gives back the same puzzle', async () => {
@@ -80,10 +81,44 @@ describe('a puzzle code', () => {
   it('is only made of a valid puzzle', async () => {
     await expect(encodePuzzle(puzzle('H.#'))).rejects.toThrow('Invalid puzzle: A puzzle needs at least one foe');
   });
+
+  it('gives back every preset, about half as long as in version 1', async () => {
+    for (const preset of PRESETS) {
+      const code = await encodePuzzle(preset);
+      const decoded = await decodePuzzle(code);
+      expect({ ...decoded, objects: sorted(decoded.objects) }).toEqual({ ...preset, objects: sorted(preset.objects) });
+      expect(code.length).toBeLessThan((await codeOf(JSON.stringify(puzzleToPayload(preset)))).length * 0.55);
+    }
+  });
+
+  it('fits a board full of foes', async () => {
+    const objects: ObjectSpec[] = [];
+    for (let row = 0; row < Settings.BOARD_ROWS; row++) {
+      for (let col = 0; col < Settings.BOARD_COLS; col++) {
+        objects.push({ kind: row + col === 0 ? ObjectKind.HERO : ObjectKind.FOE, pos: { row, col } });
+      }
+    }
+    const decoded = await decodePuzzle(await encodePuzzle(puzzle('', { objects })));
+    expect(sorted(decoded.objects)).toEqual(sorted(objects));
+  });
+
+  it('is rejected when damaged', async () => {
+    const code = await encodePuzzle(puzzle(BOARD, { solution: ALL_ACTIONS }));
+    await expect(decodePuzzle(code.slice(0, -2))).rejects.toThrow('Damaged puzzle code'); // cut
+    await expect(decodePuzzle(code + 'AAAA')).rejects.toThrow('Damaged puzzle code'); // with extra bits
+    await expect(decodePuzzle('2.@@@')).rejects.toThrow('Damaged puzzle code');
+    await expect(decodePuzzle('2.')).rejects.toThrow('Damaged puzzle code');
+  });
 });
 
-describe('decodePuzzle', () => {
+describe('a version 1 code (the links from before)', () => {
   const VALID = '{"t":"T","a":"A","d":"","k":[0,1,2],"o":{"H":"aa","F":"ac"}}';
+
+  it('still opens', async () => {
+    const original = puzzle(BOARD, { title: 'Ñandú 🐦', solution: ALL_ACTIONS });
+    const decoded = await decodePuzzle(await codeOf(JSON.stringify(puzzleToPayload(original))));
+    expect({ ...decoded, objects: sorted(decoded.objects) }).toEqual({ ...original, objects: sorted(original.objects) });
+  });
 
   it('reads a handmade code', async () => {
     const decoded = await decodePuzzle(await codeOf(VALID));
@@ -92,7 +127,7 @@ describe('decodePuzzle', () => {
   });
 
   it('rejects other versions', async () => {
-    await expect(decodePuzzle(await codeOf(VALID, '2'))).rejects.toThrow("Unknown puzzle format version '2'");
+    await expect(decodePuzzle(await codeOf(VALID, '3'))).rejects.toThrow("Unknown puzzle format version '3'");
   });
 
   it('rejects a damaged code', async () => {
