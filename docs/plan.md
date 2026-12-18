@@ -503,6 +503,16 @@ artifact se rehicieron transpuestos (2026-12-14): mismos puzzles, girados. Notas
   comporta distinto (721312657, de 60 y muy bueno, da 40 %). Antes hay que calificar por dificultad una tanda de 50
   a 60.
 
+**En curso: tanda de 50 a 60 enemigos** (2026-12-18), para ver si `--max-look 25` sirve en el puzzle del día. 24
+puzzles con los filtros del puzzle del día (`--stock 0,0,0 --min-steps 10`), sin filtrar por dificultad, 2 o 3 por cada
+cantidad de enemigos. Gustavo los califica por dificultad (3 difícil, 2 más o menos, 1 fácil) en el artifact "Puzzles
+de 50 a 60 enemigos".
+- El corte del 25 % se fijó antes de tener las notas: se prueba tal cual. Lo que da cada puzzle no se anota hasta
+  entonces; se recalcula con `npm run metrics -- --unrated <enemigos>:<semillas> --look 4 --runs 200`.
+- Semillas: `9160` + enemigos + tres cifras (50 y 008 = 916050008):
+  50: 008, 060 · 51: 300, 516 · 52: 094, 211 · 53: 069, 087, 126 · 54: 033, 040 · 55: 039, 169 · 56: 009, 029 ·
+  57: 145, 172, 183 · 58: 024, 251 · 59: 231, 277 · 60: 012, 301
+
 Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
 
