@@ -146,6 +146,7 @@ describe('the guided teleport', () => {
     const { state, turns } = guided(game('H..#..\n.....F', { [Tool.GUIDED_TELEPORT]: 1 }), { row: 0, col: 3 });
     expect(state.status).toBe(GameStatus.LOST);
     expect(turns[0]).toContainEqual(expect.objectContaining({ type: 'heroDied', cause: ObjectKind.FIRE }));
+    expect(boardToText(state)).toBe('...XF.\n......'); // the dead hero replaces the fire
   });
 
   it('rejects a target out of the board', () => {
