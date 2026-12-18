@@ -90,7 +90,8 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
   casi nunca se pisan. **Excepción:** el OK del otro hace falta cuando el cambio lo obliga a tocar su código o le
   cambia algo que se ve en la UI, o cuando el PR toca código del área del otro (`src/ui/` para Gustavo, `src/engine/`
   para Nico, o `src/main.ts`, que conecta las dos partes). Si no, no hace falta, aunque cambie el motor: por ejemplo,
-  agregar funciones o tipos nuevos (el PR lo dice igual).
+  agregar funciones o tipos nuevos (el PR lo dice igual). El contenido que da el motor (presets, puzzle del día) no
+  cuenta como un cambio en la UI.
 - `main` siempre funciona: compila, tests en verde y build OK. **Cada push a `main` se publica** en
   https://gusescanda.github.io/ch3/ (`.github/workflows/pages.yml`: tests, build y deploy; si los tests fallan, no
   publica).

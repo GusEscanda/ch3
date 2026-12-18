@@ -5,7 +5,7 @@ import { puzzleProblems, transposePuzzle, verifySolution, type Puzzle } from './
 import { ObjectKind } from './types';
 
 describe('the presets', () => {
-  it('are the 12 puzzles of chase/', () => {
+  it('are the 12 puzzles of chase/ and the generated ones', () => {
     expect(PRESETS.map((p) => p.title)).toEqual([
       'Easy',
       'Wait',
@@ -19,6 +19,7 @@ describe('the presets', () => {
       'El Renegau',
       'Taxi!!',
       'Walk',
+      'The fort',
     ]);
   });
 
@@ -46,6 +47,7 @@ describe('the presets', () => {
       'El Renegau': 5,
       'Taxi!!': 6,
       Walk: 1,
+      'The fort': 10,
     });
   });
 

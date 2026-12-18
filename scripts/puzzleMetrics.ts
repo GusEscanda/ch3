@@ -8,6 +8,7 @@
 //   --runs:  games it plays for each lookahead (default 100)
 //   --calm:  the player doesn't go for kills, it only avoids dying
 //   --difficulty: the puzzles rated by difficulty (DIFFICULTY_RATED) instead of RATED_PUZZLES
+//   --daily: the ones rated with the foes of the daily puzzle (DAILY_RATED)
 //   --unrated F:S1,S2...: instead of rated puzzles, the random ones of F foes and no tools with these seeds
 //            (rating 0; their shortest solution must have at most 14 steps)
 //   --seed:  only the rated puzzle with this seed, with the details of every step
@@ -17,9 +18,9 @@ import { applyAction } from '../src/engine/game';
 import { ObjectKind, type GameState } from '../src/engine/types';
 import { randomPuzzle } from '../src/engine/randomBoard';
 import { ShortSightedPlayer } from './player';
-import { DIFFICULTY_RATED, RATED_PUZZLES, type RatedPuzzle } from './ratedPuzzles';
-import { countSolutions, shortestSolution, stateKey } from '../src/engine/search';
-import { fewestTurns, safeChildren, sparedFoes, Solvability, Survival } from './solver';
+import { DAILY_RATED, DIFFICULTY_RATED, RATED_PUZZLES, type RatedPuzzle } from './ratedPuzzles';
+import { countSolutions, deadEnds, safeChildren, shortestSolution, Solvability } from '../src/engine/search';
+import { fewestTurns, sparedFoes, Survival } from './solver';
 
 type Metrics = {
   steps: number;
@@ -81,19 +82,6 @@ function measure(rated: RatedPuzzle, slack: number, depth: number, horizon: numb
     state = applyAction(state, action).state;
   }
 
-  // Dead ends: the states 1 to depth steps away (the hero alive, foes left) from which there's no solution any more
-  const deadEnds: number[] = [];
-  let level = new Map([[stateKey(start), start]]);
-  for (let d = 1; d <= depth; d++) {
-    const next = new Map<string, GameState>();
-    for (const parent of level.values()) {
-      for (const [key, child] of safeChildren(parent)) if (foesLeft(child) > 0) next.set(key, child);
-    }
-    const dead = [...next.values()].filter((child) => !oracle.solvable(child, limit - d)).length;
-    deadEnds.push(next.size === 0 ? 0 : dead / next.size);
-    level = next;
-  }
-
   // The obvious first play: the one that kills the most foes
   const first = [...safeChildren(start).values()];
   const fewest = Math.min(...first.map(foesLeft));
@@ -112,7 +100,7 @@ function measure(rated: RatedPuzzle, slack: number, depth: number, horizon: numb
   const loose = sparedFoes(start, solution, limit);
   const spared = `${strict.foes}/${strict.steps} ${loose.foes}/${loose.steps}`;
 
-  return { spared, turns, steps, optimalSolutions, decisions, goodBySteps, bits, forced, deadEnds, obviousGood, lateBySteps, lateTraps, lateSteps, player, seconds: (performance.now() - begin) / 1000 };
+  return { spared, turns, steps, optimalSolutions, decisions, goodBySteps, bits, forced, deadEnds: deadEnds(start, limit, depth, oracle), obviousGood, lateBySteps, lateTraps, lateSteps, player, seconds: (performance.now() - begin) / 1000 };
 }
 
 function option(args: string[], name: string, fallback: number): number {
@@ -139,7 +127,9 @@ const rated: RatedPuzzle[] = args.includes('--unrated')
     }))
   : args.includes('--difficulty')
     ? DIFFICULTY_RATED
-    : RATED_PUZZLES;
+    : args.includes('--daily')
+      ? DAILY_RATED
+      : RATED_PUZZLES;
 const puzzles = rated.filter((rated) => Number.isNaN(seed) || rated.seed === seed).sort((a, b) => b.rating - a.rating);
 
 console.log(`slack ${slack}, dead ends up to ${depth} steps away, late traps with ${horizon} steps alive\n`);

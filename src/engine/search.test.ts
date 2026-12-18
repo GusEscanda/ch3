@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Tool } from './constants';
 import { PRESETS } from './presets';
 import { startPuzzle, verifySolution } from './puzzle';
-import { BudgetExceeded, candidateActions, countSolutions, shortestSolution, stateKey } from './search';
+import { BudgetExceeded, candidateActions, countSolutions, deadEnds, shortestSolution, Solvability, stateKey } from './search';
 
 const preset = (title: string) => PRESETS.find((p) => p.title === title)!;
 
@@ -33,6 +33,14 @@ describe('shortestSolution', () => {
     expect(verifySolution(preset('Easy'), solution!)).toMatchObject({ ok: true, steps: 6 });
   });
 
+  it('finds solutions as short as the known ones of other presets, tools included', () => {
+    for (const title of ['Wait', 'Snow', 'The fort']) {
+      const puzzle = preset(title);
+      const steps = puzzle.solution!.length;
+      expect(shortestSolution(startPuzzle(puzzle), steps).solution, title).toHaveLength(steps);
+    }
+  });
+
   it('finds nothing if the limit is shorter', () => {
     expect(shortestSolution(startPuzzle(preset('Easy')), 5).solution).toBeUndefined();
   });
@@ -55,5 +63,24 @@ describe('countSolutions', () => {
     const start = startPuzzle(preset('Easy'));
     const { total } = countSolutions(start, 6);
     expect(countSolutions(start, 6, Infinity, total - 1)).toMatchObject({ total, widths: [] });
+  });
+});
+
+describe('Solvability', () => {
+  it('says whether a state can be solved in that many steps, whatever it was asked before', () => {
+    const start = startPuzzle(preset('Easy'));
+    const oracle = new Solvability();
+    expect([5, 6, 7, 5].map((steps) => oracle.solvable(start, steps))).toEqual([false, true, true, false]);
+  });
+});
+
+describe('deadEnds', () => {
+  it('gives the share of dead ends for each number of steps', () => {
+    const start = startPuzzle(preset('The fort'));
+    expect(deadEnds(start, 14, 3).map((share) => Math.round(share * 100))).toEqual([67, 80, 83]);
+  });
+
+  it('is all of them if the puzzle cannot be solved within the limit', () => {
+    expect(deadEnds(startPuzzle(preset('Easy')), 5, 2)).toEqual([1, 1]);
   });
 });
