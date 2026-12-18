@@ -1,5 +1,4 @@
 // A puzzle as text, to share it in a link: `<version>.<base64url of the puzzle packed in bits>` (see packPuzzle).
-// Version 1 was the deflated JSON payload, about twice as long: it's still read, so the links from before still open.
 // See docs/reglas-del-juego.md, section 7, "Formato para compartir y verificación".
 // The board size is not in the code: it's always the game board (a different size would be a new version).
 import { Settings, Tool } from './constants';
@@ -8,7 +7,7 @@ import { ObjectKind, type Action, type Delta, type ObjectSpec, type Pos } from '
 
 export const PUZZLE_FORMAT_VERSION = 2;
 
-// The puzzle as JSON, the way the library stores it, drafts included (see library.ts), and inside a version 1 code.
+// The puzzle as JSON, the way the library stores it, drafts included (see library.ts). The links don't use it.
 // Objects are grouped by kind, 2 letters per object (row, col). See encodeActions.
 export type PuzzlePayload = {
   t: string; // title
@@ -43,7 +42,7 @@ const ACTION_BITS = bitsFor(ACTION_CHARS.length);
 const CELLS = Settings.BOARD_ROWS * Settings.BOARD_COLS;
 const CELL_BITS = bitsFor(CELLS);
 
-// Async only so that the API stays as it was with version 1, which compressed with streams
+// Async only so that the API stays as it was when the code was compressed, with streams
 export async function encodePuzzle(puzzle: Puzzle): Promise<string> {
   const problems = puzzleProblems(puzzle);
   if (problems.length > 0) throw new Error(`Invalid puzzle: ${problems.join('; ')}`);
@@ -56,10 +55,8 @@ export async function decodePuzzle(code: string): Promise<Puzzle> {
   if (dot < 0) throw new Error('Damaged puzzle code');
   const version = code.slice(0, dot);
   const data = code.slice(dot + 1);
-  let puzzle: Puzzle;
-  if (version === String(PUZZLE_FORMAT_VERSION)) puzzle = unpackPuzzle(data);
-  else if (version === '1') puzzle = puzzleFromPayload(await inflatePayload(data)); // the links from before version 2
-  else throw new Error(`Unknown puzzle format version '${version}'`);
+  if (version !== String(PUZZLE_FORMAT_VERSION)) throw new Error(`Unknown puzzle format version '${version}'`);
+  const puzzle = unpackPuzzle(data);
   const problems = puzzleProblems(puzzle);
   if (problems.length > 0) throw new Error(`Invalid puzzle: ${problems.join('; ')}`);
   return puzzle;
@@ -202,16 +199,6 @@ function unpackPuzzle(data: string): Puzzle {
     const [title, author, description] = [bits.text(), bits.text(), bits.text()];
     bits.end();
     return boardPuzzle({ title, author, description, objects, toolStock }, solution);
-  } catch (error) {
-    throw new Error('Damaged puzzle code', { cause: error });
-  }
-}
-
-// Version 1: the JSON payload, deflated
-async function inflatePayload(data: string): Promise<unknown> {
-  try {
-    const stream = new Blob([fromBase64Url(data)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await new Response(stream).arrayBuffer()));
   } catch (error) {
     throw new Error('Damaged puzzle code', { cause: error });
   }
