@@ -480,14 +480,25 @@ Resultado (con 36, una correlación de ±0,33 o más sería significativa si fue
   datos: falta confirmarla a ciegas.
 - El jugador tranquilo (`--calm`) no sigue la nota (entre -0,13 y 0).
 
-**En curso: prueba a ciegas de la combinación** (2026-12-13). 30 puzzles nuevos (`--foes 20 --stock 0,0,0
+**Prueba a ciegas de la combinación** (2026-12-13 a 18): a favor, sin ser concluyente. 30 puzzles nuevos (`--foes 20 --stock 0,0,0
 --min-steps 10 --seed 914000000 --count 30`, 1016 candidatos), medidos con
 `npm run metrics -- --unrated 20:<semillas> --depth 3 --look 4 --runs 200`. Puntaje dentro de la tanda: rango de
 `dead3` menos rango de `look4` menos rango de soluciones óptimas. Se eligieron los 6 que da más difíciles y los 6 más
 fáciles, mezclados en el artifact "Prueba a ciegas" (semillas, en orden: 914000103, 914000358, 914000598, 914000167,
-914000072, 914000051, 914000485, 914000692, 914000100, 914000923, 914000147, 914000360). Cuál es cuál no se anota
-hasta que Gustavo los califique por dificultad; se puede recalcular. Con el tablero vertical los links del artifact
-se rehicieron transpuestos (2026-12-14): mismos puzzles, girados.
+914000072, 914000051, 914000485, 914000692, 914000100, 914000923, 914000147, 914000360). Con el tablero vertical los links del
+artifact se rehicieron transpuestos (2026-12-14): mismos puzzles, girados. Notas de Gustavo, por dificultad:
+- Los 6 que predijo difíciles (598, 485, 358, 051, 692, 103): 3 · 3 · 2 · 2 · 2 · 1 (promedio 2,17).
+- Los 6 que predijo fáciles (167, 360, 923, 147, 100, 072): 2 · 2 · 2 · 1 · 1 · 1 (promedio 1,50).
+- Por azar, una diferencia así o mayor sale un 12 % de las veces. Correlación en los 12 (son los extremos de la tanda,
+  lo que la infla): `dead3` 0,52, `look4` -0,62, soluciones óptimas 0,09. Las dos primeras se repitieron; **las
+  soluciones óptimas no**, así que salen de la combinación.
+- **Sirve más para descartar fáciles que para encontrar difíciles.** Con los 48 calificados, quedarse con `look4` de
+  25 % o menos deja 18 (2 fáciles, 7 medios, 9 difíciles) y descarta 30 (15, 9 y 6). El corte se eligió mirando estos
+  datos, así que puede rendir menos con puzzles nuevos.
+- Quedó como filtro opcional del generador: `npm run generate -- --max-look 25`. Descarta unos dos de cada tres.
+- **No va todavía al puzzle del día**: se midió con 20 enemigos y el del día usa de 50 a 60, donde el jugador se
+  comporta distinto (721312657, de 60 y muy bueno, da 40 %). Antes hay que calificar por dificultad una tanda de 50
+  a 60.
 
 Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
@@ -510,8 +521,8 @@ Ideas para una v2, según lo que se vea:
   da el mismo puzzle que antes, girado, y las notas de `scripts/ratedPuzzles.ts` siguen valiendo.
 - Medido antes de decidir: simulando 40 días en la PC, mediana 6 s, el 90 % menos de 18 s, el peor 29 s; un iPhone
   tardó 0,76 veces lo de la PC. ~60 % del tiempo se va en descartar tableros sin solución en 12 pasos.
-- Pendiente: achicar ese costo; si la combinación de medidas se confirma, usarla (probablemente con tabla
-  precalculada, porque el jugador de vista corta es caro).
+- Pendiente: achicar ese costo; calificar una tanda de 50 a 60 enemigos para ver si `--max-look` sirve ahí
+  (probablemente con tabla precalculada, porque el jugador de vista corta es caro).
 - UI (2026-12-16, #47, rama `daily-puzzle`): se genera en un Web Worker al abrir la app (`src/ui/dailyWorker.ts`) y
   se guarda en localStorage con tu mejor resultado (`src/ui/daily.ts`, `storage.ts`: una sola entrada, la de hoy).
   Se llega desde el menú, el banner y la primera sección de Puzzles. Probado en Chrome (dev y build): en la PC tardó

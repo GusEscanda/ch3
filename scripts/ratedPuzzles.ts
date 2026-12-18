@@ -50,8 +50,9 @@ function difficulty(seed: number, steps: number, rating: 1 | 2 | 3, note = ''): 
   return rated(seed, 20, NO_TOOLS, steps, rating, note);
 }
 
-// Played by Gustavo, 2026-12-11 to 2026-12-13: 36 puzzles of 20 foes with no tools (--min-steps 10, at most 20
-// optimal solutions), from --seed 912000000 (the ones the blind test didn't use) and --seed 913000000 --count 24.
+// Played by Gustavo, 2026-12-11 to 2026-12-18: 48 puzzles of 20 foes with no tools (--min-steps 10, at most 20
+// optimal solutions), from --seed 912000000 (the ones the blind test didn't use) and --seed 913000000 --count 24,
+// and the 12 of the second blind test.
 // Rated by difficulty, so they're kept apart from RATED_PUZZLES.
 export const DIFFICULTY_RATED: RatedPuzzle[] = [
   difficulty(913001079, 12, 3, 'took a long time to solve'),
@@ -90,4 +91,17 @@ export const DIFFICULTY_RATED: RatedPuzzle[] = [
   difficulty(913000737, 10, 2, 'easy, found 3 different solutions quickly, but fun'),
   difficulty(912000815, 10, 2),
   difficulty(913000403, 11, 2),
+  // Blind test of the combined measures (2026-12-18), from --seed 914000000 --count 30
+  difficulty(914000103, 10, 1),
+  difficulty(914000358, 12, 2),
+  difficulty(914000598, 11, 3),
+  difficulty(914000167, 10, 2),
+  difficulty(914000072, 10, 1),
+  difficulty(914000051, 12, 2),
+  difficulty(914000485, 12, 3),
+  difficulty(914000692, 11, 2),
+  difficulty(914000100, 10, 1),
+  difficulty(914000923, 10, 2),
+  difficulty(914000147, 11, 1),
+  difficulty(914000360, 10, 2),
 ];
