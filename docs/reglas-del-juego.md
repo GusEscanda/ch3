@@ -42,7 +42,8 @@ Dos modos, con espíritus opuestos:
   sus controles), la página scrollea. La columna del juego es al menos tan ancha como un celular (400 px, o la
   pantalla si es más angosta), con el tablero centrado: si siguiera el ancho del tablero, en una pantalla baja los
   controles se apilaban, ocupaban más alto y el tablero del editor se achicaba hasta desaparecer.
-- Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre).
+- Los bordes son paredes: ✅ (2026-12-18, Gustavo) si el héroe intenta salir, **la jugada no se hace**: no transcurre
+  el turno y no cuenta paso (antes era equivalente a quedarse quieto). Es lo mismo que ir hacia un fuego (sección 3).
   En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). En `chase/` existía
   la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
 - Cada celda contiene como mucho un objeto.
@@ -60,11 +61,11 @@ Dos modos, con espíritus opuestos:
 ### Reglas de los choques (las del juego)
 
 - El héroe se mete en la celda de un enemigo, o un enemigo llega a la celda del héroe → **muere el héroe**.
-- El héroe se mete en un fuego → **muere el héroe**.
-  ✅ (2026-12-13, Nico) **La UI no deja dar un paso hacia un fuego**, para evitar accidentes: no le manda la jugada
-  al motor (no pasa el turno ni cuenta paso) y el fuego parpadea. La regla del motor no cambia: el teleport guiado
-  sí puede ir a un fuego (y muere), y los puzzles, sus soluciones y los links siguen igual. Un paso hacia un enemigo
-  sí se permite.
+- El héroe cae en un fuego (solo puede pasar con el teleport guiado) → **muere el héroe**.
+  ✅ (2026-12-13, Nico; desde el 2026-12-18 es regla del motor, Gustavo) **No se puede dar un paso hacia un fuego**,
+  para evitar accidentes: la jugada no se hace (no pasa el turno ni cuenta paso), aunque un enemigo esté por llegar a
+  ese mismo fuego. La UI hace parpadear el fuego. El teleport guiado sí puede ir a un fuego (y muere), porque ahí la
+  celda se elige a propósito. Un paso hacia un enemigo sí se permite.
 - Dos enemigos llegan a la misma celda → **mueren los dos** y en su lugar queda un **fuego**.
 - Un enemigo llega a un fuego → **muere el enemigo**, el fuego queda.
 - El héroe pasa por una herramienta → **se la lleva** (suma 1 al stock).
@@ -80,8 +81,8 @@ Cómo era en `chase/`:
 - O sea, en la práctica **ningún enemigo choca contra el héroe muerto**: cuando aparece, ya no hay más turnos.
 
 ✅ En `ch3` **el turno siempre se completa**, con sus sonidos y animaciones: todos los enemigos dan su paso, también
-cuando el héroe se metió solo en un enemigo o fuego (se ve mejor y es una sola regla). Los enemigos que van hacia la
-celda del héroe **mueren al llegar** y el héroe muerto queda en el tablero. Los choques de ese último turno
+cuando el héroe se metió solo en un enemigo o cayó en un fuego (se ve mejor y es una sola regla). Los enemigos
+que van hacia la celda del héroe **mueren al llegar** y el héroe muerto queda en el tablero. Los choques de ese último turno
 **suman puntos** (en puzzle da igual, porque morir es perder).
 
 ### Cómo estaba implementado en `chase/`: prioridades
@@ -105,7 +106,7 @@ devuelve el resultado según el par de tipos, armada a partir de una tabla tipo:
 | Héroe muerto | — | muere el enemigo |
 
 ✅ **Cuando muere el héroe, en esa celda queda el héroe muerto y lo que había ahí desaparece**: si lo mató un enemigo
-(porque llegó o porque el héroe se le metió), ese enemigo también muere y suma +1; si el héroe se metió en un fuego,
+(porque llegó o porque el héroe se le metió), ese enemigo también muere y suma +1; si el héroe cayó en un fuego,
 el héroe muerto reemplaza al fuego. Así se respeta "un objeto por celda" y el primer enemigo no es un caso especial.
 Para el motor, el héroe muerto se comporta como un fuego (mata a los enemigos que llegan).
 
@@ -149,12 +150,12 @@ antes de morir**, así que siempre es seguro usarlo.
 
 ✅ En `ch3` "un paso antes de morir" es **exacto**: antes de cada repetición el motor simula el paso siguiente y frena
 solo si de verdad moriría. Además ✅:
-- **Frena siempre al llegar al borde** del tablero (no sigue empujando contra la pared).
+- **Frena siempre al llegar al borde** del tablero **o a un fuego** (el paso siguiente no se puede hacer).
 - **Frena siempre cuando no quedan enemigos** (nivel terminado o puzzle resuelto).
 - **Frena justo antes de juntar una herramienta** si `Settings.WALK_STOPS_ON_TOOL` (en `src/engine/constants.ts`)
   está en `true`, para que el jugador decida si la toma o no. En `false`, la junta y sigue caminando.
 
-✅ Si caminar no llega a dar ningún paso (ya estás contra el borde, el primer paso ya sería mortal o juntaría una herramienta), **no pasa nada**:
+✅ Si caminar no llega a dar ningún paso (ya estás contra el borde o un fuego, el primer paso ya sería mortal o juntaría una herramienta), **no pasa nada**:
 no transcurre el turno y no cuenta paso (como en `chase/`).
 
 En `chase/` frenaba si la celda siguiente tenía un enemigo adyacente, si estaba ocupada (incluso por una herramienta)

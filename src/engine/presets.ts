@@ -227,7 +227,7 @@ export const PRESETS: readonly Puzzle[] = [
     ....F.FF.F.....F.F.F....F.
   `),
   // 11 steps in chase/
-  preset('Two ways', 'to do the same score. Find them!!', [0, 0, 1], 'Gca7EZ9S', `
+  preset('Two ways', 'to do the same score. Find them!!', [0, 0, 1], 'Gca5EZ9S', `
     .............F.....FF..F..
     .....F.F............FFF...
     ...F...F.........FF.......
