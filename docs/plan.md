@@ -521,11 +521,11 @@ enemigos. Gustavo los calificó por dificultad sin saber qué daba cada uno: 5 d
   hace. Las de 8 de los 24 links de la página tenían alguno y ya no abren ("link inválido"; le pasa a cualquier link
   compartido antes del #61 cuya solución tenga uno); los puzzles y sus pasos mínimos son los mismos.
 
-💡 **Propuesta: cortar acá la búsqueda de una medida de dificultad** (2026-12-18, falta que Gustavo lo confirme). Queda
-lo que sirvió (`dead3`) y se acepta que unos días salgan más fáciles y otros más difíciles. Las calificaciones y las
-medidas de `scripts/` se quedan (no van al juego), por si se retoma.
+✅ **Cerrada la búsqueda de una medida de dificultad** (2026-12-18, Gustavo). Queda lo que sirvió (`dead3`) y se
+acepta que unos días salgan más fáciles y otros más difíciles. Las calificaciones y las medidas de `scripts/` se quedan
+(no van al juego), por si se retoma.
 
-Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
+Si se retoma, propuestas nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
 
 Después: teleport con muchos enemigos y cebos en el piso.
