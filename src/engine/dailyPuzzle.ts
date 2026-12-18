@@ -11,7 +11,7 @@ import { Rng } from './random';
 export const DAILY = {
   minFoes: 50,
   maxFoes: 60,
-  options: { minSteps: 10 } satisfies Partial<GeneratorOptions>, // no tools: the defaults
+  options: { minSteps: 10, minDeadEnds: 80 } satisfies Partial<GeneratorOptions>, // no tools: the defaults
 };
 
 // 'YYYY-MM-DD', in the local time zone of `date`

@@ -322,6 +322,9 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
   - Se recuerda mientras la app está abierta (al cerrar y volver a abrir la lista); al cargar la página vuelve a
     *Todos*.
   - Con un solo tipo elegido, su sección conserva el título, igual que con *Todos*.
+- 💡 (2026-12-18, idea de Nico) **Presets en orden y con desbloqueo**: ordenados de más fácil a más difícil, algunos
+  jugables desde el principio y los otros se desbloquean al resolver. Falta definir el orden, cuántos arrancan
+  abiertos y qué desbloquea a cuál.
 - Presets conocidos: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways,
   El Renegau, Taxi!!, Walk (codificados en `chase/puzzle.py` y `Puzzles.txt`).
 
@@ -467,10 +470,12 @@ Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
   reloj. Cada día tiene su **propia secuencia de candidatos**, sacada de un hash de la fecha: con "fecha + 1, + 2…"
   los días vecinos compartirían candidatos y repetirían puzzle.
 - **v1: entre 50 y 60 enemigos** (al azar según el día), **sin herramientas**, solución más corta de al menos 10
-  pasos y como mucho 20 soluciones óptimas. La diversidad (herramientas, otras cantidades) se agrega cuando esté más
+  pasos y como mucho 20 soluciones óptimas. ✅ (2026-12-18, Gustavo) Además, **al menos 80 % de callejones
+  sin salida** a 3 pasos (estados desde los que ya no se resuelve en el óptimo + 4 pasos): descarta parte de los
+  fáciles, no asegura que sea difícil. La diversidad (herramientas, otras cantidades) se agrega cuando esté más
   claro qué hace interesante a un puzzle (ver `docs/plan.md`, etapa 5).
-- **Tarda unos segundos** (en un iPhone, simulando 40 días: mediana ~4,5 s, el 90 % de los días menos de 14 s, el
-  peor 22 s): la UI lo genera en un Web Worker al abrir la app y lo guarda por fecha.
+- **Tarda unos segundos** (en un iPhone, con el generador de antes del 2026-12-18 y simulando 40 días: mediana ~4,5 s,
+  el 90 % de los días menos de 14 s, el peor 22 s; ahora tarda más o menos la mitad, medido en la PC): la UI lo genera en un Web Worker al abrir la app y lo guarda por fecha.
 - **Se acepta que, mientras se genere en el navegador, cambiar los filtros cambia el puzzle de todos los días**,
   pasados incluidos. Si hace falta evitarlo (o usar filtros más caros), `dailyPuzzle` puede buscar primero en una
   tabla precalculada, sin cambiar la API.

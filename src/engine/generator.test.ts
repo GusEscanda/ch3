@@ -43,6 +43,7 @@ describe('evaluateCandidate', () => {
     expect(evaluateCandidate(easy, { maxSteps: 5 })).toMatchObject({ ok: false, reason: 'no solution' });
     expect(evaluateCandidate(easy, { maxSolutions: 0 })).toMatchObject({ ok: false, reason: 'too many solutions' });
     expect(evaluateCandidate(easy, { budget: 100 })).toMatchObject({ ok: false, reason: 'over budget' });
+    expect(evaluateCandidate(easy, { minDeadEnds: 100 })).toMatchObject({ ok: false, reason: 'few dead ends' });
   });
 });
 

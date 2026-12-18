@@ -42,6 +42,7 @@ const OPTIONS: Record<string, { key: keyof Params; help: string }> = {
   '--tries': { key: 'tries', help: 'most candidates to try' },
   '--min-steps': { key: 'minSteps', help: 'least steps of the shortest solution' },
   '--max-solutions': { key: 'maxSolutions', help: 'most different optimal solutions' },
+  '--min-dead-ends': { key: 'minDeadEnds', help: 'least dead ends 3 steps away, in %; the puzzle of the day uses 80, which drops some easy ones' },
   '--max-steps': { key: 'maxSteps', help: 'longest solution searched' },
   '--budget': { key: 'budget', help: 'most actions tried by each search' },
   '--max-late': { key: 'maxLate', help: 'most late traps along the solution (default: no limit)' },
@@ -58,6 +59,7 @@ const DEFAULTS: Params = {
   tries: 200,
   minSteps: 5,
   maxSolutions: 20,
+  minDeadEnds: 0,
   maxSteps: 12,
   budget: 2_000_000,
   maxLate: Infinity,
@@ -168,9 +170,10 @@ async function main(): Promise<void> {
     console.log(`  late traps: ${late.reduce((sum, n) => sum + n, 0)} (by step: ${late.join(' · ')})`);
     if (look !== undefined) console.log(`  solved by the short-sighted player: ${look}%`);
     console.log(`  solution: ${encodeActions(puzzle.solution!)}`);
-    const { minSteps, maxSolutions, maxSteps, budget, maxLate, maxLook } = params;
+    const { minSteps, maxSolutions, minDeadEnds, maxSteps, budget, maxLate, maxLook } = params;
     const criteria =
       `--min-steps ${minSteps} --max-solutions ${maxSolutions} --max-steps ${maxSteps} --budget ${budget}` +
+      (minDeadEnds === 0 ? '' : ` --min-dead-ends ${minDeadEnds}`) +
       (maxLate === Infinity ? '' : ` --max-late ${maxLate}`) +
       (maxLook === Infinity ? '' : ` --max-look ${maxLook}`);
     console.log(`  again: npm run generate -- ${recipe(params, seed)} ${criteria} --tries 1`);

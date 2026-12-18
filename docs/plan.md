@@ -503,15 +503,27 @@ artifact se rehicieron transpuestos (2026-12-14): mismos puzzles, girados. Notas
   comporta distinto (721312657, de 60 y muy bueno, da 40 %). Antes hay que calificar por dificultad una tanda de 50
   a 60.
 
-**En curso: tanda de 50 a 60 enemigos** (2026-12-18), para ver si `--max-look 25` sirve en el puzzle del día. 24
-puzzles con los filtros del puzzle del día (`--stock 0,0,0 --min-steps 10`), sin filtrar por dificultad, 2 o 3 por cada
-cantidad de enemigos. Gustavo los califica por dificultad (3 difícil, 2 más o menos, 1 fácil) en el artifact "Puzzles
-de 50 a 60 enemigos".
-- El corte del 25 % se fijó antes de tener las notas: se prueba tal cual. Lo que da cada puzzle no se anota hasta
-  entonces; se recalcula con `npm run metrics -- --unrated <enemigos>:<semillas> --look 4 --runs 200`.
-- Semillas: `9160` + enemigos + tres cifras (50 y 008 = 916050008):
-  50: 008, 060 · 51: 300, 516 · 52: 094, 211 · 53: 069, 087, 126 · 54: 033, 040 · 55: 039, 169 · 56: 009, 029 ·
-  57: 145, 172, 183 · 58: 024, 251 · 59: 231, 277 · 60: 012, 301
+**Tanda de 50 a 60 enemigos** (2026-12-18), para ver si `--max-look 25` sirve en el puzzle del día. 24 puzzles con los
+filtros del puzzle del día (`--stock 0,0,0 --min-steps 10`), sin filtrar por dificultad, 2 o 3 por cada cantidad de
+enemigos. Gustavo los calificó por dificultad sin saber qué daba cada uno: 5 difíciles, 8 más o menos, 11 fáciles
+(`DAILY_RATED` en `scripts/ratedPuzzles.ts`; `npm run metrics -- --daily --look 4 --runs 200`).
+- **El corte del 25 %, fijado antes de tener las notas, no pasó la prueba.** Lo pasan 8 (3 fáciles, 2 medios, 3
+  difíciles; promedio 2,00) y quedan afuera 16 (8, 6, 2; promedio 1,63): p de una cola 0,21, correlación -0,14 (con 20
+  enemigos era cerca de -0,4). Además descarta 916052094, uno de los que más gustó (da 100 %). **No va al puzzle del día.**
+- **`dead3` (callejones sin salida a 3 pasos) sí se repite**: correlación 0,41 (p de una cola 0,025), parecida a la de
+  20 enemigos (0,37, y 0,52 en la prueba a ciegas).
+- ✅ Corte `dead3 ≥ 80 %` (va al puzzle del día, ver abajo), elegido mirando las notas: en los 72 calificados pasan 54 (17 fáciles, 18 medios, 19
+  difíciles) y quedan afuera 18 (11, 6, 1). Sirve para descartar fáciles, no para asegurar difíciles.
+- Difícil y lindo no son lo mismo: dos de los 3 llevan la nota "no es tan difícil, pero me gustó" (el "fuerte", y dejar
+  que dos enemigos te acompañen para matarlos después), y varios 1 y 2 son "fácil pero lindo".
+- 916052094 quedó como preset, "The fort" (título y descripción provisorios).
+- Las soluciones con pasos contra el borde (que valían como quedarse quieto) ya no salen: desde el #61 esa jugada no se
+  hace. Las de 8 de los 24 links de la página tenían alguno y ya no abren ("link inválido"; le pasa a cualquier link
+  compartido antes del #61 cuya solución tenga uno); los puzzles y sus pasos mínimos son los mismos.
+
+💡 **Propuesta: cortar acá la búsqueda de una medida de dificultad** (2026-12-18, falta que Gustavo lo confirme). Queda
+lo que sirvió (`dead3`) y se acepta que unos días salgan más fáciles y otros más difíciles. Las calificaciones y las
+medidas de `scripts/` se quedan (no van al juego), por si se retoma.
 
 Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
@@ -534,8 +546,14 @@ Ideas para una v2, según lo que se vea:
   da el mismo puzzle que antes, girado, y las notas de `scripts/ratedPuzzles.ts` siguen valiendo.
 - Medido antes de decidir: simulando 40 días en la PC, mediana 6 s, el 90 % menos de 18 s, el peor 29 s; un iPhone
   tardó 0,76 veces lo de la PC. ~60 % del tiempo se va en descartar tableros sin solución en 12 pasos.
-- Pendiente: achicar ese costo; calificar una tanda de 50 a 60 enemigos para ver si `--max-look` sirve ahí
-  (probablemente con tabla precalculada, porque el jugador de vista corta es caro).
+- **Filtro de callejones sin salida** (2026-12-18): `minDeadEnds: 80` en `DAILY` (opción del generador, 0 = sin filtro;
+  `--min-dead-ends` en `npm run generate`). Calcularlo cuesta poco (0,5 s por día); lo caro es que descarta puzzles y
+  hay que buscar otros: solo, subía el promedio 68 %.
+- **Para pagarlo, `shortestSolution` busca por niveles** (cada estado se juega una sola vez) en vez de empezar de cero en
+  cada profundidad: unas 6 veces más rápida, con la misma solución (1390 de 1391 tableros; el otro antes se pasaba del
+  presupuesto). Con las dos cosas, los mismos 40 días (5 procesos a la vez en la PC): promedio de 12,6 a 6,0 s,
+  mediana de 10,3 a 3,8, 90 % de 24,5 a 15,8, peor de 57 a 28. No se volvió a medir en un teléfono.
+- Cambia el puzzle de casi la mitad de los días (17 de 40).
 - UI (2026-12-16, #47, rama `daily-puzzle`): se genera en un Web Worker al abrir la app (`src/ui/dailyWorker.ts`) y
   se guarda en localStorage con tu mejor resultado (`src/ui/daily.ts`, `storage.ts`: una sola entrada, la de hoy).
   Se llega desde el menú, el banner y la primera sección de Puzzles. Probado en Chrome (dev y build): en la PC tardó

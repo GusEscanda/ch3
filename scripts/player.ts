@@ -3,8 +3,7 @@
 // A development tool: it's not part of the game.
 import { Rng } from '../src/engine/random';
 import { GameStatus, ObjectKind, type GameState } from '../src/engine/types';
-import { stateKey } from '../src/engine/search';
-import { safeChildren } from './solver';
+import { safeChildren, stateKey } from '../src/engine/search';
 
 const WIN = 1000; // clearing the board is worth more than any number of kills
 
