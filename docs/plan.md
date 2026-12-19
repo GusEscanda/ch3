@@ -213,6 +213,9 @@ del juego y van en el motor, con tests; la UI solo las conecta con la pantalla.
   propios y recibidos. Los dos tiran error con un preset.
 - `addBestScore(library, id, nombre, pasos)`: hasta 10, de menos a más pasos; en un empate, primero el que llegó
   antes. `entersBestScores(entrada, pasos)`, para que la UI pida el nombre solo si entra en la tabla.
+- `recordOwnSolution(library, id, jugadas)` (2026-12-18, #41): guarda la mejor solución propia, en `ownSolution` de la
+  entrada (también en los presets). Hay que llamarla siempre al resolver, entre o no en la tabla. La verifica; si no
+  resuelve el puzzle o no es más corta, devuelve la misma biblioteca. Falta que la UI la use (#42, Nico).
 - `serializeLibrary` / `parseLibrary`: con número de versión; cada puzzle va como JSON, no en el formato del link
   (`puzzleToPayload` / `puzzleFromPayload`, de `puzzleCodec.ts`). `parseLibrary` nunca tira error: deja afuera lo
   dañado y, si el texto no es una biblioteca (o es de otra versión), devuelve una vacía.
