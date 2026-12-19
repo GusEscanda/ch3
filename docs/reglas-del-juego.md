@@ -381,7 +381,10 @@ otro navegador nunca lo modifica. En cambio, cada puzzle de la biblioteca guarda
 - Ver **tu propia solución** después de resolver un puzzle.
 - ✅ **Tu mejor solución queda guardada** en la biblioteca, una por puzzle (también en los presets), aunque no te
   anotes en la tabla de mejores marcas. Así se sabe si resolviste el puzzle en este navegador y en cuántos pasos, y
-  se puede ver su replay en cualquier momento. Si se edita el puzzle, esa solución deja de valer.
+  se puede ver su replay en cualquier momento. Queda la más corta; en un empate, la anterior. Si se edita el puzzle y
+  esa solución ya no lo resuelve, se descarta (cambiar solo los textos no la borra).
+- ✅ (2026-12-18, Gustavo) **Solo cuenta lo que se juega desde la biblioteca**: en un puzzle propio, la solución que
+  se graba en el editor es la del autor y no lo marca como resuelto (igual que no entra en la tabla de marcas).
 - Si se mantienen los desafíos: el autor puede ver la solución de quien le respondió. El desafiado **nunca** ve la
   solución del autor.
 
