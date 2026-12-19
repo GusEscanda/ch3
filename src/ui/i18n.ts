@@ -32,7 +32,6 @@ const en = {
   puzzleOfTheDay: 'Puzzle of the Day',
   puzzles: 'Puzzles',
   saveBoard: 'Save board',
-  shareLevel: 'Share level',
   soundOn: 'Sound on',
   soundOff: 'Sound off',
   swipeLineOn: 'Swipe line on',
@@ -60,8 +59,7 @@ const en = {
 
   // Playing
   hint: 'Tap: wait · Double tap: keep waiting · Short swipe: step · Long swipe: walk',
-  walk: 'Walk',
-  walkTitle: 'Walk: repeat the next move while it is safe (W, or Shift + move)',
+  hintKeyboard: 'Space: wait · Shift + Space: keep waiting · Arrow: step (two at once: diagonal) · Shift + arrow: walk',
   tools: {
     [Tool.TELEPORT]: { name: 'Teleport', text: 'Takes you to a random cell.' },
     [Tool.SAFE_TELEPORT]: { name: 'Safe teleport', text: 'The same, with no foes next to you.' },
@@ -77,9 +75,6 @@ const en = {
   youDied: 'You died',
   gameOver: 'Game over',
   levelCleared: (level: number) => `Level ${level} cleared!`,
-  levelName: (level: number) => `Level ${level}`, // in the message that shares a level
-  sharedLevel: (level: number) => `Level ${level}\nA shared level: it doesn't count for your best score.`,
-  invalidLevelLink: 'Invalid level link',
   savedBoardTitle: (title: string, step: number) => `${title}, step ${step}`,
   levelBoardTitle: (level: number, step: number) => `Level ${level}, step ${step}`,
   savedAs: (title: string) => `Saved to the library as "${title}"`,
@@ -231,7 +226,6 @@ const es: Texts = {
   puzzleOfTheDay: 'Puzzle del día',
   puzzles: 'Puzzles',
   saveBoard: 'Guardar tablero',
-  shareLevel: 'Compartir nivel',
   soundOn: 'Sonido activado',
   soundOff: 'Sonido desactivado',
   swipeLineOn: 'Línea del gesto activada',
@@ -257,8 +251,8 @@ const es: Texts = {
   origins: { received: 'recibido', preset: 'predefinido', testing: 'probando' },
 
   hint: 'Toca: esperar · Doble toque: seguir esperando · Desliza corto: un paso · Desliza largo: caminar',
-  walk: 'Caminar',
-  walkTitle: 'Caminar: repite el próximo movimiento mientras sea seguro (W, o Shift + movimiento)',
+  hintKeyboard:
+    'Espacio: esperar · Shift + Espacio: seguir esperando · Flecha: un paso (dos juntas: diagonal) · Shift + flecha: caminar',
   tools: {
     [Tool.TELEPORT]: { name: 'Teletransporte', text: 'Te lleva a una celda al azar.' },
     [Tool.SAFE_TELEPORT]: { name: 'Teletransporte seguro', text: 'Igual, pero sin enemigos al lado.' },
@@ -274,9 +268,6 @@ const es: Texts = {
   youDied: 'Moriste',
   gameOver: 'Fin del juego',
   levelCleared: (level) => `¡Nivel ${level} superado!`,
-  levelName: (level) => `Nivel ${level}`,
-  sharedLevel: (level) => `Nivel ${level}\nNivel compartido: no cuenta para tu récord.`,
-  invalidLevelLink: 'El enlace del nivel no es válido',
   savedBoardTitle: (title, step) => `${title}, paso ${step}`,
   levelBoardTitle: (level, step) => `Nivel ${level}, paso ${step}`,
   savedAs: (title) => `Guardado en la biblioteca como "${title}"`,

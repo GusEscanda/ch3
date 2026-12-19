@@ -47,14 +47,14 @@
   - `boardView.ts`: cada objeto es un `<img>` posicionado; los movimientos son transiciones CSS de 150 ms. En cada
     turno primero se ven los movimientos y después las muertes, fuegos y herramientas juntadas.
   - `hud.ts`: nivel, puntaje, récord (localStorage), seguridad; botones W, herramientas (con stock) y nueva partida;
-    mensajes sobre el tablero. `images.ts`: imagen de cada objeto (SVG de `public/assets/img`).
+    mensajes sobre el tablero. `images.ts`: imagen de cada objeto (SVG de `public/assets/img`). El botón W (y la
+    tecla W) se sacó el 2026-12-18: ver `docs/reglas-del-juego.md`, sección 8.
   - Teclado: flechas, numpad, Home/End/PgUp/PgDn (diagonales), Espacio/Enter/5 = quieto, Shift + movimiento =
-    caminar, W = caminar en el próximo movimiento, T S G V B = herramientas, N = nueva partida, Esc = cancelar mira.
+    caminar, T S G V B = herramientas, N = nueva partida, Esc = cancelar mira.
   - Mouse/táctil: moverse es deslizar el dedo (o arrastrar con el mouse) hacia ese lado, en la más cercana de las 8
     direcciones (sectores de 45°): muy corto (menos de 1,5 celdas) o un toque = quedarse quieto; corto = un paso;
-    largo (un cuarto del ancho del tablero o más) = caminar. W activo hace caminar el próximo movimiento. El tablero
-    no deja que la página se desplace. Con G activo, el click elige el destino del teleport guiado (sin mira precisa
-    todavía); en el editor, la celda a pintar. Es un arreglo mínimo (2026-12-08, decidido por Gustavo al probarlo en
+    largo (un cuarto del ancho del tablero o más) = caminar. El tablero no deja que la página se desplace. Con G
+    activo, el click elige el destino del teleport guiado (sin mira precisa todavía); en el editor, la celda a pintar. Es un arreglo mínimo (2026-12-08, decidido por Gustavo al probarlo en
     el teléfono: buscar la posición del héroe con el dedo no es práctico); pulirlo es de Nico (#27).
   - `sound.ts`: sonidos con Web Audio (cada muerte de enemigo es un click independiente, repartido al azar dentro
     del turno, así muchas muertes suenan a chisporroteo); herramienta, nivel y derrota. Botón y tecla M para
@@ -93,7 +93,7 @@
 - ✅ Código de nivel (2026-12-17, Nico, motor y UI; sección 6 de las reglas): el botón *Compartir nivel* (al lado de
   *Seguridad*, en el modo libre) arma un link `#l=<código>` que vuelve a armar ese nivel. En el motor, todo agregado:
   `levelStart` en el estado, `startLevel` (`freeMode.ts`) y `encodeLevel` / `decodeLevel` (`levelCode.ts`), con tests.
-  **A eliminar por Nico** (decidido el 2026-12-18, sección 6 de las reglas).
+  **Se sacó el 2026-12-18**, también lo del motor (decidido con Gustavo; su sección de las reglas se borró).
 - ✅ Después de probarlo en el teléfono (2026-12-08): la biblioteca lista primero los propios, después los recibidos
   (los dos del más nuevo al más viejo) y al final los presets (PR #25); moverse en el táctil es deslizar, y tocar es
   quedarse quieto (PRs #26 y #29; decisión en la sección 8 de las reglas, pulido en #27).

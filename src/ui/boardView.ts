@@ -32,7 +32,7 @@ export class BoardView {
   private cols = 0;
   private aiming = false;
   private readonly target: HTMLImageElement; // the aim of the guided teleport, on the board while there is one
-  private swipeLine: { walk: boolean } | undefined; // the line of the swipe, if it shows: whether W is on
+  private swipeLine = false; // the line of the swipe shows
   // The swipe being made, drawn from the hero (drawSwipe): the way the finger goes and what the swipe does
   private readonly swipe: SVGSVGElement;
   private readonly fingerLine: SVGLineElement;
@@ -127,10 +127,10 @@ export class BoardView {
   }
 
   // Whether the line of the swipe shows (an option of the menu, and only while a swipe moves the hero: not editing
-  // nor in a replay), and whether W is on: then a step walks, and its arrow has three heads
-  setSwipeLine(line: { walk: boolean } | undefined): void {
-    this.swipeLine = line;
-    if (!line) this.swipe.remove();
+  // nor in a replay)
+  setSwipeLine(show: boolean): void {
+    this.swipeLine = show;
+    if (!show) this.swipe.remove();
   }
 
   // Aiming the guided teleport: the target so far (none yet)
@@ -247,7 +247,7 @@ export class BoardView {
   // the finger moved more than a tap: a faint white line as far and that way as the finger went, and a green arrow
   // with what the swipe does. The arrow goes the way the hero would (the closest of the 8 directions), as far that way
   // as the finger went, up to the center of the third cell (ARROW_CELLS): there it stays. Never out of the board. One
-  // head for a step, three for walking (also with W on). None while the swipe is too short to move.
+  // head for a step, three for walking. None while the swipe is too short to move.
   private drawSwipe(start: { x: number; y: number; swiped: boolean }, x: number, y: number): void {
     if (!this.swipeLine || !start.swiped) {
       this.swipe.remove();
@@ -269,7 +269,7 @@ export class BoardView {
     const length = Math.min(along, cells * unit * cell);
     if (kind === 'none' || length <= 0) this.moveArrow.removeAttribute('d');
     else {
-      const heads = kind === 'walk' || this.swipeLine.walk ? 3 : 1;
+      const heads = kind === 'walk' ? 3 : 1;
       this.moveArrow.setAttribute('d', arrowPath(x0, y0, dc / unit, dr / unit, length, cell, heads));
     }
     if (!this.swipe.isConnected) this.el.append(this.swipe); // also after a render, that empties the board
