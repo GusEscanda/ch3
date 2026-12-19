@@ -189,7 +189,7 @@ export class LibraryView {
     return listItem(main, more, actions);
   }
 
-  // Its own section, on top. It has no actions: it isn't in the library (Save board, while playing it, saves a copy).
+  // Its own section, on top. It has no actions: it isn't in the library.
   // Not made yet, its picture is an empty board.
   private dailySection(daily: DailyRecord | undefined, making: boolean): HTMLElement {
     const section = document.createElement('section');
