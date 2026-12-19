@@ -66,13 +66,15 @@ export function addReceived(library: Library, puzzle: Puzzle): { library: Librar
   return addEntry(library, puzzle, 'received');
 }
 
-// Only an own puzzle can be modified. Its own solution stays only if it still solves it.
+// Only an own puzzle can be modified. Its own solution stays only if it still solves it, and its best scores only if
+// the board and the stock are the same: with others, they are of another puzzle.
 export function updatePuzzle(library: Library, id: string, puzzle: Puzzle): Library {
   const entry = storedEntry(library, id);
   if (entry.origin !== 'own') throw new Error(`A ${entry.origin} puzzle can't be modified: edit a copy`);
   checkDraft(puzzle);
   const { ownSolution, ...rest } = entry;
-  return replaceEntry(library, { ...rest, puzzle, ...validOwnSolution(puzzle, ownSolution) });
+  const bestScores = boardKey(puzzle) === boardKey(entry.puzzle) ? entry.bestScores : [];
+  return replaceEntry(library, { ...rest, puzzle, bestScores, ...validOwnSolution(puzzle, ownSolution) });
 }
 
 // Presets can't be removed
@@ -267,14 +269,19 @@ function checkDraft(puzzle: Puzzle): void {
   if (problems.length > 0) throw new Error(`Invalid puzzle: ${problems.join('; ')}`);
 }
 
-// The same for any order of the objects. Leaves the solution out.
+// The texts, the board and the stock. Leaves the solution out.
 function puzzleKey(puzzle: Puzzle): string {
   const { title, author, description } = puzzle;
+  return JSON.stringify([title, author, description, boardKey(puzzle)]);
+}
+
+// The board and the stock, the same for any order of the objects
+function boardKey(puzzle: Puzzle): string {
   const toolStock = PUZZLE_TOOLS.map((tool) => puzzle.toolStock[tool]);
   const objects = puzzle.objects
     .map((obj) => `${obj.kind === ObjectKind.TOOL ? obj.tool : obj.kind}@${obj.pos.row},${obj.pos.col}`)
     .sort();
-  return JSON.stringify([title, author, description, toolStock, objects]);
+  return JSON.stringify([toolStock, objects]);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
