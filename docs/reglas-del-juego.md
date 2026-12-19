@@ -35,14 +35,15 @@ Dos modos, con espíritus opuestos:
   - Transponer no cambia la dificultad: el movimiento de los enemigos es simétrico, así que la misma solución
     (transpuesta) sigue funcionando con los mismos pasos.
   - ✅ (2026-12-15, Nico) Excepción: **Wait** no se transpone, se redibujó vertical. Transpuesto, su W quedaba de
-    costado. Es la misma W, 4 columnas más angosta para que entre, con el héroe debajo (en la 9.ª fila desde abajo); se sigue resolviendo en 1 paso
+    costado. Es la misma W, 4 columnas más angosta para que entre, con el héroe debajo (en la 7.ª fila desde abajo); se sigue resolviendo en 1 paso
     (esperar).
 - ✅ (2026-12-17, Nico) **Tamaño en la pantalla**: el tablero ocupa lo que deja el resto, para que todo se vea sin
   scroll, pero **nunca con celdas de menos de 12 px**. Si en una pantalla baja no entra (sobre todo en el editor, con
   sus controles), la página scrollea. La columna del juego es al menos tan ancha como un celular (400 px, o la
   pantalla si es más angosta), con el tablero centrado: si siguiera el ancho del tablero, en una pantalla baja los
   controles se apilaban, ocupaban más alto y el tablero del editor se achicaba hasta desaparecer.
-- Los bordes son paredes: si el héroe intenta salir, se queda en el borde (y el turno igual transcurre).
+- Los bordes son paredes: ✅ (2026-12-18, Gustavo) si el héroe intenta salir, **la jugada no se hace**: no transcurre
+  el turno y no cuenta paso (antes era equivalente a quedarse quieto). Es lo mismo que ir hacia un fuego (sección 3).
   En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). En `chase/` existía
   la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
 - Cada celda contiene como mucho un objeto.
@@ -60,11 +61,11 @@ Dos modos, con espíritus opuestos:
 ### Reglas de los choques (las del juego)
 
 - El héroe se mete en la celda de un enemigo, o un enemigo llega a la celda del héroe → **muere el héroe**.
-- El héroe se mete en un fuego → **muere el héroe**.
-  ✅ (2026-12-13, Nico) **La UI no deja dar un paso hacia un fuego**, para evitar accidentes: no le manda la jugada
-  al motor (no pasa el turno ni cuenta paso) y el fuego parpadea. La regla del motor no cambia: el teleport guiado
-  sí puede ir a un fuego (y muere), y los puzzles, sus soluciones y los links siguen igual. Un paso hacia un enemigo
-  sí se permite.
+- El héroe cae en un fuego (solo puede pasar con el teleport guiado) → **muere el héroe**.
+  ✅ (2026-12-13, Nico; desde el 2026-12-18 es regla del motor, Gustavo) **No se puede dar un paso hacia un fuego**,
+  para evitar accidentes: la jugada no se hace (no pasa el turno ni cuenta paso), aunque un enemigo esté por llegar a
+  ese mismo fuego. La UI hace parpadear el fuego. El teleport guiado sí puede ir a un fuego (y muere), porque ahí la
+  celda se elige a propósito. Un paso hacia un enemigo sí se permite.
 - Dos enemigos llegan a la misma celda → **mueren los dos** y en su lugar queda un **fuego**.
 - Un enemigo llega a un fuego → **muere el enemigo**, el fuego queda.
 - El héroe pasa por una herramienta → **se la lleva** (suma 1 al stock).
@@ -80,8 +81,8 @@ Cómo era en `chase/`:
 - O sea, en la práctica **ningún enemigo choca contra el héroe muerto**: cuando aparece, ya no hay más turnos.
 
 ✅ En `ch3` **el turno siempre se completa**, con sus sonidos y animaciones: todos los enemigos dan su paso, también
-cuando el héroe se metió solo en un enemigo o fuego (se ve mejor y es una sola regla). Los enemigos que van hacia la
-celda del héroe **mueren al llegar** y el héroe muerto queda en el tablero. Los choques de ese último turno
+cuando el héroe se metió solo en un enemigo o cayó en un fuego (se ve mejor y es una sola regla). Los enemigos
+que van hacia la celda del héroe **mueren al llegar** y el héroe muerto queda en el tablero. Los choques de ese último turno
 **suman puntos** (en puzzle da igual, porque morir es perder).
 
 ### Cómo estaba implementado en `chase/`: prioridades
@@ -105,7 +106,7 @@ devuelve el resultado según el par de tipos, armada a partir de una tabla tipo:
 | Héroe muerto | — | muere el enemigo |
 
 ✅ **Cuando muere el héroe, en esa celda queda el héroe muerto y lo que había ahí desaparece**: si lo mató un enemigo
-(porque llegó o porque el héroe se le metió), ese enemigo también muere y suma +1; si el héroe se metió en un fuego,
+(porque llegó o porque el héroe se le metió), ese enemigo también muere y suma +1; si el héroe cayó en un fuego,
 el héroe muerto reemplaza al fuego. Así se respeta "un objeto por celda" y el primer enemigo no es un caso especial.
 Para el motor, el héroe muerto se comporta como un fuego (mata a los enemigos que llegan).
 
@@ -149,12 +150,12 @@ antes de morir**, así que siempre es seguro usarlo.
 
 ✅ En `ch3` "un paso antes de morir" es **exacto**: antes de cada repetición el motor simula el paso siguiente y frena
 solo si de verdad moriría. Además ✅:
-- **Frena siempre al llegar al borde** del tablero (no sigue empujando contra la pared).
+- **Frena siempre al llegar al borde** del tablero **o a un fuego** (el paso siguiente no se puede hacer).
 - **Frena siempre cuando no quedan enemigos** (nivel terminado o puzzle resuelto).
 - **Frena justo antes de juntar una herramienta** si `Settings.WALK_STOPS_ON_TOOL` (en `src/engine/constants.ts`)
   está en `true`, para que el jugador decida si la toma o no. En `false`, la junta y sigue caminando.
 
-✅ Si caminar no llega a dar ningún paso (ya estás contra el borde, el primer paso ya sería mortal o juntaría una herramienta), **no pasa nada**:
+✅ Si caminar no llega a dar ningún paso (ya estás contra el borde o un fuego, el primer paso ya sería mortal o juntaría una herramienta), **no pasa nada**:
 no transcurre el turno y no cuenta paso (como en `chase/`).
 
 En `chase/` frenaba si la celda siguiente tenía un enemigo adyacente, si estaba ocupada (incluso por una herramienta)
@@ -291,6 +292,9 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
   - Se recuerda mientras la app está abierta (al cerrar y volver a abrir la lista); al cargar la página vuelve a
     *Todos*.
   - Con un solo tipo elegido, su sección conserva el título, igual que con *Todos*.
+- 💡 (2026-12-18, idea de Nico) **Presets en orden y con desbloqueo**: ordenados de más fácil a más difícil, algunos
+  jugables desde el principio y los otros se desbloquean al resolver. Falta definir el orden, cuántos arrancan
+  abiertos y qué desbloquea a cuál.
 - Presets conocidos: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways,
   El Renegau, Taxi!!, Walk (codificados en `chase/puzzle.py` y `Puzzles.txt`).
 
@@ -327,7 +331,8 @@ Como en la Palm, funciona como un programa de dibujo:
 **Guardar el tablero actual** ✅ (botón de la Palm): desde **cualquier modo** y en cualquier momento de una partida,
 guardar la configuración del tablero **con el stock de herramientas** como un puzzle borrador en la biblioteca, para
 después mirarlo, jugarlo o editarlo. En modo libre, los teleports común y seguro del stock y del piso no pasan al
-puzzle (no hay azar en puzzle).
+puzzle (no hay azar en puzzle). 💡 (2026-12-18, Gustavo y Nico) Quizás más adelante se elimine esta opción; por ahora
+queda.
 
 **Editar un puzzle ajeno** ✅: no hay `editPass` (en `chase/` era para que solo el autor pudiera editar). Sin back no
 se puede hacer cumplir, y tampoco protege nada: el puzzle del autor vive en su navegador y en su link, y editarlo en
@@ -346,7 +351,10 @@ otro navegador nunca lo modifica. En cambio, cada puzzle de la biblioteca guarda
 - Ver **tu propia solución** después de resolver un puzzle.
 - ✅ **Tu mejor solución queda guardada** en la biblioteca, una por puzzle (también en los presets), aunque no te
   anotes en la tabla de mejores marcas. Así se sabe si resolviste el puzzle en este navegador y en cuántos pasos, y
-  se puede ver su replay en cualquier momento. Si se edita el puzzle, esa solución deja de valer.
+  se puede ver su replay en cualquier momento. Queda la más corta; en un empate, la anterior. Si se edita el puzzle y
+  esa solución ya no lo resuelve, se descarta (cambiar solo los textos no la borra).
+- ✅ (2026-12-18, Gustavo) **Solo cuenta lo que se juega desde la biblioteca**: en un puzzle propio, la solución que
+  se graba en el editor es la del autor y no lo marca como resuelto (igual que no entra en la tabla de marcas).
 - Si se mantienen los desafíos: el autor puede ver la solución de quien le respondió. El desafiado **nunca** ve la
   solución del autor.
 
@@ -375,22 +383,34 @@ Flujo implementado en `chase/`, como referencia:
 
 ### Formato para compartir y verificación ✅
 
-- El puzzle como objeto (JSON) → comprimido → **base64url** (caracteres seguros para URL), con un número de versión.
+- El puzzle → **empaquetado en bits** → **base64url** (caracteres seguros para URL), con un número de versión.
   Puzzle + soluciones viajan completos en la URL, sin back.
   - ✅ El link va en el fragmento (`#p=<versión>.<código>`), que no llega al servidor.
-  - ✅ Dentro del JSON, objetos y jugadas van compactos: una letra por coordenada (`a`=0 … `z`=25), los objetos
-    agrupados por tipo; un carácter por `move`/`walk`, dispuestos como el teclado numérico (`move`: `789`/`456`/`123`,
-    `5` = quieto; `walk`: `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el
-    teleport guiado.
+  - ✅ **Versión 2 (2026-12-17, Nico, con el OK de Gustavo en el PR): links más cortos, empaquetados en bits.** Cada
+    dato ocupa solo los bits que necesita (el detalle, en `src/engine/puzzleCodec.ts`):
+    - las celdas se numeran fila por fila; los objetos de cada tipo van ordenados y cada uno se guarda como la
+      distancia al anterior (código de Rice): un enemigo de un puzzle del día ocupa unos 5 bits;
+    - cada jugada ocupa 5 bits, más la celda de destino en el teleport guiado;
+    - el stock, las cantidades y los largos usan un código corto para números chicos (Elias gamma);
+    - título, autor y descripción van en UTF-8.
+
+    El código queda en la mitad o menos. Con los 36 caracteres fijos de `https://gusescanda.github.io/ch3/#p=`, el
+    link de un puzzle del día pasa de ~260 a ~135 caracteres, y el de uno de ~100 objetos, de ~330 a ~140.
+  - ✅ (2026-12-18, Gustavo) **Por ahora no se mantiene compatibilidad con links viejos**: el juego lo usamos solo
+    nosotros dos. Si cambia el formato, sube el número de versión y los links de antes dejan de abrir (con un aviso).
+    Los de la versión 1 (JSON comprimido, hasta el 2026-12-17) ya no abren. Cuando haya otros jugadores se revisa.
+  - ✅ **La biblioteca del navegador no usa el formato del link**: guarda cada puzzle como JSON, así que cambiar el
+    formato del link no pierde puzzles guardados. Dentro del JSON, objetos y jugadas van
+    compactos: una letra por coordenada (`a`=0 … `z`=25), los objetos agrupados por tipo; un carácter por
+    `move`/`walk`, dispuestos como el teclado numérico (`move`: `789`/`456`/`123`, `5` = quieto; `walk`:
+    `QWE`/`ASD`/`ZXC`, `S` = esperar), `V`/`B` para las bombas y `G` + fila + columna para el teleport guiado.
   - ✅ El tamaño del tablero no viaja en el link: es siempre el del juego. Si cambiara, sería una versión nueva del
     formato. Excepción (2026-12-14, Gustavo): al pasar a vertical (P6) se mantuvo la versión 1 y **los links
     horizontales de antes dejaron de abrir**; se aceptó porque estábamos en desarrollo y casi no había links
     compartidos (los generados se rehacen desde su semilla).
-  - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado); se agregan después
-    como un campo opcional sin romper los links viejos.
-  - ✅ **Compresión (deflate-raw): se queda.** Medida con los presets y con tableros al azar, con soluciones de 40
-    jugadas: el código queda entre 11% y 25% más corto en los presets (25% en los de ~100 objetos) y 29% con 250
-    enemigos. Un puzzle de ~100 objetos queda en unos 330 caracteres, y uno de 250 en unos 600.
+  - ✅ Las respuestas a desafíos todavía **no** entran al formato (el modelo no está cerrado). El formato en bits no admite
+    campos opcionales: cuando se agreguen, será una versión nueva.
+  - ✅ El código no se comprime: con tan pocos datos, comprimir casi no achica.
 - **Verificación**: al recibir una respuesta, el motor **reproduce la solución**; si no elimina a todos los enemigos
   en la cantidad de pasos declarada, no vale. Reemplaza al MD5 de `chase/`.
 - **La solución del autor viaja solo para verificar** ✅: al abrir un desafío, el motor la reproduce en silencio y,
@@ -398,8 +418,9 @@ Flujo implementado en `chase/`, como referencia:
   sin solución armando un link a mano. La interfaz **nunca** se la muestra al desafiado (no hay replay de la solución
   del autor y la copia del editor sale sin solución). Espiarla exige decodificar el link a mano; se acepta, porque
   solo perjudica al que espía, mientras que un puzzle sin solución perjudicaría al que lo recibe.
-- **Ofuscación liviana**: alcanza con que la solución no se pueda leer mirando la URL. La compresión + base64url ya lo
-  logra; no hace falta un cifrado propio. Si algún día hay miles de jugadores desafiándose por dinero, se refuerza.
+- **Ofuscación liviana**: alcanza con que la solución no se pueda leer mirando la URL. El empaquetado en bits +
+  base64url ya lo logra (una jugada son 5 bits y una letra de la URL, 6, así que no hay una letra por jugada); no
+  hace falta un cifrado propio. Si algún día hay miles de jugadores desafiándose por dinero, se refuerza.
 
 Referencia de cómo era en `chase/`:
 `?puzzle=<integridad>/<autor>/<título>/<mensaje>/<solAutor>/<editPass>/<respondedor>/<respuesta>/<solRespuesta>/<herramientas>/<objetos>`
@@ -422,10 +443,12 @@ Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
   reloj. Cada día tiene su **propia secuencia de candidatos**, sacada de un hash de la fecha: con "fecha + 1, + 2…"
   los días vecinos compartirían candidatos y repetirían puzzle.
 - **v1: entre 50 y 60 enemigos** (al azar según el día), **sin herramientas**, solución más corta de al menos 10
-  pasos y como mucho 20 soluciones óptimas. La diversidad (herramientas, otras cantidades) se agrega cuando esté más
+  pasos y como mucho 20 soluciones óptimas. ✅ (2026-12-18, Gustavo) Además, **al menos 80 % de callejones
+  sin salida** a 3 pasos (estados desde los que ya no se resuelve en el óptimo + 4 pasos): descarta parte de los
+  fáciles, no asegura que sea difícil. La diversidad (herramientas, otras cantidades) se agrega cuando esté más
   claro qué hace interesante a un puzzle (ver `docs/plan.md`, etapa 5).
-- **Tarda unos segundos** (en un iPhone, simulando 40 días: mediana ~4,5 s, el 90 % de los días menos de 14 s, el
-  peor 22 s): la UI lo genera en un Web Worker al abrir la app y lo guarda por fecha.
+- **Tarda unos segundos** (en un iPhone, con el generador de antes del 2026-12-18 y simulando 40 días: mediana ~4,5 s,
+  el 90 % de los días menos de 14 s, el peor 22 s; ahora tarda más o menos la mitad, medido en la PC): la UI lo genera en un Web Worker al abrir la app y lo guarda por fecha.
 - **Se acepta que, mientras se genere en el navegador, cambiar los filtros cambia el puzzle de todos los días**,
   pasados incluidos. Si hace falta evitarlo (o usar filtros más caros), `dailyPuzzle` puede buscar primero en una
   tabla precalculada, sin cambiar la API.

@@ -80,18 +80,15 @@ export function applyAction(state: GameState, action: Action): ActionResult {
 
 // Repeats the move zero or more times, simulating each turn before taking it. It stops:
 // - when the next turn would kill the hero (that turn is not taken),
-// - at the edge of the board (it doesn't keep pushing against it),
+// - when the next move can't be done (the edge of the board or a fire, see moveHero),
 // - when no foes are left,
 // - just before picking up a tool, if Settings.WALK_STOPS_ON_TOOL (that turn is not taken).
 function walk(state: GameState, dir: Direction): ActionResult {
   const turns: GameEvent[][] = [];
-  const moving = dir.dr !== 0 || dir.dc !== 0;
   const maxTurns = state.rows * state.cols; // a walk always ends much sooner: this only guards against an endless loop
   let current = state;
   while (current.status === GameStatus.PLAYING) {
     if (turns.length >= maxTurns) throw new Error('Endless walk');
-    const heroPos = getHero(current).pos;
-    if (moving && !isOnBoard(current, { row: heroPos.row + dir.dr, col: heroPos.col + dir.dc })) break;
     const next = playTurn(current, moveHero(dir));
     if (!next || next.state.status === GameStatus.LOST) break;
     if (Settings.WALK_STOPS_ON_TOOL && next.events.some((event) => event.type === 'toolPicked')) break;
@@ -113,11 +110,13 @@ type Turn = { state: GameState; events: GameEvent[]; removed: Set<number> };
 // Returns false if the action can't be done: then the turn doesn't happen.
 type HeroPhase = (turn: Turn, grid: Grid, hero: BoardObject) => boolean;
 
-// Trying to go beyond the edge leaves the hero where it was, but the turn goes on
+// The hero can't step beyond the edge or into a fire: the move is not done
 function moveHero(dir: Direction): HeroPhase {
   return (turn, grid, hero) => {
+    if (dir.dr === 0 && dir.dc === 0) return true;
     const target = { row: hero.pos.row + dir.dr, col: hero.pos.col + dir.dc };
-    if ((dir.dr !== 0 || dir.dc !== 0) && isOnBoard(turn.state, target)) arrive(turn, grid, hero, target);
+    if (!isOnBoard(turn.state, target) || grid.get(target)?.kind === ObjectKind.FIRE) return false;
+    arrive(turn, grid, hero, target);
     return true;
   };
 }

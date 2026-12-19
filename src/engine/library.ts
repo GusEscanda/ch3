@@ -2,11 +2,11 @@
 // serializeLibrary / parseLibrary. Pure functions: they return a new library and never modify the one they get.
 // See docs/reglas-del-juego.md, section 7, "Biblioteca de puzzles".
 // The presets come with the code and aren't stored: libraryEntries combines them with the stored puzzles, and only
-// their best scores are stored.
-import { draftProblems, PUZZLE_TOOLS, type Puzzle } from './puzzle';
-import { puzzleFromPayload, puzzleToPayload } from './puzzleCodec';
+// their best scores and own solutions are stored.
+import { draftProblems, PUZZLE_TOOLS, verifySolution, type Puzzle } from './puzzle';
+import { decodeActions, encodeActions, puzzleFromPayload, puzzleToPayload } from './puzzleCodec';
 import { PRESETS } from './presets';
-import { ObjectKind } from './types';
+import { ObjectKind, type Action } from './types';
 
 export const LIBRARY_FORMAT_VERSION = 1;
 export const MAX_BEST_SCORES = 10;
@@ -22,16 +22,20 @@ export type LibraryEntry = {
   origin: PuzzleOrigin;
   puzzle: Puzzle;
   bestScores: BestScore[]; // from fewer to more steps; on a tie, first the one that came earlier
+  // The player's shortest solution in this browser, if they solved it. Not the author's one (puzzle.solution), not even
+  // in an own puzzle.
+  ownSolution?: Action[];
 };
 
 export type Library = {
   entries: LibraryEntry[]; // own and received, in the order they were added
   presetScores: Record<string, BestScore[]>; // by preset id
+  presetSolutions: Record<string, Action[]>; // the own solutions, by preset id
   nextId: number;
 };
 
 export function emptyLibrary(): Library {
-  return { entries: [], presetScores: {}, nextId: 1 };
+  return { entries: [], presetScores: {}, presetSolutions: {}, nextId: 1 };
 }
 
 // Own puzzles first, then received ones, the newest first in both; then the presets, in their fixed order
@@ -62,12 +66,13 @@ export function addReceived(library: Library, puzzle: Puzzle): { library: Librar
   return addEntry(library, puzzle, 'received');
 }
 
-// Only an own puzzle can be modified
+// Only an own puzzle can be modified. Its own solution stays only if it still solves it.
 export function updatePuzzle(library: Library, id: string, puzzle: Puzzle): Library {
   const entry = storedEntry(library, id);
   if (entry.origin !== 'own') throw new Error(`A ${entry.origin} puzzle can't be modified: edit a copy`);
   checkDraft(puzzle);
-  return replaceEntry(library, { ...entry, puzzle });
+  const { ownSolution, ...rest } = entry;
+  return replaceEntry(library, { ...rest, puzzle, ...validOwnSolution(puzzle, ownSolution) });
 }
 
 // Presets can't be removed
@@ -96,21 +101,48 @@ export function addBestScore(library: Library, id: string, name: string, steps: 
   return replaceEntry(library, { ...entry, bestScores });
 }
 
-type StoredEntry = { id: string; origin: PuzzleOrigin; puzzle: unknown; bestScores: BestScore[] };
+// To call whenever a puzzle of the library is solved, whether or not it gets into the best scores. Keeps the shortest
+// solution (on a tie, the old one). If it isn't better, or doesn't solve the puzzle, returns the same library.
+export function recordOwnSolution(library: Library, id: string, actions: Action[]): Library {
+  const entry = getEntry(library, id);
+  if (!entry) throw new Error(`No puzzle with id ${id}`);
+  if (entry.ownSolution && entry.ownSolution.length <= actions.length) return library;
+  if (!verifySolution(entry.puzzle, actions).ok) return library;
+  const ownSolution = [...actions];
+  if (entry.origin === 'preset') {
+    return { ...library, presetSolutions: { ...library.presetSolutions, [id]: ownSolution } };
+  }
+  return replaceEntry(library, { ...entry, ownSolution });
+}
+
+type StoredEntry = {
+  id: string;
+  origin: PuzzleOrigin;
+  puzzle: unknown;
+  bestScores: BestScore[];
+  ownSolution?: string; // see encodeActions
+};
 
 export function serializeLibrary(library: Library): string {
   return JSON.stringify({
     version: LIBRARY_FORMAT_VERSION,
     nextId: library.nextId,
     entries: library.entries.map(
-      (entry): StoredEntry => ({ ...entry, puzzle: puzzleToPayload(entry.puzzle) }),
+      ({ ownSolution, ...entry }): StoredEntry => ({
+        ...entry,
+        puzzle: puzzleToPayload(entry.puzzle),
+        ...(ownSolution && { ownSolution: encodeActions(ownSolution) }),
+      }),
     ),
     presetScores: library.presetScores,
+    presetSolutions: Object.fromEntries(
+      Object.entries(library.presetSolutions).map(([id, actions]) => [id, encodeActions(actions)]),
+    ),
   });
 }
 
 // Never throws: damaged data is left out (a damaged puzzle, a damaged score, a score of a preset that no longer
-// exists), and text that isn't a library at all gives an empty one
+// exists, an own solution that doesn't solve its puzzle), and text that isn't a library at all gives an empty one
 export function parseLibrary(text: string | null): Library {
   let data: unknown;
   try {
@@ -138,10 +170,18 @@ export function parseLibrary(text: string | null): Library {
     }
   }
 
+  const presetSolutions: Record<string, Action[]> = {};
+  if (isRecord(data.presetSolutions)) {
+    for (const preset of PRESETS) {
+      const { ownSolution } = parseOwnSolution(preset, data.presetSolutions[presetId(preset)]);
+      if (ownSolution) presetSolutions[presetId(preset)] = ownSolution;
+    }
+  }
+
   // Never reuse an id, even if nextId is damaged
   const maxId = Math.max(0, ...entries.map((entry) => Number(entry.id)).filter(Number.isInteger));
   const nextId = Number.isInteger(data.nextId) && (data.nextId as number) > maxId ? (data.nextId as number) : maxId + 1;
-  return { entries, presetScores, nextId };
+  return { entries, presetScores, presetSolutions, nextId };
 }
 
 function parseEntry(item: unknown): LibraryEntry | undefined {
@@ -155,7 +195,22 @@ function parseEntry(item: unknown): LibraryEntry | undefined {
     return undefined;
   }
   if (draftProblems(puzzle).length > 0) return undefined;
-  return { id, origin, puzzle, bestScores: parseScores(item.bestScores) };
+  return { id, origin, puzzle, bestScores: parseScores(item.bestScores), ...parseOwnSolution(puzzle, item.ownSolution) };
+}
+
+function parseOwnSolution(puzzle: Puzzle, data: unknown): Pick<LibraryEntry, 'ownSolution'> {
+  if (typeof data !== 'string') return {};
+  try {
+    return validOwnSolution(puzzle, decodeActions(data));
+  } catch {
+    return {};
+  }
+}
+
+// The field of the entry, or nothing (no key at all) if there is no solution or it doesn't solve the puzzle: the puzzle
+// was edited, the data is damaged or the rules changed
+function validOwnSolution(puzzle: Puzzle, ownSolution: Action[] | undefined): Pick<LibraryEntry, 'ownSolution'> {
+  return ownSolution && verifySolution(puzzle, ownSolution).ok ? { ownSolution } : {};
 }
 
 function parseScores(data: unknown): BestScore[] {
@@ -173,7 +228,14 @@ function parseScores(data: unknown): BestScore[] {
 function presetEntries(library: Library): LibraryEntry[] {
   return PRESETS.map((puzzle) => {
     const id = presetId(puzzle);
-    return { id, origin: 'preset', puzzle, bestScores: library.presetScores[id] ?? [] };
+    const ownSolution = library.presetSolutions[id];
+    return {
+      id,
+      origin: 'preset',
+      puzzle,
+      bestScores: library.presetScores[id] ?? [],
+      ...(ownSolution && { ownSolution }),
+    };
   });
 }
 

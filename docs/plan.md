@@ -68,7 +68,7 @@
   `verifySolution` y `puzzleFromState`. El tablero tiene que ser `BOARD_ROWS` × `BOARD_COLS` (por eso el link no
   necesita llevar el tamaño: lo implica la versión del formato).
 - ✅ Motor de puzzles, etapa B (2026-12-06, rama `puzzle-engine`): `puzzleCodec.ts` con `encodePuzzle` /
-  `decodePuzzle` (async; código `1.<base64url>`, sin el `#p=`, que lo arma la UI) y `encodeActions` /
+  `decodePuzzle` (async; código `<versión>.<base64url>`, sin el `#p=`, que lo arma la UI) y `encodeActions` /
   `decodeActions`. `decodePuzzle` valida el puzzle pero no verifica la solución (eso es `verifySolution`).
 - ✅ Motor de puzzles, etapa C (2026-12-06, rama `puzzle-engine`): `presets.ts` con los 12 presets de `chase/`, cada
   tablero dibujado como texto (formato de `textBoard.ts`), sin solución todavía; un comentario dice cuántos pasos
@@ -137,7 +137,9 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
   jugadas que devolvieron `turns` no vacío (una jugada vacía no cuenta paso y no se graba).
 - `verifySolution(puzzle, actions)` la reproduce y dice si resuelve el puzzle y en cuántos pasos.
 - `encodePuzzle` / `decodePuzzle` (async) pasan de `Puzzle` al código del link y al revés; el link es
-  `#p=<código>`. Al abrir un link: `decodePuzzle` y después `verifySolution` con la solución del autor.
+  `#p=<código>`. Al abrir un link: `decodePuzzle` y después `verifySolution` con la solución del autor. Desde el
+  2026-12-17 el código es la versión 2 del formato (en bits, de la mitad del largo o menos); los de la
+  versión 1 ya no abren (2026-12-18).
 - `puzzleProblems(puzzle)` dice por qué un puzzle no se puede jugar (para el editor); `puzzleFromState(state)` es
   "guardar el tablero actual".
 - `PRESETS`: los 12 presets; los que tienen solución la traen como la del autor (la mejor conocida).
@@ -166,7 +168,7 @@ en localStorage. El issue #5 es el índice; las tareas (2026-12-07):
   reemplazar los otros `confirm()`); compartir abre el menú del sistema en una pantalla táctil y copia el link en la
   computadora, con un diálogo si no se puede; "Enlace copiado" se ve abajo de la pantalla aunque la lista esté
   bajada. No se agregan más datos a cada puzzle. Los links se arman al abrir la biblioteca: el navegador del
-  teléfono solo deja compartir o copiar en el momento del toque, y armarlos (comprimirlos) lleva un instante.
+  teléfono solo deja compartir o copiar en el momento del toque, y armarlos es asincrónico.
 - #20 **Editor**: pinceles (pintar arrastrando), goma, relleno al azar, stock, textos, probar y grabar la solución.
   Hecho (2026-12-17, rama `library-filter`): el tablero del editor ya no se achica hasta desaparecer en una pantalla
   baja (tamaño mínimo, sección 2 de las reglas). Los textos son inputs arriba del tablero, los pinceles van en una
@@ -211,7 +213,10 @@ del juego y van en el motor, con tests; la UI solo las conecta con la pantalla.
   propios y recibidos. Los dos tiran error con un preset.
 - `addBestScore(library, id, nombre, pasos)`: hasta 10, de menos a más pasos; en un empate, primero el que llegó
   antes. `entersBestScores(entrada, pasos)`, para que la UI pida el nombre solo si entra en la tabla.
-- `serializeLibrary` / `parseLibrary`: con número de versión; cada puzzle va en el formato del link sin comprimir
+- `recordOwnSolution(library, id, jugadas)` (2026-12-18, #41): guarda la mejor solución propia, en `ownSolution` de la
+  entrada (también en los presets). Hay que llamarla siempre al resolver, entre o no en la tabla. La verifica; si no
+  resuelve el puzzle o no es más corta, devuelve la misma biblioteca. Falta que la UI la use (#42, Nico).
+- `serializeLibrary` / `parseLibrary`: con número de versión; cada puzzle va como JSON, no en el formato del link
   (`puzzleToPayload` / `puzzleFromPayload`, de `puzzleCodec.ts`). `parseLibrary` nunca tira error: deja afuera lo
   dañado y, si el texto no es una biblioteca (o es de otra versión), devuelve una vacía.
 - `puzzle.ts`: `draftProblems` es lo que impide que sea siquiera un borrador (lo que el editor nunca arma);
@@ -481,16 +486,49 @@ Resultado (con 36, una correlación de ±0,33 o más sería significativa si fue
   datos: falta confirmarla a ciegas.
 - El jugador tranquilo (`--calm`) no sigue la nota (entre -0,13 y 0).
 
-**En curso: prueba a ciegas de la combinación** (2026-12-13). 30 puzzles nuevos (`--foes 20 --stock 0,0,0
+**Prueba a ciegas de la combinación** (2026-12-13 a 18): a favor, sin ser concluyente. 30 puzzles nuevos (`--foes 20 --stock 0,0,0
 --min-steps 10 --seed 914000000 --count 30`, 1016 candidatos), medidos con
 `npm run metrics -- --unrated 20:<semillas> --depth 3 --look 4 --runs 200`. Puntaje dentro de la tanda: rango de
 `dead3` menos rango de `look4` menos rango de soluciones óptimas. Se eligieron los 6 que da más difíciles y los 6 más
 fáciles, mezclados en el artifact "Prueba a ciegas" (semillas, en orden: 914000103, 914000358, 914000598, 914000167,
-914000072, 914000051, 914000485, 914000692, 914000100, 914000923, 914000147, 914000360). Cuál es cuál no se anota
-hasta que Gustavo los califique por dificultad; se puede recalcular. Con el tablero vertical los links del artifact
-se rehicieron transpuestos (2026-12-14): mismos puzzles, girados.
+914000072, 914000051, 914000485, 914000692, 914000100, 914000923, 914000147, 914000360). Con el tablero vertical los links del
+artifact se rehicieron transpuestos (2026-12-14): mismos puzzles, girados. Notas de Gustavo, por dificultad:
+- Los 6 que predijo difíciles (598, 485, 358, 051, 692, 103): 3 · 3 · 2 · 2 · 2 · 1 (promedio 2,17).
+- Los 6 que predijo fáciles (167, 360, 923, 147, 100, 072): 2 · 2 · 2 · 1 · 1 · 1 (promedio 1,50).
+- Por azar, una diferencia así o mayor sale un 12 % de las veces. Correlación en los 12 (son los extremos de la tanda,
+  lo que la infla): `dead3` 0,52, `look4` -0,62, soluciones óptimas 0,09. Las dos primeras se repitieron; **las
+  soluciones óptimas no**, así que salen de la combinación.
+- **Sirve más para descartar fáciles que para encontrar difíciles.** Con los 48 calificados, quedarse con `look4` de
+  25 % o menos deja 18 (2 fáciles, 7 medios, 9 difíciles) y descarta 30 (15, 9 y 6). El corte se eligió mirando estos
+  datos, así que puede rendir menos con puzzles nuevos.
+- Quedó como filtro opcional del generador: `npm run generate -- --max-look 25`. Descarta unos dos de cada tres.
+- **No va todavía al puzzle del día**: se midió con 20 enemigos y el del día usa de 50 a 60, donde el jugador se
+  comporta distinto (721312657, de 60 y muy bueno, da 40 %). Antes hay que calificar por dificultad una tanda de 50
+  a 60.
 
-Propuestas y nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
+**Tanda de 50 a 60 enemigos** (2026-12-18), para ver si `--max-look 25` sirve en el puzzle del día. 24 puzzles con los
+filtros del puzzle del día (`--stock 0,0,0 --min-steps 10`), sin filtrar por dificultad, 2 o 3 por cada cantidad de
+enemigos. Gustavo los calificó por dificultad sin saber qué daba cada uno: 5 difíciles, 8 más o menos, 11 fáciles
+(`DAILY_RATED` en `scripts/ratedPuzzles.ts`; `npm run metrics -- --daily --look 4 --runs 200`).
+- **El corte del 25 %, fijado antes de tener las notas, no pasó la prueba.** Lo pasan 8 (3 fáciles, 2 medios, 3
+  difíciles; promedio 2,00) y quedan afuera 16 (8, 6, 2; promedio 1,63): p de una cola 0,21, correlación -0,14 (con 20
+  enemigos era cerca de -0,4). Además descarta 916052094, uno de los que más gustó (da 100 %). **No va al puzzle del día.**
+- **`dead3` (callejones sin salida a 3 pasos) sí se repite**: correlación 0,41 (p de una cola 0,025), parecida a la de
+  20 enemigos (0,37, y 0,52 en la prueba a ciegas).
+- ✅ Corte `dead3 ≥ 80 %` (va al puzzle del día, ver abajo), elegido mirando las notas: en los 72 calificados pasan 54 (17 fáciles, 18 medios, 19
+  difíciles) y quedan afuera 18 (11, 6, 1). Sirve para descartar fáciles, no para asegurar difíciles.
+- Difícil y lindo no son lo mismo: dos de los 3 llevan la nota "no es tan difícil, pero me gustó" (el "fuerte", y dejar
+  que dos enemigos te acompañen para matarlos después), y varios 1 y 2 son "fácil pero lindo".
+- 916052094 quedó como preset, "The fort" (título y descripción provisorios).
+- Las soluciones con pasos contra el borde (que valían como quedarse quieto) ya no salen: desde el #61 esa jugada no se
+  hace. Las de 8 de los 24 links de la página tenían alguno y ya no abren ("link inválido"; le pasa a cualquier link
+  compartido antes del #61 cuya solución tenga uno); los puzzles y sus pasos mínimos son los mismos.
+
+✅ **Cerrada la búsqueda de una medida de dificultad** (2026-12-18, Gustavo). Queda lo que sirvió (`dead3`) y se
+acepta que unos días salgan más fáciles y otros más difíciles. Las calificaciones y las medidas de `scripts/` se quedan
+(no van al juego), por si se retoma.
+
+Si se retoma, propuestas nunca probadas contra las notas: que cada herramienta haga falta (es filtro del generador),
 tableros distintos por paso, enemigos de relleno, soluciones casi óptimas (cuántas hay con el óptimo + 1 o 2).
 
 Después: teleport con muchos enemigos y cebos en el piso.
@@ -511,8 +549,14 @@ Ideas para una v2, según lo que se vea:
   da el mismo puzzle que antes, girado, y las notas de `scripts/ratedPuzzles.ts` siguen valiendo.
 - Medido antes de decidir: simulando 40 días en la PC, mediana 6 s, el 90 % menos de 18 s, el peor 29 s; un iPhone
   tardó 0,76 veces lo de la PC. ~60 % del tiempo se va en descartar tableros sin solución en 12 pasos.
-- Pendiente: achicar ese costo; si la combinación de medidas se confirma, usarla (probablemente con tabla
-  precalculada, porque el jugador de vista corta es caro).
+- **Filtro de callejones sin salida** (2026-12-18): `minDeadEnds: 80` en `DAILY` (opción del generador, 0 = sin filtro;
+  `--min-dead-ends` en `npm run generate`). Calcularlo cuesta poco (0,5 s por día); lo caro es que descarta puzzles y
+  hay que buscar otros: solo, subía el promedio 68 %.
+- **Para pagarlo, `shortestSolution` busca por niveles** (cada estado se juega una sola vez) en vez de empezar de cero en
+  cada profundidad: unas 6 veces más rápida, con la misma solución (1390 de 1391 tableros; el otro antes se pasaba del
+  presupuesto). Con las dos cosas, los mismos 40 días (5 procesos a la vez en la PC): promedio de 12,6 a 6,0 s,
+  mediana de 10,3 a 3,8, 90 % de 24,5 a 15,8, peor de 57 a 28. No se volvió a medir en un teléfono.
+- Cambia el puzzle de casi la mitad de los días (17 de 40).
 - UI (2026-12-16, #47, rama `daily-puzzle`): se genera en un Web Worker al abrir la app (`src/ui/dailyWorker.ts`) y
   se guarda en localStorage con tu mejor resultado (`src/ui/daily.ts`, `storage.ts`: una sola entrada, la de hoy).
   Se llega desde el menú, el banner y la primera sección de Puzzles. Probado en Chrome (dev y build): en la PC tardó

@@ -5,12 +5,13 @@ import { setToolStock } from './editor';
 import { PUZZLE_TOOLS, startPuzzle, verifySolution, type Puzzle } from './puzzle';
 import { randomPuzzle, type BoardParams } from './randomBoard';
 import type { Rng } from './random';
-import { BudgetExceeded, countSolutions, shortestSolution } from './search';
+import { BudgetExceeded, countSolutions, deadEnds, shortestSolution, Solvability } from './search';
 
 export type GeneratorOptions = BoardParams & {
   minSteps: number; // the shortest solution must have at least this many steps
   maxSteps: number; // a board with no solution of at most this many steps is discarded
   maxSolutions: number; // most different optimal solutions
+  minDeadEnds: number; // least dead ends, in % (see DEAD_END_DEPTH); 0 = any
   budget: number; // most actions each search may try; past it, the board is discarded
 };
 
@@ -22,10 +23,16 @@ export const GENERATOR_DEFAULTS: GeneratorOptions = {
   minSteps: 5,
   maxSteps: 12,
   maxSolutions: 20,
+  minDeadEnds: 0,
   budget: 2_000_000,
 };
 
-export type Rejection = 'no solution' | 'too short' | 'unneeded tool' | 'too many solutions' | 'over budget';
+// Dead ends: the states DEAD_END_DEPTH steps away from which the puzzle can't be solved any more within the optimal
+// steps + DEAD_END_SLACK. With few of them, almost any play works and the puzzle is easy (docs/plan.md, step 5).
+const DEAD_END_DEPTH = 3;
+const DEAD_END_SLACK = 4;
+
+export type Rejection = 'no solution' | 'too short' | 'unneeded tool' | 'too many solutions' | 'few dead ends' | 'over budget';
 
 export type Candidate =
   | { ok: true; puzzle: Puzzle; solutions: number; widths: number[] } // the puzzle with its shortest solution
@@ -33,7 +40,7 @@ export type Candidate =
 
 // Whether a board passes the filters (the missing options take GENERATOR_DEFAULTS)
 export function evaluateCandidate(puzzle: Puzzle, options: Partial<GeneratorOptions> = {}): Candidate {
-  const { minSteps, maxSteps, maxSolutions, budget: maxNodes } = { ...GENERATOR_DEFAULTS, ...options };
+  const { minSteps, maxSteps, maxSolutions, minDeadEnds, budget: maxNodes } = { ...GENERATOR_DEFAULTS, ...options };
   try {
     const { solution } = shortestSolution(startPuzzle(puzzle), maxSteps, { maxNodes });
     if (!solution) return { ok: false, reason: 'no solution' };
@@ -51,6 +58,11 @@ export function evaluateCandidate(puzzle: Puzzle, options: Partial<GeneratorOpti
 
     const { total, widths } = countSolutions(startPuzzle(puzzle), steps, maxNodes, maxSolutions);
     if (total > maxSolutions) return { ok: false, reason: 'too many solutions' };
+    if (minDeadEnds > 0) {
+      const shares = deadEnds(startPuzzle(puzzle), steps + DEAD_END_SLACK, DEAD_END_DEPTH, new Solvability(maxNodes));
+      const percent = shares[DEAD_END_DEPTH - 1]! * 100;
+      if (percent < minDeadEnds) return { ok: false, reason: 'few dead ends', detail: `${Math.round(percent)}%` };
+    }
     const solved = { ...puzzle, solution };
     const verification = verifySolution(solved, solution);
     if (!verification.ok) throw new Error(`The solution found doesn't verify: ${verification.reason}`);

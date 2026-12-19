@@ -1,7 +1,7 @@
 // Generated puzzles rated by playing them, to check which metrics tell the good ones apart (see puzzleMetrics.ts
 // and docs/plan.md, step 5). Each one is rebuilt from its seed and board parameters (see randomBoard.ts).
 // RATED_PUZZLES rating: 3 very good, 2 liked but easy, 1 didn't like.
-// DIFFICULTY_RATED rating: 3 hard, 2 so-so, 1 easy (in practice Gustavo rated those by difficulty).
+// DIFFICULTY_RATED and DAILY_RATED rating: 3 hard, 2 so-so, 1 easy (in practice Gustavo rated those by difficulty).
 import type { BoardParams } from '../src/engine/randomBoard';
 
 export type RatedPuzzle = { seed: number; board: BoardParams; steps: number; rating: 0 | 1 | 2 | 3; note: string }; // 0 = not rated
@@ -46,12 +46,13 @@ export const RATED_PUZZLES: RatedPuzzle[] = [
   rated(5194, 8, NO_TOOLS, 12, 1, 'long only because you must step one by one'),
 ];
 
-function difficulty(seed: number, steps: number, rating: 1 | 2 | 3, note = ''): RatedPuzzle {
-  return rated(seed, 20, NO_TOOLS, steps, rating, note);
+function difficulty(seed: number, steps: number, rating: 1 | 2 | 3, note = '', foes = 20): RatedPuzzle {
+  return rated(seed, foes, NO_TOOLS, steps, rating, note);
 }
 
-// Played by Gustavo, 2026-12-11 to 2026-12-13: 36 puzzles of 20 foes with no tools (--min-steps 10, at most 20
-// optimal solutions), from --seed 912000000 (the ones the blind test didn't use) and --seed 913000000 --count 24.
+// Played by Gustavo, 2026-12-11 to 2026-12-18: 48 puzzles of 20 foes with no tools (--min-steps 10, at most 20
+// optimal solutions), from --seed 912000000 (the ones the blind test didn't use) and --seed 913000000 --count 24,
+// and the 12 of the second blind test.
 // Rated by difficulty, so they're kept apart from RATED_PUZZLES.
 export const DIFFICULTY_RATED: RatedPuzzle[] = [
   difficulty(913001079, 12, 3, 'took a long time to solve'),
@@ -90,4 +91,47 @@ export const DIFFICULTY_RATED: RatedPuzzle[] = [
   difficulty(913000737, 10, 2, 'easy, found 3 different solutions quickly, but fun'),
   difficulty(912000815, 10, 2),
   difficulty(913000403, 11, 2),
+  // Blind test of the combined measures (2026-12-18), from --seed 914000000 --count 30
+  difficulty(914000103, 10, 1),
+  difficulty(914000358, 12, 2),
+  difficulty(914000598, 11, 3),
+  difficulty(914000167, 10, 2),
+  difficulty(914000072, 10, 1),
+  difficulty(914000051, 12, 2),
+  difficulty(914000485, 12, 3),
+  difficulty(914000692, 11, 2),
+  difficulty(914000100, 10, 1),
+  difficulty(914000923, 10, 2),
+  difficulty(914000147, 11, 1),
+  difficulty(914000360, 10, 2),
+];
+
+// Played by Gustavo, 2026-12-18: 24 puzzles of 50 to 60 foes with no tools, as the daily puzzle (--min-steps 10), from
+// --seed 9160FF000 (FF = foes). Rated by difficulty against each other, not against the ones of 20 foes; some of the
+// 3s are there because he liked them (see the notes).
+export const DAILY_RATED: RatedPuzzle[] = [
+  difficulty(916050060, 11, 2, '', 50),
+  difficulty(916057145, 12, 3, "couldn't solve it", 57),
+  difficulty(916056009, 12, 2, '', 56),
+  difficulty(916056029, 10, 1, '', 56),
+  difficulty(916060012, 10, 1, '', 60),
+  difficulty(916055039, 10, 1, '', 55),
+  difficulty(916059231, 10, 3, '', 59),
+  difficulty(916054040, 10, 2, '', 54),
+  difficulty(916052094, 10, 3, 'not that hard (few possible ways from the start), but very nice: you build a fort and wait for them. Now a preset, The fort', 52),
+  difficulty(916050008, 10, 3, 'not hard, but counterintuitive: two foes could die early, but it pays to let them follow you and kill them later', 50),
+  difficulty(916053087, 12, 1, '', 53),
+  difficulty(916055169, 10, 1, '', 55),
+  difficulty(916052211, 11, 1, '', 52),
+  difficulty(916054033, 12, 2, 'not that hard, but liked it', 54),
+  difficulty(916051300, 11, 1, 'easier than 916054033, but liked it', 51),
+  difficulty(916053126, 10, 2, '', 53),
+  difficulty(916058251, 11, 3, '', 58),
+  difficulty(916057183, 11, 2, '', 57),
+  difficulty(916051516, 11, 2, '', 51),
+  difficulty(916057172, 11, 1, '', 57),
+  difficulty(916053069, 12, 1, '', 53),
+  difficulty(916060301, 10, 2, 'easy but nice', 60),
+  difficulty(916058024, 10, 1, '', 58),
+  difficulty(916059277, 10, 1, 'easy but nice', 59),
 ];

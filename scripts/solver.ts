@@ -1,47 +1,8 @@
-// Puzzle measures for the generator and the metrics: solvability, survival, late traps... A development tool: it's
-// not part of the game. The search itself (shortestSolution, countSolutions) is in src/engine/search.ts.
+// Puzzle measures for the generator and the metrics: survival, late traps, spared foes... A development tool: it's
+// not part of the game. The search itself (shortestSolution, countSolutions, Solvability) is in src/engine/search.ts.
 import { applyAction } from '../src/engine/game';
-import { BudgetExceeded, candidateActions, stateKey } from '../src/engine/search';
+import { candidateActions, safeChildren, Solvability, stateKey } from '../src/engine/search';
 import { GameStatus, ObjectKind, type Action, type GameState } from '../src/engine/types';
-
-// The different states one step away where the hero is still alive (or the board is cleared), by state key
-export function safeChildren(state: GameState): Map<string, GameState> {
-  const children = new Map<string, GameState>();
-  for (const action of candidateActions(state)) {
-    const { state: next, turns } = applyAction(state, action);
-    if (turns.length === 0 || next.status === GameStatus.LOST) continue;
-    children.set(stateKey(next), next);
-  }
-  return children;
-}
-
-// Answers "can this state still be solved in at most k steps?", and remembers what it learned for the next questions
-export class Solvability {
-  private solvableWithin = new Map<string, number>(); // state -> fewest steps known to be enough
-  private unsolvableWithin = new Map<string, number>(); // state -> most steps known not to be enough
-  nodes = 0;
-
-  constructor(private readonly maxNodes = Infinity) {}
-
-  solvable(state: GameState, steps: number): boolean {
-    if (state.status === GameStatus.CLEARED) return true;
-    if (state.status === GameStatus.LOST || steps === 0) return false;
-    const key = stateKey(state);
-    if ((this.solvableWithin.get(key) ?? Infinity) <= steps) return true;
-    if ((this.unsolvableWithin.get(key) ?? 0) >= steps) return false;
-    for (const action of candidateActions(state)) {
-      if (++this.nodes > this.maxNodes) throw new BudgetExceeded();
-      const { state: next, turns } = applyAction(state, action);
-      if (turns.length === 0 || next.status === GameStatus.LOST) continue;
-      if (next.status === GameStatus.CLEARED || this.solvable(next, steps - 1)) {
-        this.solvableWithin.set(key, next.status === GameStatus.CLEARED ? 1 : steps);
-        return true;
-      }
-    }
-    this.unsolvableWithin.set(key, steps);
-    return false;
-  }
-}
 
 // How many steps the hero can still play without dying, up to `cap` (a cleared board counts as surviving)
 export class Survival {
