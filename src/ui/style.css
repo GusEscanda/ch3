@@ -170,16 +170,6 @@ body {
   color: var(--muted);
 }
 
-/* Share level, after the stats in free mode: its icon and its name (styled as the label of a stat), with the outline
-   of the buttons but no background. No taller than the stats, so the row doesn't grow. */
-.stats .share-level {
-  align-self: center;
-  gap: 4px;
-  padding: 4px 8px;
-  background: none;
-  color: var(--muted);
-}
-
 .actions {
   grid-area: actions;
   justify-self: end;
@@ -269,7 +259,7 @@ body {
   visibility: hidden;
 }
 
-/* Walk and the tools: one row of buttons */
+/* The tools: one row of buttons */
 .tools {
   display: grid;
   grid-auto-flow: column;
@@ -287,8 +277,7 @@ body {
   font-weight: 600;
 }
 
-.tools .tool img,
-.tools .tool svg {
+.tools .tool img {
   height: 24px;
   max-width: 80%;
   object-fit: contain;
@@ -661,6 +650,13 @@ button kbd {
 @media not all and (hover: hover) and (pointer: fine) {
   kbd,
   .keys-only {
+    display: none;
+  }
+}
+
+/* And what speaks only of the gestures shows only on a touch screen */
+@media (hover: hover) and (pointer: fine) {
+  .touch-only {
     display: none;
   }
 }

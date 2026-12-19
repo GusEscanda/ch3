@@ -229,33 +229,6 @@ Si una bomba alcanza una bomba que está en el piso (V o B), en vez de destruirl
   no matarte). Complica las reglas y haría que el número de seguridad deje de ser honesto.
 - Fin: el héroe muere. Cualquier acción posterior pregunta "¿Nueva partida?".
 
-### Código de nivel ✅ (2026-12-17, Nico)
-
-Copiar un nivel del modo libre como un código corto, para volver a jugarlo o pasárselo a otro.
-
-- **Con la semilla de la partida no alcanza.** Cada nivel sale del estado del generador al terminar el anterior, y el
-  teleport común (al azar) lo hace avanzar. Con la semilla inicial se recrea el nivel 1, pero el 7 depende de cuántos
-  teleports al azar se usaron en los niveles 1 a 6. Además, cada nivel empieza con las herramientas juntadas antes.
-- **Qué lleva el código:** el **nivel**, la **semilla con que se armó ese nivel** (en base 36, como número sin signo)
-  y el **stock al empezarlo**, una cifra por herramienta: bomba chica, bomba grande, teleport seguro y teleport guiado
-  (el común es infinito). Por ejemplo `7-21i3v9-3120`. Lo arman `encodeLevel` / `decodeLevel` (`levelCode.ts`);
-  el estado de cada nivel guarda con qué se armó (`levelStart`) y `startLevel` (`freeMode.ts`) lo vuelve a armar.
-- **Qué recrea:** el mismo tablero con el mismo stock; hasta los teleports al azar caen igual si se usan en el mismo
-  momento. Al superarlo, sigue al nivel siguiente como una partida normal.
-- **Copiarlo:** un botón *Compartir* (ícono de flecha curva y texto, con borde y sin fondo) al lado de *Seguridad*, en
-  la fila de los datos de arriba (solo en modo libre, también después de perder), arma un link `#l=<código>` y se
-  comparte como un puzzle: con el menú de compartir en el celular, copiado en la computadora. Mensaje: "Nivel 7 ·
-  Chase".
-- **Recrearlo:** abrir el link empieza un juego libre en ese nivel, con una tarjeta "Nivel 7 / Nivel compartido: no
-  cuenta para tu récord" y *Jugar*. No hay un campo para escribir el código a mano.
-- **Una partida recreada no cuenta para el récord** (*Best*): el código se puede editar a mano (ponerse 5 bombas) y el
-  mismo nivel se puede jugar todas las veces que se quiera. **El puntaje empieza en 0.**
-- **Si cambia cómo se arman los niveles** (enemigos por nivel, herramientas en el piso, tamaño del tablero), los
-  códigos viejos dan otro nivel. Se acepta, como con el puzzle del día.
-- Distinto de *Guardar tablero*, que guarda el tablero como está en ese momento y lo convierte en un puzzle (sin azar).
-- 💡 Idea para después: *Reintentar nivel* en la tarjeta de *Fin del juego*, con el código del nivel en que moriste.
-  Cambia el modo libre (perder deja de ser definitivo): se decide aparte.
-
 ## 7. Modo puzzle
 
 ### Qué es un puzzle
@@ -498,9 +471,16 @@ celdas son muy chicas.
 | Deslizar | un paso en esa dirección |
 | Deslizar largo (un cuarto del ancho del tablero o más) | caminar en esa dirección |
 
-Sin doble toque. El botón W existe: hace caminar el próximo movimiento (W + tocar = esperar). Con el teleport guiado
-activo, tocar una celda la elige como destino (ver la mira, abajo). Los números (1,5 celdas, un cuarto del tablero)
-son provisorios: se ajustan probando (issue #27).
+Sin doble toque. Con el teleport guiado activo, tocar una celda la elige como destino (ver la mira, abajo). Los
+números (1,5 celdas, un cuarto del tablero) son provisorios: se ajustan probando (issue #27).
+
+✅ (2026-12-18, Nico) **Sin botón W.** Antes había un botón W (y la tecla W) que hacía caminar el próximo movimiento
+(W + tocar = esperar); se sacó porque sobraba. Caminar es deslizar largo, o Shift + movimiento con el teclado; caminar
+en el lugar (esperar mientras sea seguro) es el doble toque (abajo), o Shift + Espacio. Los gestos se descubren con la
+pista que se ve mientras se juega y con "Cómo jugar", que era para lo que hacía falta el botón en `chase/`.
+
+✅ (2026-12-18, Nico) La **pista** muestra los gestos en una pantalla táctil y las teclas con mouse (la computadora):
+Espacio, Shift + Espacio, flecha (dos juntas: diagonal) y Shift + flecha.
 
 ✅ **Mientras se desliza** (decidido por Nico, 2026-12-13; rediseñado el 2026-12-17): dos líneas salen del centro de la
 celda del héroe.
@@ -509,8 +489,8 @@ celda del héroe.
 - Una **flecha verde** muestra lo que va a hacer el gesto: va en la más cercana de las 8 direcciones (la que va a tomar
   el héroe) y crece siguiendo al dedo, sin saltos, hasta el centro de la **tercera celda**: ahí se queda, aunque el
   dedo siga. Tampoco sale del tablero. Tiene **una punta** si es un paso y **tres puntas seguidas** (como velocidad) si
-  camina, también con W activo. Mientras el gesto es demasiado corto para mover, no aparece. Un paso mueve una sola
-  celda aunque la flecha llegue más lejos.
+  camina. Mientras el gesto es demasiado corto para mover, no aparece. Un paso mueve una sola celda aunque la flecha
+  llegue más lejos.
 
 Al soltar desaparecen. Es **opcional y viene apagada** (opt-in): se prende en el menú, con "Swipe line", y queda
 guardado en el navegador.
@@ -522,9 +502,9 @@ se deslizó ya no cuenta como toque). Tocar sin deslizar sigue siendo quedarse q
 línea (#27) para probarla.
 
 💡 **Propuesta de Nico (2026-12-13), cambia el "sin doble toque" de arriba; a acordar con Gustavo:** tocar dos
-veces seguidas (o doble click) = **caminar en el lugar** (esperar mientras sea seguro, como W + tocar). Costo: para
-distinguirlo, un toque simple espera 250 ms antes de hacer "esperar" (con W activo no espera). Implementada en la
-rama del front nuevo para probarla.
+veces seguidas (o doble click) = **caminar en el lugar** (esperar mientras sea seguro). Costo: para distinguirlo, un
+toque simple espera 250 ms antes de hacer "esperar". Implementada en la rama del front nuevo para probarla. Sin el
+botón W (2026-12-18) es la única forma de caminar en el lugar con el dedo: si no se acepta, hace falta otra.
 
 ### Mira del teleport guiado ✅ (requisito)
 

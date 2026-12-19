@@ -21,12 +21,10 @@ export const ICONS = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   restart: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
-  walk: '<path d="M5 12h12M13 6l6 6-6 6"/><path d="M3 6v12" opacity=".5"/>',
   swipeLine: '<path d="M5 19L19 5M9 5h10v10"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
-  share: '<path d="M13 4l8.5 8-8.5 8v-4.5h-2c-4 0-6.5 1.5-8 4.5 0-7 3-11.5 8-11.5h2z"/>',
   language: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/>',
   eraser: '<path d="M7 21l-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21"/><path d="M22 21H7"/><path d="M5 11l9 9"/>',
 };
@@ -35,13 +33,11 @@ export const icon = (paths: string) =>
 
 export type HudHandlers = {
   onTool: (tool: Tool) => void;
-  onWalk: () => void;
   onNewGame: () => void;
   onLibrary: () => void;
   onDaily: () => void;
   onCloseBanner: () => void;
   onSaveBoard: () => void;
-  onShareLevel: () => void;
   onRestart: () => void;
   onUndo: () => void;
   onBackToEditor: () => void;
@@ -69,11 +65,9 @@ export type HudData = {
   stats: Stat[];
   playing: boolean; // the board takes moves: the tools and the hint show
   puzzle: boolean; // playing a puzzle: it can be restarted
-  freeGame: boolean; // playing free mode: the button that shares the level, after the stats
   undo: boolean; // there is an action to undo
   testing: boolean; // playing a puzzle from the editor
   toolStock: ToolStock;
-  walk: boolean;
   aim: AimData | undefined;
   sound: boolean;
   swipeLine: boolean; // the option that shows the line of the swipe
@@ -84,7 +78,6 @@ export type HudData = {
 export class Hud {
   private readonly stats: HTMLElement;
   private readonly editorHelpButton: HTMLButtonElement; // after the stats, while editing
-  private readonly shareLevelButton: HTMLButtonElement; // after the stats, in free mode
   private readonly message: HTMLElement;
   private readonly banner: HTMLElement;
   private readonly play: HTMLElement; // the hint and the tools, or the aim panel in their place
@@ -95,7 +88,6 @@ export class Hud {
   private readonly aimConfirm: HTMLButtonElement;
   private readonly menu: HTMLElement;
   private readonly menuButton: HTMLButtonElement;
-  private readonly walkButton: HTMLButtonElement;
   private readonly soundItem: HTMLButtonElement;
   private readonly swipeLineItem: HTMLButtonElement;
   private readonly restartButton: HTMLButtonElement;
@@ -109,14 +101,6 @@ export class Hud {
     this.stats = $('.stats');
     this.editorHelpButton = iconButton(this.stats, ICONS.help, t.editorHelpTitle);
     this.editorHelpButton.addEventListener('click', handlers.onEditorHelp);
-    // Its icon and its name, as the label of a stat
-    this.shareLevelButton = document.createElement('button');
-    this.shareLevelButton.type = 'button';
-    this.shareLevelButton.className = 'share-level';
-    this.shareLevelButton.innerHTML = `${icon(ICONS.share)}<span></span>`;
-    this.shareLevelButton.querySelector('span')!.textContent = t.share;
-    this.shareLevelButton.title = t.shareLevel;
-    this.shareLevelButton.addEventListener('click', handlers.onShareLevel);
     this.message = $('.message');
     this.banner = $('.banner');
     this.play = $('.play');
@@ -178,11 +162,9 @@ export class Hud {
     this.banner.append(bannerText, bannerPlay);
     iconButton(this.banner, ICONS.close, t.close).addEventListener('click', handlers.onCloseBanner);
 
-    // Bottom: walk and the tools
-    this.walkButton = toolButton(this.tools, icon(ICONS.walk), t.walk, 'W', t.walkTitle);
-    this.walkButton.addEventListener('click', handlers.onWalk);
+    // Bottom: the tools
     for (const { tool, key } of TOOL_BUTTONS) {
-      const b = toolButton(this.tools, `<img src="${TOOL_IMAGES[tool]}" alt="">`, '', key, `${t.tools[tool].name} (${key})`);
+      const b = toolButton(this.tools, `<img src="${TOOL_IMAGES[tool]}" alt="">`, key, `${t.tools[tool].name} (${key})`);
       b.addEventListener('click', () => handlers.onTool(tool));
       this.toolButtons.set(tool, b);
     }
@@ -224,7 +206,6 @@ export class Hud {
       }),
     );
     if (data.editorHelp) this.stats.append(this.editorHelpButton);
-    if (data.freeGame) this.stats.append(this.shareLevelButton);
     this.restartButton.hidden = !data.puzzle;
     this.undoButton.hidden = !data.puzzle;
     this.undoButton.disabled = !data.undo;
@@ -237,8 +218,6 @@ export class Hud {
     const aiming = data.aim !== undefined;
     this.play.hidden = !data.playing;
     this.play.classList.toggle('aiming', aiming);
-    this.walkButton.classList.toggle('active', data.walk);
-    this.walkButton.disabled = aiming;
     for (const [tool, b] of this.toolButtons) {
       const stock = data.toolStock[tool];
       b.hidden = stock === undefined; // a tool missing from the stock is disabled
@@ -344,13 +323,13 @@ function iconButton(parent: HTMLElement, paths: string, title: string): HTMLButt
   return b;
 }
 
-// A tool button: its picture, a label (the stock) and its key, shown only with a keyboard and mouse (see style.css)
-function toolButton(parent: HTMLElement, html: string, label: string, key: string, title: string): HTMLButtonElement {
+// A tool button: its picture, its stock (update fills it) and its key, shown only with a keyboard and mouse (see
+// style.css)
+function toolButton(parent: HTMLElement, html: string, key: string, title: string): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'tool';
   b.innerHTML = `${html}<span class="stock"></span><kbd>${key}</kbd>`;
-  b.querySelector('.stock')!.textContent = label;
   b.title = title;
   b.setAttribute('aria-label', title);
   parent.append(b);
