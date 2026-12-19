@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Tool } from './constants';
-import { newPuzzle, placeObject, setTexts } from './editor';
+import { newPuzzle, placeObject, recordSolution, removeObject, setTexts, setToolStock } from './editor';
 import {
   addBestScore,
   addPuzzle,
@@ -106,13 +106,37 @@ describe('addReceived', () => {
 });
 
 describe('updatePuzzle', () => {
-  it('replaces an own puzzle and keeps its best scores', () => {
+  const FIRE = { kind: ObjectKind.FIRE };
+  const POS = { row: 1, col: 1 };
+  const ANA = [{ name: 'Ana', steps: 3 }];
+
+  it('replaces an own puzzle', () => {
+    const { library, id } = addPuzzle(emptyLibrary(), TWO_FOES);
+    const edited = placeObject(TWO_FOES, FIRE, POS);
+    expect(getEntry(updatePuzzle(library, id, edited), id)).toEqual({ id, origin: 'own', puzzle: edited, bestScores: [] });
+    expect(getEntry(library, id)?.puzzle).toBe(TWO_FOES);
+  });
+
+  it('drops the best scores if the board or the stock changes', () => {
     const { library, id } = addPuzzle(emptyLibrary(), TWO_FOES);
     const scored = addBestScore(library, id, 'Ana', 3);
-    const edited = placeObject(TWO_FOES, { kind: ObjectKind.FIRE }, { row: 1, col: 1 });
-    const updated = updatePuzzle(scored, id, edited);
-    expect(getEntry(updated, id)).toEqual({ id, origin: 'own', puzzle: edited, bestScores: [{ name: 'Ana', steps: 3 }] });
-    expect(getEntry(scored, id)?.puzzle).toBe(TWO_FOES);
+    for (const edited of [placeObject(TWO_FOES, FIRE, POS), setToolStock(TWO_FOES, Tool.SMALL_BOMB, 1)]) {
+      expect(getEntry(updatePuzzle(scored, id, edited), id)?.bestScores).toEqual([]);
+    }
+    expect(getEntry(scored, id)?.bestScores).toEqual(ANA);
+  });
+
+  it('keeps the best scores if only the texts or the solution change, or the board ends up the same', () => {
+    const { solution: _solution, ...unsolved } = TWO_FOES;
+    const { library, id } = addPuzzle(emptyLibrary(), unsolved);
+    const scored = addBestScore(library, id, 'Ana', 3);
+    const solved = recordSolution(unsolved, [STAY]);
+    expect(solved.solution).toEqual([STAY]);
+    const foe = { kind: ObjectKind.FOE };
+    const redone = placeObject(removeObject(unsolved, { row: 2, col: 0 }), foe, { row: 2, col: 0 }); // in another order
+    for (const edited of [setTexts(unsolved, { title: 'Other' }), solved, redone]) {
+      expect(getEntry(updatePuzzle(scored, id, edited), id)?.bestScores).toEqual(ANA);
+    }
   });
 
   it("doesn't modify a received puzzle or a preset", () => {
