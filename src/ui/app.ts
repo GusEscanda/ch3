@@ -26,7 +26,7 @@ import {
   updatePuzzle,
   type Library,
 } from '../engine/library';
-import { puzzleFromState, puzzleProblems, startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
+import { puzzleProblems, startPuzzle, verifySolution, type Puzzle } from '../engine/puzzle';
 import { decodePuzzle, encodePuzzle } from '../engine/puzzleCodec';
 import {
   GameStatus,
@@ -215,7 +215,6 @@ export class App {
       onLibrary: () => this.showLibrary(),
       onDaily: () => void this.playDaily(),
       onCloseBanner: () => this.hideDailyBanner(true),
-      onSaveBoard: () => this.saveBoard(),
       onRestart: () => this.restartPuzzle(),
       onUndo: () => this.undo(),
       onBackToEditor: () => this.backToEditor(),
@@ -720,17 +719,6 @@ export class App {
     this.showLibrary();
   }
 
-  // The board and stock as a draft puzzle in the library, from any mode
-  private saveBoard(): void {
-    if (this.busy) return;
-    const title = this.puzzleRun
-      ? t.savedBoardTitle(this.puzzleRun.puzzle.title || t.untitled, this.state.steps)
-      : t.levelBoardTitle(this.state.level ?? 0, this.state.steps);
-    const puzzle: Puzzle = { ...puzzleFromState(this.state), title, author: loadName() };
-    this.setLibrary(addPuzzle(this.library, puzzle).library);
-    this.hud.showMessage(t.savedAs(title), { ms: LEVEL_MESSAGE_MS * 2 });
-  }
-
   // It leaves the editor
   private openPuzzle(entryId: string): void {
     const puzzle = getEntry(this.library, entryId)?.puzzle;
@@ -820,7 +808,7 @@ export class App {
     if (this.busy || !this.leaveEditor()) return;
     const { date, puzzle, best } = daily;
     const yours = best === undefined ? '' : t.yourBestToday(t.steps(best));
-    // The title, for Save board
+    // The title, for its replay
     const run = { puzzle: setTexts(puzzle, { title: t.dailyTitle(date) }), daily, actions: [] };
     const possible = t.bestPossibleSteps(t.steps(puzzle.solution.length));
     this.startRun(run, [t.puzzleOfTheDay, dayName(date), possible, yours]);

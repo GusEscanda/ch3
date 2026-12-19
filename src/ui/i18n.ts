@@ -31,7 +31,6 @@ const en = {
   newGameConfirm: "Start a new game?\nYou'll lose this one.",
   puzzleOfTheDay: 'Puzzle of the Day',
   puzzles: 'Puzzles',
-  saveBoard: 'Save board',
   soundOn: 'Sound on',
   soundOff: 'Sound off',
   swipeLineOn: 'Swipe line on',
@@ -75,9 +74,6 @@ const en = {
   youDied: 'You died',
   gameOver: 'Game over',
   levelCleared: (level: number) => `Level ${level} cleared!`,
-  savedBoardTitle: (title: string, step: number) => `${title}, step ${step}`,
-  levelBoardTitle: (level: number, step: number) => `Level ${level}, step ${step}`,
-  savedAs: (title: string) => `Saved to the library as "${title}"`,
 
   // Puzzles
   solvedBy: (author: string, solved: string) => `by ${author}, ${solved}`,
@@ -225,7 +221,6 @@ const es: Texts = {
   newGameConfirm: '¿Empezar un juego nuevo?\nSe pierde el que estás jugando.',
   puzzleOfTheDay: 'Puzzle del día',
   puzzles: 'Puzzles',
-  saveBoard: 'Guardar tablero',
   soundOn: 'Sonido activado',
   soundOff: 'Sonido desactivado',
   swipeLineOn: 'Línea del gesto activada',
@@ -268,9 +263,6 @@ const es: Texts = {
   youDied: 'Moriste',
   gameOver: 'Fin del juego',
   levelCleared: (level) => `¡Nivel ${level} superado!`,
-  savedBoardTitle: (title, step) => `${title}, paso ${step}`,
-  levelBoardTitle: (level, step) => `Nivel ${level}, paso ${step}`,
-  savedAs: (title) => `Guardado en la biblioteca como "${title}"`,
 
   solvedBy: (author, solved) => `de ${author}, ${solved}`,
   introSolvedIn: (steps) => `resuelto en ${steps}`,

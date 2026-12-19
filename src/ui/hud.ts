@@ -37,7 +37,6 @@ export type HudHandlers = {
   onLibrary: () => void;
   onDaily: () => void;
   onCloseBanner: () => void;
-  onSaveBoard: () => void;
   onRestart: () => void;
   onUndo: () => void;
   onBackToEditor: () => void;
@@ -132,7 +131,6 @@ export class Hud {
     item(t.newGame, 'N', handlers.onNewGame);
     item(t.puzzleOfTheDay, 'D', handlers.onDaily);
     item(t.puzzles, 'P', handlers.onLibrary);
-    item(t.saveBoard, '', handlers.onSaveBoard);
     this.soundItem = item('', 'M', handlers.onSound);
     this.soundItem.prepend(document.createElement('img'));
     this.swipeLineItem = item('', '', handlers.onSwipeLine);

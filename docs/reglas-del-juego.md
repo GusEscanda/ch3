@@ -328,11 +328,9 @@ Como en la Palm, funciona como un programa de dibujo:
   el tablero **o el stock**, esa solución deja de valer y el puzzle vuelve a ser borrador hasta resolverlo de nuevo.
   Cambiar el título, el autor o la descripción no la borra.
 
-**Guardar el tablero actual** ✅ (botón de la Palm): desde **cualquier modo** y en cualquier momento de una partida,
-guardar la configuración del tablero **con el stock de herramientas** como un puzzle borrador en la biblioteca, para
-después mirarlo, jugarlo o editarlo. En modo libre, los teleports común y seguro del stock y del piso no pasan al
-puzzle (no hay azar en puzzle). 💡 (2026-12-18, Gustavo y Nico) Quizás más adelante se elimine esta opción; por ahora
-queda.
+✅ (2026-12-19, Nico) **Sin Guardar tablero.** Antes, desde cualquier modo, se podía guardar el tablero con el stock
+de herramientas como un puzzle borrador en la biblioteca (el botón de la Palm). El 2026-12-18 quedó anotado que quizás
+se sacaba más adelante; se sacó porque sobraba. En el motor queda `puzzleFromState`, que ya no usa la UI.
 
 **Editar un puzzle ajeno** ✅: no hay `editPass` (en `chase/` era para que solo el autor pudiera editar). Sin back no
 se puede hacer cumplir, y tampoco protege nada: el puzzle del autor vive en su navegador y en su link, y editarlo en
@@ -459,8 +457,8 @@ Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
     resolvió.
   - Desde **Puzzles**: arriba de todo, en su propia sección "Puzzle of the Day", con cómo te fue.
   - Si todavía se está generando, un relojito espera (se puede cancelar).
-- ✅ (2026-12-16, Nico) **No entra a la biblioteca** como un puzzle más: se guarda aparte. Igual **se puede guardar**
-  como cualquier nivel, con *Save board*: queda como borrador propio, sin la solución que trae.
+- ✅ (2026-12-16, Nico) **No entra a la biblioteca** como un puzzle más: se guarda aparte. Hasta el 2026-12-19 se
+  podía guardar una copia con *Save board*; sin él, no hay forma de guardarlo en la biblioteca.
 - ✅ (2026-12-16, Nico) **Sin tabla de mejores marcas**: se guarda tu mejor resultado del día (en pasos) y se muestra
   contra el **mejor posible** (el largo de la solución que trae). Se guarda junto con el puzzle, no solo la fecha.
 - ✅ (2026-12-16, Nico) **Solo el de hoy**: los de días anteriores no se juegan (lo guardado de un día se reemplaza al

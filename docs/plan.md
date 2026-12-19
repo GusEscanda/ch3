@@ -141,7 +141,7 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
   2026-12-17 el código es la versión 2 del formato (en bits, de la mitad del largo o menos); los de la
   versión 1 ya no abren (2026-12-18).
 - `puzzleProblems(puzzle)` dice por qué un puzzle no se puede jugar (para el editor); `puzzleFromState(state)` es
-  "guardar el tablero actual".
+  "guardar el tablero actual" (desde el 2026-12-19 la UI no lo usa: se sacó *Guardar tablero*).
 - `PRESETS`: los 12 presets; los que tienen solución la traen como la del autor (la mejor conocida).
 
 #### 3b. ✅ Front mínimo del modo puzzle (Gustavo)
@@ -161,7 +161,8 @@ la UI llama al motor de puzzles. Incluye solo:
 Las versiones definitivas de lo que los fronts mínimos (3b y 3e) hacen de forma provisoria, más lo que dejaron
 afuera (ver la sección 7 de las reglas). La lógica la da el motor (3a y 3d): la UI muestra, recibe los clics y guarda
 en localStorage. El issue #5 es el índice; las tareas (2026-12-07):
-- #19 **Biblioteca**: presets, propios y recibidos; jugar, editar, borrar y compartir; guardar el tablero actual.
+- #19 **Biblioteca**: presets, propios y recibidos; jugar, editar, borrar y compartir; guardar el tablero actual (se
+  sacó el 2026-12-19).
   Hecho (2026-12-17, rama `library-filter`): el filtro de la lista por tipo (sección 7 de las reglas).
   Hecho (2026-12-17, rama `library-screen`), y con eso #19 queda completo (la pantalla propia, con miniaturas y el
   puzzle del día, ya estaba): borrar pide confirmación en un diálogo del juego (`src/ui/dialog.ts`, que sirve para
