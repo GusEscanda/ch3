@@ -255,6 +255,26 @@ deshacer una muerte o un teleport con mala suerte). **Descuenta el paso**: desha
 jugadas sin la última, así que los pasos siguen siendo el largo de la solución. No tiene costo en el motor: es
 `startPuzzle` + `applyAction` con las jugadas que quedan.
 
+### Jugar y editar, con un botón ✅
+
+(2026-12-19, Gustavo y Nico; issues #70 y #71.) **Jugar un puzzle es siempre lo mismo**, sea predefinido, recibido, el
+del día o uno que se está creando: no hay un modo *Probar* aparte. De jugar a editar, y al revés, se pasa con un botón.
+
+- **Los botones van debajo del tablero**, en seis columnas. G, V y B, y el botón que cambia de modo, quedan en la misma
+  columna en los dos modos:
+  - Jugando: `[G] [V] [B] [deshacer] [reiniciar] [Editar]`.
+  - Editando: `[G] [V] [B] [vacío] [guardar] [Jugar]` y, en una segunda fila,
+    `[héroe] [enemigo] [fuego] [goma] [−] [+]`.
+  - Arriba del tablero: volver a la biblioteca, compartir (solo jugando, y si se puede) y el menú.
+- **Editar** está en todos los puzzles y los abre en el **paso 0**, no con el tablero como está en ese momento. Uno que
+  no es propio se edita como una copia (ver "Editar un puzzle ajeno").
+- **Jugar** empieza desde el paso 0, sin necesidad de guardar. Si se abrió una copia y no se cambió nada, vuelve al
+  puzzle original.
+- Se va y se vuelve entre los dos modos **sin perder los cambios**. Al salir a otra parte (la biblioteca, el logo, un
+  juego nuevo, el puzzle del día, un link, el idioma) con cambios sin guardar, desde cualquiera de los dos, pregunta
+  *Guardar / Descartar / Cancelar*. Una copia en la que no se cambió nada no pregunta.
+- Después de salir del editor a la biblioteca, la flecha para volver lleva a un juego libre nuevo.
+
 ### Biblioteca de puzzles ✅
 
 - Un único lugar donde están los **presets** (marcados como solo lectura) y los **puzzles del usuario**.
@@ -277,6 +297,9 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
   - ✅ (2026-12-17, Nico) Cada puzzle de la lista muestra su miniatura, el título, una línea (la descripción o el
     autor, y la mejor marca o los pasos del autor) y su estado. Alcanza: no se agregan más datos (por ejemplo, la
     cantidad de enemigos o con qué empieza).
+  - ✅ (2026-12-19, Gustavo; issue #74) **En el menú de cada puzzle** quedan las mejores marcas, el replay, compartir y
+    borrar. Jugar es tocar el puzzle, y editar, el botón de la pantalla de jugar. Tocar un borrador que no se puede
+    jugar (le falta el héroe o los enemigos) abre el editor.
 - Se guarda en el navegador (localStorage). Sin back ✅: es un hobby, no se paga una base de datos.
   Si algún día hay muchos usuarios, se reevalúa.
 - **Se puede guardar siempre**, con o sin solución (un borrador). **Solo se puede compartir si tiene solución.**
@@ -284,6 +307,10 @@ jugadas sin la última, así que los pasos siguen siendo el largo de la solució
   el nombre para agregarte, o "cancelar" para no registrarte. ✅ Hasta **10 entradas** por puzzle, de menos a más
   pasos; en un empate queda primero el que llegó antes. La de los presets también se guarda (el preset no).
   ✅ Se puede **ver siempre**, aunque no hayas resuelto el puzzle (si nadie lo resolvió, aparece vacía).
+  - ✅ (2026-12-19, Gustavo; issue #72) **Si en un puzzle propio cambia el tablero o el stock, la tabla se vacía**: esas
+    marcas eran de otro puzzle. Cambiar solo los textos o la solución la conserva.
+  - ✅ (2026-12-19, Gustavo y Nico) En un puzzle propio, el nombre se pide solo si está guardado y sin cambios
+    pendientes: la tabla es del puzzle guardado.
 - ✅ (2026-12-17, Nico) **Filtro de la lista**: debajo del puzzle del día, una barra de botones unidos para ver
   todos (*Todos*, el que arranca elegido) o un solo tipo: *Míos*, *Recibidos* (los que llegaron por link) o
   *Predefinidos*. Se elige uno a la vez.
@@ -305,14 +332,17 @@ Como en la Palm, funciona como un programa de dibujo:
 - ✅ Poner un objeto en una celda ocupada **reemplaza** lo que había.
 - Una **goma** para quitar un objeto.
 - El **héroe es único**: al ponerlo en una celda se quita de donde estaba.
-- ✅ (2026-12-17, Nico) Los pinceles y la goma van **en una sola fila**, todos del mismo ancho (la goma, con un ícono).
+- ✅ (2026-12-19, Gustavo y Nico) Los pinceles y la goma van **en dos filas**, todos del mismo ancho (la goma, con un
+  ícono): ver "Jugar y editar, con un botón". Antes iban en una sola.
+- ✅ (2026-12-19, Gustavo y Nico) Se puede **pintar arrastrando**.
 - ✅ (2026-12-17, Nico) **Sin relleno al azar.** Antes se podía pedir que se colocaran X objetos de un tipo en celdas
   vacías al azar; se sacó del editor. El motor lo sigue usando para generar puzzles.
-- **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado). ✅ (2026-12-17, Nico) En el
-  editor se llama **Empieza con** y va en una fila: son las herramientas con las que empieza el héroe. No es lo mismo
-  que los pinceles de herramientas, que las ponen en el tablero para que el héroe las junte. Se queda porque 6 de los
-  12 predefinidos empiezan con un teleport guiado.
-- **Probar** ("play") en cualquier momento.
+- **Stock de herramientas** del puzzle (bomba chica, bomba grande, teleport guiado): con las que empieza el héroe. No
+  es lo mismo que ponerlas en el tablero, para que el héroe las junte. ✅ (2026-12-19, Gustavo y Nico) **Cada
+  herramienta aparece una sola vez**, igual que al jugar, con su stock debajo del ícono. Al elegirla, tocar el tablero
+  pone una, y los botones **[−]** y **[+]** cambian su stock. Con otro pincel están deshabilitados. Reemplaza a la fila
+  *Empieza con* (2026-12-17).
+- **Jugarlo** en cualquier momento (ver "Jugar y editar, con un botón").
 - **Título y descripción.** ✅ El **autor** es un texto más del puzzle: la UI recuerda el último nombre usado y lo
   propone. ✅ (2026-12-17, Nico) Los tres se escriben **en inputs arriba del tablero**, sin un formulario aparte: el
   título y el autor en un renglón (el título más ancho), y la descripción debajo, en una línea. Al salir de un campo se le
@@ -321,12 +351,12 @@ Como en la Palm, funciona como un programa de dibujo:
   sin azar y stock entre 0 y `MAX_TOOL_STOCK`. Lo que sí puede faltar mientras se edita (el héroe o los enemigos) deja
   al puzzle como borrador: se guarda, pero no se juega ni se comparte. El motor igual valida todo
   (`puzzleProblems`), para defenderse de un link armado a mano o de un error nuestro al guardar.
-- ✅ La solución del autor se graba al resolverlo jugando desde el editor (queda la mejor). ✅ (2026-12-17, Nico) **No
-  se graba sola**: si es mejor que la grabada, al resolverlo aparece el botón *Grabar solución* (graba y vuelve al
-  editor); si no es mejor, el botón es *Volver al editor*. Para no grabarla: *Reiniciar*, o *Volver al editor* desde
-  el menú. Si después se modifica
-  el tablero **o el stock**, esa solución deja de valer y el puzzle vuelve a ser borrador hasta resolverlo de nuevo.
-  Cambiar el título, el autor o la descripción no la borra.
+- ✅ (2026-12-19, Gustavo y Nico) **En un puzzle propio, tu solución es la del autor**: se graba sola cada vez que lo
+  resolvés, si es mejor que la que tenía. Si el puzzle está guardado y sin cambios pendientes, se actualiza en la
+  biblioteca; si no, queda con los cambios pendientes, hasta guardarlos. Antes (2026-12-17) había un botón *Grabar
+  solución*. Se acepta que ya no se pueda dejar a propósito una solución más larga que la mejor que encontraste.
+- ✅ Si después se modifica el tablero **o el stock**, esa solución deja de valer y el puzzle vuelve a ser borrador
+  hasta resolverlo de nuevo. Cambiar el título, el autor o la descripción no la borra.
 
 ✅ (2026-12-19, Nico) **Sin Guardar tablero.** Antes, desde cualquier modo, se podía guardar el tablero con el stock
 de herramientas como un puzzle borrador en la biblioteca (el botón de la Palm). El 2026-12-18 quedó anotado que quizás
@@ -351,8 +381,10 @@ otro navegador nunca lo modifica. En cambio, cada puzzle de la biblioteca guarda
   anotes en la tabla de mejores marcas. Así se sabe si resolviste el puzzle en este navegador y en cuántos pasos, y
   se puede ver su replay en cualquier momento. Queda la más corta; en un empate, la anterior. Si se edita el puzzle y
   esa solución ya no lo resuelve, se descarta (cambiar solo los textos no la borra).
-- ✅ (2026-12-18, Gustavo) **Solo cuenta lo que se juega desde la biblioteca**: en un puzzle propio, la solución que
-  se graba en el editor es la del autor y no lo marca como resuelto (igual que no entra en la tabla de marcas).
+- ✅ (2026-12-19, Gustavo y Nico) **En un puzzle propio, tu solución es la del autor** (el autor también es jugador): si
+  la tiene, está resuelto, y el replay muestra esa. No se guarda otra aparte, para no tener dos que mantener iguales.
+  Reemplaza a la decisión del 2026-12-18, que solo contaba lo que se jugaba desde la biblioteca.
+- ✅ (2026-12-19, Gustavo; issue #73) En el replay, un botón vuelve al paso 0, y *play* al final empieza de nuevo.
 - Si se mantienen los desafíos: el autor puede ver la solución de quien le respondió. El desafiado **nunca** ve la
   solución del autor.
 
@@ -458,7 +490,8 @@ Decidido por Gustavo (2026-12-14); issues #46 (motor) y #47 (UI).
   - Desde **Puzzles**: arriba de todo, en su propia sección "Puzzle of the Day", con cómo te fue.
   - Si todavía se está generando, un relojito espera (se puede cancelar).
 - ✅ (2026-12-16, Nico) **No entra a la biblioteca** como un puzzle más: se guarda aparte. Hasta el 2026-12-19 se
-  podía guardar una copia con *Save board*; sin él, no hay forma de guardarlo en la biblioteca.
+  podía guardar una copia con *Save board*. ✅ (2026-12-19, Gustavo y Nico) En su lugar, el botón *Editar* abre una
+  copia sin solución, que se puede guardar como un puzzle propio.
 - ✅ (2026-12-16, Nico) **Sin tabla de mejores marcas**: se guarda tu mejor resultado del día (en pasos) y se muestra
   contra el **mejor posible** (el largo de la solución que trae). Se guarda junto con el puzzle, no solo la fecha.
 - ✅ (2026-12-16, Nico) **Solo el de hoy**: los de días anteriores no se juegan (lo guardado de un día se reemplaza al
@@ -554,8 +587,8 @@ Esc o `H`.
 ✅ (2026-12-17, Nico) **El logo vuelve al inicio**: tocar *Chase.* (arriba a la izquierda) empieza un juego libre
 nuevo, lo mismo que se ve al abrir el juego, desde cualquier modo (un puzzle, el editor, una repetición). Si hay un juego
 libre en curso (ya se movió y no terminó), primero pregunta en un diálogo del juego ("¿Empezar un juego nuevo? Se
-pierde el que estás jugando."), porque el logo es fácil de tocar sin querer. Del editor con cambios sin guardar
-pregunta si descartarlos, como al cerrarlo.
+pierde el que estás jugando."), porque el logo es fácil de tocar sin querer. Con cambios
+sin guardar en un puzzle, pregunta *Guardar / Descartar / Cancelar* (sección 7).
 
 ✅ (2026-12-17, Nico) **Cómo se explican los puzzles**: no hay una ayuda aparte para los puzzles. *How to play* dice,
 en una frase después del objetivo, que hay dos formas de jugar (la libre, nivel tras nivel, y los *Puzzles*, tableros
@@ -566,7 +599,7 @@ puzzle en ese navegador: "Elimina a todos los enemigos en la menor cantidad de p
 
 ✅ (2026-12-17, Nico) **Ayuda del editor**: en el editor, un botón **?** al lado de *Solución* abre otro modal de
 pantalla completa, *Cómo usar el editor*. También **breve**: una frase de qué se hace (dibujar, resolver, guardar), qué
-hacen los pinceles, *Empieza con*, *Probar* y *Guardar*, y que cambiar el tablero o *Empieza con* borra la solución
+hacen los pinceles, el stock, *Jugar* y *Guardar*, y que cambiar el tablero o el stock borra la solución
 grabada. Se cierra con ×, Esc o `H`.
 
 ✅ (2026-12-16, Nico) **Las teclas solo se muestran con mouse** (en la computadora): en una pantalla táctil no hay

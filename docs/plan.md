@@ -10,8 +10,8 @@
   https://gusescanda.github.io/ch3/ y probado en el teléfono.
 - **Decisiones pendientes, para tomar con Nico:** P6 (orientación del tablero, issue #23; conviene decidirla
   primero porque afecta todo el diseño) y P8 (respuestas a desafíos, sección 7 de las reglas).
-- **Tareas de Nico (issues de GitHub):** #5 es el índice de la UI completa del modo puzzle (#19 biblioteca,
-  #20 editor, #21 jugar un puzzle, #22 mira precisa, #23 diseño y orientación); además #1 (sonido) y #27 (pulir
+- **Tareas de Nico (issues de GitHub):** #5 es el índice de la UI completa del modo puzzle (#70 jugar,
+  #71 editar, #74, #40, #42 y #69 biblioteca, #73 replay); además #1 (sonido) y #27 (pulir
   moverse en el celular). Los fronts provisorios de Gustavo son su punto de partida y su ejemplo de la API del motor.
 - **Mientras tanto, Gustavo:** probar el juego publicado y anotar como issues lo que encuentre (UI para Nico, motor
   para Gustavo).
@@ -170,13 +170,15 @@ en localStorage. El issue #5 es el índice; las tareas (2026-12-07):
   computadora, con un diálogo si no se puede; "Enlace copiado" se ve abajo de la pantalla aunque la lista esté
   bajada. No se agregan más datos a cada puzzle. Los links se arman al abrir la biblioteca: el navegador del
   teléfono solo deja compartir o copiar en el momento del toque, y armarlos es asincrónico.
-- #20 **Editor**: pinceles (pintar arrastrando), goma, relleno al azar, stock, textos, probar y grabar la solución.
+- **Desde el 2026-12-19, #70 (pantalla de jugar) y #71 (pantalla de editar) reemplazan a #20 y #21**, con #73 (replay)
+  y #74 (menú de la biblioteca). Las decisiones están en la sección 7 de las reglas, "Jugar y editar, con un botón".
+- #20 **Editor** (cerrado): pinceles (pintar arrastrando), goma, relleno al azar, stock, textos, probar y grabar la solución.
   Hecho (2026-12-17, rama `library-filter`): el tablero del editor ya no se achica hasta desaparecer en una pantalla
   baja (tamaño mínimo, sección 2 de las reglas). Los textos son inputs arriba del tablero, los pinceles van en una
   fila, el stock se llama "Empieza con" y se sacó el relleno al azar (sección 7 de las reglas). Falta de #20:
   pintar arrastrando, mostrar por qué un borrador no se puede jugar y diálogos propios en vez de `confirm()` (ya
   está el de `src/ui/dialog.ts`, de #19).
-- #21 **Jugar un puzzle**: tarjeta de inicio, resuelto, mejores marcas, deshacer y replay.
+- #21 **Jugar un puzzle** (cerrado): tarjeta de inicio, resuelto, mejores marcas, deshacer y replay.
 - #22 **Mira precisa del teleport guiado** (también sirve para el modo libre).
 - #23 **Diseño** de las pantallas y orientación (P6, que afecta a todo: conviene decidirla primero).
 
@@ -210,7 +212,8 @@ del juego y van en el motor, con tests; la UI solo las conecta con la pantalla.
 - `addPuzzle` / `addReceived` devuelven `{ library, id }`. `addReceived` (al abrir un link) no duplica: si ya hay un
   puzzle igual (propio, recibido o preset; mismo tablero, stock y textos, sin importar la solución), devuelve el id
   que tenía.
-- `updatePuzzle` solo modifica propios (un recibido o un preset se edita con `editCopy`); `removePuzzle` borra
+- `updatePuzzle` solo modifica propios (un recibido o un preset se edita con `editCopy`) y, si cambia el tablero o el
+  stock, vacía sus mejores marcas (#72); `removePuzzle` borra
   propios y recibidos. Los dos tiran error con un preset.
 - `addBestScore(library, id, nombre, pasos)`: hasta 10, de menos a más pasos; en un empate, primero el que llegó
   antes. `entersBestScores(entrada, pasos)`, para que la UI pida el nombre solo si entra en la tabla.
