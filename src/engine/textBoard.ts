@@ -1,8 +1,7 @@
 // Plain text representation of a board, for tests and debugging. One char per cell, one line per row:
 //   .  empty         H  hero        F  foe        #  fire        X  dead hero
 //   v  small bomb    b  big bomb    t  teleport   s  safe teleport   g  guided teleport
-import { Tool } from './constants';
-import { ObjectKind, type BoardObject, type GameState, type ObjectSpec } from './types';
+import { ObjectKind, Tool, type BoardObject, type GameState, type ObjectSpec } from './types';
 
 const KIND_CHARS: Record<Exclude<ObjectKind, typeof ObjectKind.TOOL>, string> = {
   [ObjectKind.HERO]: 'H',

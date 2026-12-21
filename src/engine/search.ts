@@ -1,7 +1,6 @@
 // Brute force puzzle search: every action at each step, one more step at a time, skipping states already seen. Used by the puzzle generator (generator.ts) and by the scripts in scripts/.
-import { Tool } from './constants';
 import { applyAction } from './game';
-import { GameStatus, ObjectKind, type Action, type Delta, type GameState } from './types';
+import { GameStatus, ObjectKind, Tool, type Action, type Delta, type GameState } from './types';
 
 const DIRECTIONS = [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => ({ dr: dr as Delta, dc: dc as Delta })));
 

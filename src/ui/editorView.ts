@@ -1,9 +1,9 @@
 // The editor's controls: the puzzle's texts, above the board, and its toolbar under it: a row of brushes with the
 // eraser, the tools the hero starts with, and the puzzle's buttons.
 // The editing itself is done by the engine (src/engine/editor.ts); App applies it to the clicked cells.
-import { Settings } from '../engine/constants';
 import type { Brush, PuzzleTexts } from '../engine/editor';
 import { PUZZLE_TOOLS, type Puzzle, type PuzzleTool } from '../engine/puzzle';
+import { Settings } from '../engine/settings';
 import { ObjectKind } from '../engine/types';
 import { icon, ICONS } from './hud';
 import { t } from './i18n';

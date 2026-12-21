@@ -4,9 +4,9 @@
 // says how many steps the author's solution had there). The solution is written as in encodeActions (puzzleCodec.ts);
 // '' = not solved yet. All of them are the shortest possible: scripts/solvePuzzle.ts tried every shorter one.
 // Boards as in textBoard.ts: H hero, F foe, # fire, v small bomb, b big bomb, g guided teleport.
-import { Settings } from './constants';
 import { PUZZLE_TOOLS, transposePuzzle, type Puzzle } from './puzzle';
 import { decodeActions } from './puzzleCodec';
+import { Settings } from './settings';
 import { parseBoard } from './textBoard';
 
 // stock: small bomb, big bomb, guided teleport (the order of PUZZLE_TOOLS)

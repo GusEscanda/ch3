@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Settings, Tool, type ToolStock } from './constants';
 import { applyAction, createGame } from './game';
+import { Settings } from './settings';
 import { boardToText, parseBoard } from './textBoard';
-import { GameStatus, ObjectKind, type Delta, type GameState } from './types';
+import { GameStatus, ObjectKind, Tool, type Delta, type GameState, type ToolStock } from './types';
 
 function game(text: string, toolStock: ToolStock = {}): GameState {
   return createGame({ ...parseBoard(text), toolStock });

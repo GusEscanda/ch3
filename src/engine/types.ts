@@ -1,5 +1,16 @@
 // Data model of the engine: plain, serializable data. The engine never mutates a state it receives.
-import type { Tool, ToolStock } from './constants';
+
+export const Tool = {
+  SMALL_BOMB: 'smallBomb',
+  BIG_BOMB: 'bigBomb',
+  TELEPORT: 'teleport',
+  SAFE_TELEPORT: 'safeTeleport',
+  GUIDED_TELEPORT: 'guidedTeleport',
+} as const;
+export type Tool = (typeof Tool)[keyof typeof Tool];
+
+// Stock of tools: only the enabled tools are present (missing = disabled). Infinity means unlimited.
+export type ToolStock = Partial<Record<Tool, number>>;
 
 export type Pos = { row: number; col: number };
 

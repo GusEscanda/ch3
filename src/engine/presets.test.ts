@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Tool } from './constants';
 import { PRESETS } from './presets';
 import { puzzleProblems, transposePuzzle, verifySolution, type Puzzle } from './puzzle';
-import { ObjectKind } from './types';
+import { ObjectKind, Tool } from './types';
 
 describe('the presets', () => {
   it('are the 12 puzzles of chase/ and the generated ones', () => {

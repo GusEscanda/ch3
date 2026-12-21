@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Settings, Tool } from './constants';
 import { PRESETS } from './presets';
 import { type Puzzle } from './puzzle';
 import { decodeActions, decodePuzzle, encodeActions, encodePuzzle, puzzleFromPayload } from './puzzleCodec';
+import { Settings } from './settings';
 import { parseBoard } from './textBoard';
-import { ObjectKind, type Action, type ObjectSpec } from './types';
+import { ObjectKind, Tool, type Action, type ObjectSpec } from './types';
 
 function puzzle(text: string, extra: Partial<Puzzle> = {}): Puzzle {
   return {

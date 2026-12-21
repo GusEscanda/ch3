@@ -1,7 +1,6 @@
 // Everything around the board: the stats on top, the menu, the tool buttons, the aim panel of the
 // guided teleport and the messages over the board
-import { Tool, type ToolStock } from '../engine/constants';
-import type { BoardObject, Pos } from '../engine/types';
+import { Tool, type BoardObject, type Pos, type ToolStock } from '../engine/types';
 import { LANG_NAMES, otherLang, t } from './i18n';
 import { GUIDED_TARGET_IMAGE, imageOf, SOUND_OFF_IMAGE, SOUND_ON_IMAGE, TOOL_IMAGES } from './images';
 

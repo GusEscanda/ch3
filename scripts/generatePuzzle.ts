@@ -2,11 +2,11 @@
 // it's not part of the game. Every candidate comes from its own seed, so the same seed and parameters give the
 // same puzzle again (as long as this script doesn't change).
 // Usage: npm run generate -- [options]   (npm run generate -- --help lists them)
-import { Settings } from '../src/engine/constants';
 import { evaluateCandidate, type GeneratorOptions, type Rejection as EngineRejection } from '../src/engine/generator';
 import { PUZZLE_TOOLS, startPuzzle, type Puzzle } from '../src/engine/puzzle';
 import { encodeActions, encodePuzzle } from '../src/engine/puzzleCodec';
 import { randomPuzzle } from '../src/engine/randomBoard';
+import { Settings } from '../src/engine/settings';
 import { boardToText } from '../src/engine/textBoard';
 import { ShortSightedPlayer } from './player';
 import { lateTraps } from './solver';

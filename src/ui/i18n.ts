@@ -2,7 +2,7 @@
 // chosen in the menu or else the browser's: the first of its languages that the game has, English if none. Changing
 // it reloads the page. Not translated: what the authors write (titles and descriptions of puzzles) and the engine's
 // messages. Every new text of the interface goes here, in every language: TEXTS doesn't compile if one is missing.
-import { Tool } from '../engine/constants';
+import { Tool } from '../engine/types';
 import { loadLang } from './storage';
 
 const en = {

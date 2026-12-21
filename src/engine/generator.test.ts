@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Settings } from './constants';
 import { evaluateCandidate, findPuzzle } from './generator';
 import { PRESETS } from './presets';
 import { puzzleProblems, verifySolution } from './puzzle';
 import { Rng } from './random';
 import { randomPuzzle } from './randomBoard';
+import { Settings } from './settings';
 import { ObjectKind } from './types';
 
 const easy = PRESETS.find((p) => p.title === 'Easy')!; // shortest solution: 6 steps

@@ -1,8 +1,8 @@
 // Free mode: random levels, each one with more foes. See docs/reglas-del-juego.md, section 6.
-import { Settings, Tool } from './constants';
 import { addToStock, createGame } from './game';
 import { Rng } from './random';
-import { GameStatus, ObjectKind, type GameEvent, type GameState, type ObjectSpec, type Pos } from './types';
+import { Settings } from './settings';
+import { GameStatus, ObjectKind, Tool, type GameEvent, type GameState, type ObjectSpec, type Pos } from './types';
 
 // Tools that can lie on the floor in free mode (the common teleport is infinite, so it's never dropped)
 const FLOOR_TOOLS = [Tool.SMALL_BOMB, Tool.BIG_BOMB, Tool.SAFE_TELEPORT, Tool.GUIDED_TELEPORT] as const;

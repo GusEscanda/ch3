@@ -2,7 +2,6 @@
 // animates the resulting events. The engine knows nothing about this.
 // Puzzle mode, the library and the editor here are a minimal, temporary front (docs/plan.md, 3b and 3e): Nico replaces
 // it with the full one (3c).
-import { Tool } from '../engine/constants';
 import {
   editCopy,
   newPuzzle,
@@ -31,6 +30,7 @@ import { decodePuzzle, encodePuzzle } from '../engine/puzzleCodec';
 import {
   GameStatus,
   ObjectKind,
+  Tool,
   type Action,
   type Delta,
   type Direction,

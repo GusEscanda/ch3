@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Settings, Tool, type ToolStock } from './constants';
 import { applyAction, createGame } from './game';
 import { puzzleFromState, puzzleProblems, startPuzzle, transposePuzzle, verifySolution, type Puzzle } from './puzzle';
+import { Settings } from './settings';
 import { boardToText, parseBoard } from './textBoard';
-import { GameStatus, ObjectKind, type Action, type Direction, type ObjectSpec } from './types';
+import { GameStatus, ObjectKind, Tool, type Action, type Direction, type ObjectSpec, type ToolStock } from './types';
 
 const NO_TOOLS = { [Tool.SMALL_BOMB]: 0, [Tool.BIG_BOMB]: 0, [Tool.GUIDED_TELEPORT]: 0 };
 

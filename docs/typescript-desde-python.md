@@ -76,7 +76,7 @@ deduce que `turn` es un `Turn`, etc.
 
 ```ts
 cells.push({ row, col });            // = { row: row, col: col }
-[Tool.TELEPORT]: Infinity,           // clave calculada (constants.ts)
+[Tool.TELEPORT]: Infinity,           // clave calculada (settings.ts)
 ```
 
 - `{ row, col }` es la forma corta de `{ row: row, col: col }`.
@@ -183,7 +183,7 @@ Resultado: como un `class ObjectKind(StrEnum)` de Python, pero en runtime son st
 serializan sin conversión). `ObjectKind.HERO` en una expresión es el valor; `ObjectKind` en una anotación es el tipo
 unión. `typeof ObjectKind.TOOL` es el tipo literal `'tool'`.
 
-Mismo patrón: `Tool`, `PlayMode`, `GameStatus`, `Collision`.
+Mismo patrón: `Tool`, `GameStatus`, `Collision`.
 `FLOOR_TOOLS = [...] as const` (`freeMode.ts`) hace lo mismo con un array: queda como una tupla de solo lectura.
 
 ### Tipos unión y uniones discriminadas
@@ -234,15 +234,15 @@ Un `case X: { ... }` con llaves es para poder declarar `const` locales a ese cas
 ### `type` vs valores, e `import type`
 
 ```ts
-import type { Tool, ToolStock } from './constants';                    // types.ts: solo tipos
+import type { Brush, PuzzleTexts } from '../engine/editor';            // editorView.ts: solo tipos
 import { ObjectKind, type MovingKind } from './types';                  // collisions.ts: mezcla
 ```
 
 - `type X = ...` es un alias, solo existe para el compilador (como un alias de typing en Python).
 - `import type` / `type` delante de un nombre: se importa solo el tipo, la línea desaparece al compilar.
   El proyecto lo exige (`verbatimModuleSyntax`): si un nombre se usa solo en anotaciones, va con `type`.
-- `Tool` es a la vez valor y tipo; `import type { Tool }` trae solo el tipo (en `types.ts` alcanza porque ahí no
-  se usa `Tool.X` como valor, solo `typeof Tool.X` en tipos).
+- `Tool` es a la vez valor y tipo; `type Tool` dentro de un import trae solo el tipo (en `editor.ts` alcanza porque
+  ahí `Tool` se usa solo en anotaciones, nunca `Tool.X` como valor).
 - `typeof` tiene dos significados: en un tipo (`typeof Tool.SMALL_BOMB`) es "el tipo de este valor"; en código
   ejecutable (`typeof x === 'string'`) es un chequeo en runtime. En el motor aparece solo el primero.
 - `A & B` (intersección): `BoardObject = ObjectSpec & { id: number }` = un `ObjectSpec` que además tiene `id`.
@@ -284,7 +284,7 @@ Todos son cálculos sobre tipos; no generan código.
 ### `satisfies` y `as`
 
 ```ts
-INIT_TOOL_STOCK: { [Tool.TELEPORT]: Infinity, ... } satisfies ToolStock,   // constants.ts
+INIT_TOOL_STOCK: { [Tool.TELEPORT]: Infinity, ... } satisfies ToolStock,   // settings.ts
 objects.push({ kind: kind as Exclude<ObjectKind, typeof ObjectKind.TOOL>, pos });   // textBoard.ts
 ```
 

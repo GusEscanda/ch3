@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Tool } from './constants';
 import { PRESETS } from './presets';
 import { startPuzzle, verifySolution } from './puzzle';
 import { BudgetExceeded, candidateActions, countSolutions, deadEnds, shortestSolution, Solvability, stateKey } from './search';
+import { Tool } from './types';
 
 const preset = (title: string) => PRESETS.find((p) => p.title === title)!;
 

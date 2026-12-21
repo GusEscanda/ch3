@@ -1,25 +1,6 @@
-// Game rules and metrics. Ported from chase/constant.py.
+// Tunable game settings: board size, difficulty, starting stock. Ported from chase/constant.py.
 // The engine must stay DOM-free: nothing in src/engine may import from src/ui or use window/document.
-
-export const Tool = {
-  SMALL_BOMB: 'smallBomb',
-  BIG_BOMB: 'bigBomb',
-  TELEPORT: 'teleport',
-  SAFE_TELEPORT: 'safeTeleport',
-  GUIDED_TELEPORT: 'guidedTeleport',
-} as const;
-export type Tool = (typeof Tool)[keyof typeof Tool];
-
-// Stock of tools: only the enabled tools are present (missing = disabled). Infinity means unlimited.
-export type ToolStock = Partial<Record<Tool, number>>;
-
-export const PlayMode = {
-  FREE: 'free', // free style game, board objects randomly generated
-  PUZZLE: 'puzzle', // playing a puzzle
-  EDIT: 'edit', // editing a puzzle
-  REPLAY: 'replay', // replaying the moves that solve a puzzle
-} as const;
-export type PlayMode = (typeof PlayMode)[keyof typeof PlayMode];
+import { Tool, type ToolStock } from './types';
 
 export const Settings = {
   BOARD_ROWS: 26,
