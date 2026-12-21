@@ -1,7 +1,7 @@
 // Puzzle mode: a fixed board with no randomness and its author's solution. See docs/reglas-del-juego.md, section 7.
-import { Settings, Tool } from './constants';
 import { applyAction, createGame } from './game';
-import { GameStatus, ObjectKind, type Action, type GameState, type ObjectSpec, type Pos } from './types';
+import { Settings } from './settings';
+import { GameStatus, ObjectKind, Tool, type Action, type GameState, type ObjectSpec, type Pos } from './types';
 
 // The only tools in a puzzle, in the stock or on the floor: the others are random
 export const PUZZLE_TOOLS = [Tool.SMALL_BOMB, Tool.BIG_BOMB, Tool.GUIDED_TELEPORT] as const;

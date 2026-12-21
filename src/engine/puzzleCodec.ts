@@ -1,9 +1,9 @@
 // A puzzle as text, to share it in a link: `<version>.<base64url of the puzzle packed in bits>` (see packPuzzle).
 // See docs/reglas-del-juego.md, section 7, "Formato para compartir y verificación".
 // The board size is not in the code: it's always the game board (a different size would be a new version).
-import { Settings, Tool } from './constants';
 import { PUZZLE_TOOLS, isPuzzleTool, puzzleProblems, type Puzzle } from './puzzle';
-import { ObjectKind, type Action, type Delta, type ObjectSpec, type Pos } from './types';
+import { Settings } from './settings';
+import { ObjectKind, Tool, type Action, type Delta, type ObjectSpec, type Pos } from './types';
 
 export const PUZZLE_FORMAT_VERSION = 2;
 

@@ -2,13 +2,12 @@
 // Usage: npm run solve -- "<preset title>" [max steps]
 //        npm run solve -- "<preset title>" --show    shows the preset's solution, step by step
 // Instead of a preset title, a puzzle link (or the code after #p=): --show then shows the author's solution.
-import { Tool } from '../src/engine/constants';
 import { applyAction } from '../src/engine/game';
 import { PRESETS } from '../src/engine/presets';
 import { startPuzzle, verifySolution, type Puzzle } from '../src/engine/puzzle';
 import { decodePuzzle, encodeActions } from '../src/engine/puzzleCodec';
 import { boardToText } from '../src/engine/textBoard';
-import { ObjectKind, type Action } from '../src/engine/types';
+import { ObjectKind, Tool, type Action } from '../src/engine/types';
 import { shortestSolution } from '../src/engine/search';
 
 function solve(puzzle: Puzzle, max: number): void {

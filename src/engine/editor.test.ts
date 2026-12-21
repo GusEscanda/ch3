@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { Settings, Tool } from './constants';
 import {
   editCopy,
   fillRandom,
@@ -13,8 +12,9 @@ import {
 } from './editor';
 import { puzzleProblems, verifySolution, type Puzzle } from './puzzle';
 import { PRESETS } from './presets';
+import { Settings } from './settings';
 import { boardToText, parseBoard } from './textBoard';
-import { ObjectKind, type Action, type Direction } from './types';
+import { ObjectKind, Tool, type Action, type Direction } from './types';
 
 const HERO: Brush = { kind: ObjectKind.HERO };
 const FOE: Brush = { kind: ObjectKind.FOE };

@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { Tool, type ToolStock } from './constants';
 import { applyAction, createGame } from './game';
 import { boardToText, parseBoard } from './textBoard';
-import { GameStatus, ObjectKind, type BombTool, type GameState, type Pos, type RandomTeleportTool } from './types';
+import {
+  GameStatus,
+  ObjectKind,
+  Tool,
+  type BombTool,
+  type GameState,
+  type Pos,
+  type RandomTeleportTool,
+  type ToolStock,
+} from './types';
 
 function game(text: string, toolStock: ToolStock, seed?: number): GameState {
   return createGame({ ...parseBoard(text), toolStock, seed });

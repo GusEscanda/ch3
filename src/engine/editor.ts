@@ -3,10 +3,10 @@
 // MAX_TOOL_STOCK. Anything else throws (the UI only offers valid brushes). See docs/reglas-del-juego.md, section 7.
 // Any change to the board or the stock drops the solution (back to a draft); changing the texts doesn't.
 // An edit that changes nothing returns the same puzzle, with its solution.
-import { Settings, type Tool } from './constants';
 import { isPuzzleTool, PUZZLE_TOOLS, verifySolution, type Puzzle, type PuzzleTool } from './puzzle';
 import { Rng } from './random';
-import { ObjectKind, type Action, type ObjectSpec, type Pos } from './types';
+import { Settings } from './settings';
+import { ObjectKind, type Action, type ObjectSpec, type Pos, type Tool } from './types';
 
 // What the editor puts on a cell: an object without its position
 export type Brush = { kind: Exclude<ObjectKind, typeof ObjectKind.TOOL> } | { kind: typeof ObjectKind.TOOL; tool: Tool };

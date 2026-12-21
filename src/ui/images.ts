@@ -1,6 +1,5 @@
 // Image of each board object and tool (files in public/assets/img)
-import { Tool } from '../engine/constants';
-import { ObjectKind, type BoardObject } from '../engine/types';
+import { ObjectKind, Tool, type BoardObject } from '../engine/types';
 
 const img = (file: string) => `${import.meta.env.BASE_URL}assets/img/${file}`;
 

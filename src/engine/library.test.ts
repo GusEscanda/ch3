@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { Tool } from './constants';
 import { newPuzzle, placeObject, recordSolution, removeObject, setTexts, setToolStock } from './editor';
 import {
   addBestScore,
@@ -21,7 +20,7 @@ import { type Puzzle } from './puzzle';
 import { decodePuzzle, encodePuzzle } from './puzzleCodec';
 import { PRESETS } from './presets';
 import { parseBoard } from './textBoard';
-import { ObjectKind, type Action } from './types';
+import { ObjectKind, Tool, type Action } from './types';
 
 const STAY: Action = { type: 'move', dir: { dr: 0, dc: 0 } };
 const EASY = `preset:${PRESETS[0]!.title}`;

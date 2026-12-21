@@ -1,11 +1,12 @@
 // Game engine: receives an action and returns the new state plus the events the UI has to show.
 // See docs/reglas-del-juego.md, sections 3, 4 and 5.
 import { Collision, collide } from './collisions';
-import { Settings, Tool, type ToolStock } from './constants';
 import { nextRandom } from './random';
+import { Settings } from './settings';
 import {
   GameStatus,
   ObjectKind,
+  Tool,
   type Action,
   type BoardObject,
   type BombTool,
@@ -14,6 +15,7 @@ import {
   type GameState,
   type ObjectSpec,
   type Pos,
+  type ToolStock,
 } from './types';
 
 export type NewGame = {

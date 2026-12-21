@@ -152,7 +152,7 @@ antes de morir**, así que siempre es seguro usarlo.
 solo si de verdad moriría. Además ✅:
 - **Frena siempre al llegar al borde** del tablero **o a un fuego** (el paso siguiente no se puede hacer).
 - **Frena siempre cuando no quedan enemigos** (nivel terminado o puzzle resuelto).
-- **Frena justo antes de juntar una herramienta** si `Settings.WALK_STOPS_ON_TOOL` (en `src/engine/constants.ts`)
+- **Frena justo antes de juntar una herramienta** si `Settings.WALK_STOPS_ON_TOOL` (en `src/engine/settings.ts`)
   está en `true`, para que el jugador decida si la toma o no. En `false`, la junta y sigue caminando.
 
 ✅ Si caminar no llega a dar ningún paso (ya estás contra el borde o un fuego, el primer paso ya sería mortal o juntaría una herramienta), **no pasa nada**:

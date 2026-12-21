@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Settings, Tool } from './constants';
 import { applyAction, boardSafety, createGame } from './game';
 import { foeCount, newFreeGame, nextLevel } from './freeMode';
+import { Settings } from './settings';
 import { parseBoard } from './textBoard';
-import { GameStatus, ObjectKind, type GameState } from './types';
+import { GameStatus, ObjectKind, Tool, type GameState } from './types';
 
 function count(state: GameState, kind: string): number {
   return state.objects.filter((obj) => obj.kind === kind).length;
