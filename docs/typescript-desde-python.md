@@ -56,6 +56,16 @@ function moveHero(dir: Direction): HeroPhase {
 | `(a, b) => { ...; return x; }` | una función anidada con `def` (puede tener varias líneas) |
 | `type HeroPhase = (turn: Turn, ...) => boolean` | `HeroPhase = Callable[[Turn, Grid, BoardObject], bool]` |
 
+**`=>` significa dos cosas según dónde aparece:**
+
+- **En código** crea una función: a la derecha va la expresión o el bloque que se ejecuta (`return (turn, grid, hero) => { ... }`).
+- **En un tipo** (después de `type X =` o de `:`) describe la firma de una función: a la derecha va el **tipo** de lo
+  que devuelve. `HeroPhase` no crea ni calcula nada: es "cualquier función que recibe un `Turn`, un `Grid` y un
+  `BoardObject`, y devuelve un `boolean`". Los nombres de los parámetros ahí solo documentan; cuentan el orden y el tipo.
+
+Como `moveHero` declara que devuelve un `HeroPhase`, la función de adentro no necesita anotar sus parámetros: TS
+deduce que `turn` es un `Turn`, etc.
+
 - `moveHero(dir)` **devuelve una función** que recuerda `dir` (closure), igual que una función anidada en Python.
   `singleTurn(state, moveHero(action.dir))` le pasa esa función al turno, que la llama en la fase del héroe.
 - Con llaves hace falta `return`; sin llaves, devuelve la expresión. Para devolver un objeto literal sin llaves de
