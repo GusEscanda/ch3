@@ -575,6 +575,19 @@ veces seguidas (o doble click) = **caminar en el lugar** (esperar mientras sea s
 toque simple espera 250 ms antes de hacer "esperar". Implementada en la rama del front nuevo para probarla. Sin el
 botón W (2026-12-18) es la única forma de caminar en el lugar con el dedo: si no se acepta, hace falta otra.
 
+### Colores de los objetos ✅
+
+✅ (2026-12-25, Gustavo) **Cada tipo de objeto tiene su propio color, y ninguno se repite**, para que en una celda
+chica no se confundan. Hasta ahora casi todo era del mismo verde que el héroe, y el héroe (un círculo verde lleno) se
+confundía con el teleport guiado (un círculo verde con mira): moverse mal por eso es perder la partida.
+- El **héroe** queda verde, el color de acento de la interfaz.
+- El **enemigo** queda rojo.
+- El **fuego**, amarillo o naranja. También las llamas de las bombas, que usan la misma imagen.
+- Las **herramientas**, de un color propio, distinto de los tres de arriba (por ejemplo celeste o violeta). Del mismo
+  color en el tablero, en la barra y en los pinceles del editor: el ícono que se junta es el que se usa abajo.
+
+Los tonos y el color de la mira del teleport guiado (que hoy usa la imagen de la herramienta) los elige Nico (#68).
+
 ### Mira del teleport guiado ✅ (requisito)
 
 En la Palm se apuntaba con el lápiz; con el dedo una celda de error es la diferencia entre vivir y morir.
