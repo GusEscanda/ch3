@@ -150,8 +150,7 @@ body {
   white-space: nowrap;
 }
 
-.stats span,
-.controls.editor .caption {
+.stats span {
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -281,6 +280,70 @@ body {
   height: 24px;
   max-width: 80%;
   object-fit: contain;
+}
+
+/* A button that isn't a tool (undo, restart, edit; save and play in the editor): its icon and its name under it */
+.tools .tool svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tools .tool .label {
+  max-width: calc(100% - 4px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+}
+
+/* The button that changes the mode (Edit playing, Play editing), in the accent color */
+.tools .tool.mode {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Save, with changes that aren't saved: in the color of a draft, with a dot */
+.tools .tool.unsaved {
+  border-color: #ffb020;
+  color: #ffb020;
+}
+
+.tools .tool.unsaved::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffb020;
+}
+
+/* − and + in the editor */
+.tools .tool b {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* The editor's buttons, lower than the ones of playing (the same columns: only the height changes). The second row (the
+   brushes of the board, the eraser, − and +), lower still, only icons. */
+.controls.editor .tools .tool {
+  height: 46px;
+  gap: 2px;
+}
+
+.controls.editor .tools .tool img {
+  height: 20px;
+}
+
+.controls.editor .tools .tool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.controls.editor .tools.brushes .tool {
+  height: 34px;
 }
 
 /* The key of each tool, in a corner */
@@ -420,6 +483,10 @@ button.cancel {
 .board.aiming {
   cursor: crosshair;
   outline-color: var(--accent);
+}
+
+.board.painting {
+  cursor: crosshair;
 }
 
 .object.target {
@@ -693,7 +760,7 @@ button[hidden] {
 .library-screen[hidden],
 .game[hidden],
 .editor-texts[hidden],
-.entry-actions[hidden],
+.entry-menu[hidden],
 .banner[hidden] {
   display: none;
 }
@@ -724,9 +791,9 @@ button.text-button {
   font-weight: 600;
 }
 
-/* A short note (like "Link copied") at the bottom of the screen: at the top of the list it wasn't seen with the list
-   scrolled down, as when sharing a puzzle from far down */
-.library-notice {
+/* A short note (like "Link copied") at the bottom of the screen, in the library or the game: at the top of the list it
+   wasn't seen with the list scrolled down, as when sharing a puzzle from far down */
+.notice {
   position: fixed;
   bottom: 24px;
   left: 50%;
@@ -789,6 +856,7 @@ button.text-button {
 }
 
 .entry {
+  position: relative; /* its menu floats over it */
   border-bottom: 1px solid var(--line);
 }
 
@@ -874,11 +942,6 @@ button.entry-main {
   text-align: left;
 }
 
-button.entry-main:disabled {
-  opacity: 1;
-  cursor: default;
-}
-
 .thumb {
   position: relative;
   flex: none;
@@ -935,17 +998,55 @@ button.entry-main:disabled {
   font-size: 18px;
 }
 
-.entry-actions {
+/* The menu of a puzzle: a bubble floating over it, pointing at its ⋮, only icons (or under it, with no room above) */
+.entry-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 10px);
+  z-index: 5;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 0 10px;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 55%);
 }
 
-.entry-actions button {
-  height: 30px;
-  padding: 0 12px;
-  font-size: 12px;
+.entry-menu.below {
+  top: calc(100% - 10px);
+  bottom: auto;
+}
+
+/* The tip, under the ⋮ (32px wide, at the right edge) */
+.entry-menu::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: translateY(-4px) rotate(45deg);
+}
+
+.entry-menu.below::after {
+  top: auto;
+  bottom: 100%;
+  transform: translateY(4px) rotate(225deg);
+}
+
+.entry-menu .icon-button {
+  color: var(--text);
+}
+
+.entry-menu .icon-button:hover {
+  background: var(--line);
+}
+
+.entry-menu .icon-button.danger {
+  color: var(--danger);
 }
 
 /* 16px: with less, an iPhone zooms the page in when one gets the focus */
@@ -1026,69 +1127,12 @@ button.entry-main:disabled {
   height: 36px;
 }
 
-/* The editor's toolbar, under the board: a row for the brushes, one for what the hero starts with, one for the
-   buttons */
+/* The editor's two rows of buttons under the board, as the row of playing (.tools): G, V, B, a gap, save and play;
+   the brushes of the board, the eraser, − and + */
 .controls.editor {
   flex-direction: column;
   align-items: stretch;
-}
-
-/* The brushes and the eraser, all as wide, in a single row */
-.controls.editor .brushes {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 4px;
-}
-
-.controls.editor .brushes button {
-  justify-content: center;
-  height: 40px;
-  padding: 0;
-}
-
-.controls.editor .brushes img {
-  max-width: calc(100% - 8px);
-  object-fit: contain;
-}
-
-.controls.editor .stock,
-.controls.editor .puzzle-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 12px;
-}
-
-/* "Starts with", over the counters */
-.controls.editor .caption {
-  flex-basis: 100%;
-  text-align: center;
-}
-
-.controls.editor .puzzle-buttons {
-  gap: 8px;
-}
-
-.stock-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.stock-control img {
-  height: 22px;
-}
-
-/* Narrow, so that the three counters fit in a row on a phone */
-.stock-control button {
-  padding: 4px 7px;
-}
-
-.stock-control b {
-  min-width: 1em;
-  text-align: center;
+  gap: 6px;
 }
 
 nav[hidden] {

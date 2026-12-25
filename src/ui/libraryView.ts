@@ -1,13 +1,14 @@
 // The puzzle library, a screen of its own: the puzzle of the day on top, then a filter, and own puzzles, received
-// ones and presets, each with a small picture of its board, what it is and its actions (behind ⋮). Tapping a puzzle
-// plays it.
+// ones and presets, each with a small picture of its board, what it is and its actions (behind ⋮, in a bubble over it,
+// only icons). Tapping a puzzle plays it, or edits it if it can't be played yet; editing one that can be played is
+// the Edit button of playing it.
 // Built with textContent, not innerHTML: titles and names come from links, anyone could have written them.
 import { newPuzzle } from '../engine/editor';
 import { libraryEntries, type Library, type LibraryEntry, type PuzzleOrigin } from '../engine/library';
 import { puzzleProblems, type Puzzle } from '../engine/puzzle';
 import { ObjectKind } from '../engine/types';
 import { dayName, todayKey } from './daily';
-import { icon, ICONS } from './hud';
+import { icon, ICONS, showNotice } from './hud';
 import { t } from './i18n';
 import type { DailyRecord } from './storage';
 
@@ -16,7 +17,7 @@ export type LibraryHandlers = {
   onDaily: () => void; // the puzzle of the day, made or not yet
   onShare: (id: string) => void;
   onDelete: (id: string) => void;
-  onEdit: (id: string) => void;
+  onEdit: (id: string) => void; // a draft that can't be played yet
   onScores: (id: string) => void;
   onReplay: (id: string) => void; // own puzzles with a solution
   onNew: () => void;
@@ -47,7 +48,7 @@ export class LibraryView {
   private readonly sections = document.createElement('div'); // the sections the filter shows
   private entries: LibraryEntry[] = [];
   private filter: Filter = 'all'; // kept while the app is open: loading the page shows all again
-  private openActions: HTMLElement | undefined; // the actions of one puzzle, open
+  private openMenu: { menu: HTMLElement; more: HTMLButtonElement } | undefined; // the actions of one puzzle, open
   private daily: HTMLElement | undefined; // the section of the puzzle of the day
 
   constructor(el: HTMLElement, handlers: LibraryHandlers) {
@@ -68,6 +69,19 @@ export class LibraryView {
     add!.textContent = t.newPuzzle;
     add!.addEventListener('click', handlers.onNew);
     this.list = el.querySelector('.library-list')!;
+    // With the menu of a puzzle open, a tap anywhere else only closes it: it doesn't also play the puzzle under it. The
+    // ⋮ of another puzzle does go on, to open its own.
+    el.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target as Element;
+        if (!this.openMenu || this.openMenu.menu.contains(target) || target.closest('.entry-more')) return;
+        this.closeMenu();
+        event.stopPropagation();
+        event.preventDefault();
+      },
+      true,
+    );
   }
 
   get isOpen(): boolean {
@@ -101,11 +115,17 @@ export class LibraryView {
 
   // A short note (like "Link copied") at the bottom of the screen that goes away by itself
   notice(text: string): void {
-    const note = document.createElement('p');
-    note.className = 'library-notice';
-    note.textContent = text;
-    this.el.append(note); // it hides with the library
-    setTimeout(() => note.remove(), 1500);
+    showNotice(this.el, text);
+  }
+
+  // Closes the menu of a puzzle, if one is open. False if none was.
+  closeMenu(): boolean {
+    const open = this.openMenu;
+    if (!open) return false;
+    open.menu.hidden = true;
+    open.more.setAttribute('aria-expanded', 'false');
+    this.openMenu = undefined;
+    return true;
   }
 
   // One button per kind and one for all of them; only one pressed
@@ -131,7 +151,7 @@ export class LibraryView {
   }
 
   private showSections(): void {
-    this.openActions = undefined;
+    this.openMenu = undefined;
     this.sections.replaceChildren(
       ...SECTIONS.flatMap(({ origin, name }) => {
         const items = this.entries.filter((entry) => entry.origin === origin);
@@ -147,9 +167,11 @@ export class LibraryView {
 
   private entryItem(entry: LibraryEntry): HTMLElement {
     const { id, origin, puzzle, bestScores } = entry;
+    // Whether it can be played is the engine's to say (a draft may lack the hero or the foes)
     const playable = puzzleProblems(puzzle).length === 0;
-    const main = entryMain(puzzle, puzzle.title || t.untitled, details(entry), stateOf(entry), () => this.handlers.onPlay(id));
-    main.disabled = !playable;
+    const main = entryMain(puzzle, puzzle.title || t.untitled, details(entry), stateOf(entry), () =>
+      playable ? this.handlers.onPlay(id) : this.handlers.onEdit(id),
+    );
     if (!playable) main.title = t.cantPlayEdit;
 
     const more = document.createElement('button');
@@ -159,34 +181,41 @@ export class LibraryView {
     more.setAttribute('aria-label', t.actions);
     more.setAttribute('aria-expanded', 'false');
 
-    const actions = document.createElement('div');
-    actions.className = 'entry-actions';
-    actions.hidden = true;
-    const action = (label: string, onClick: () => void, danger = false) => {
+    // Only the actions this puzzle has, each an icon with its name for the mouse and screen readers
+    const menu = document.createElement('div');
+    menu.className = 'entry-menu';
+    menu.hidden = true;
+    const action = (paths: string, name: string, onClick: () => void, danger = false) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = label;
-      if (danger) b.className = 'cancel';
-      b.addEventListener('click', onClick);
-      actions.append(b);
-      return b;
+      b.className = danger ? 'icon-button danger' : 'icon-button';
+      b.innerHTML = icon(paths);
+      b.title = name;
+      b.setAttribute('aria-label', name);
+      b.addEventListener('click', () => {
+        this.closeMenu();
+        onClick();
+      });
+      menu.append(b);
     };
-    action(t.play, () => this.handlers.onPlay(id)).disabled = !playable;
-    action(t.edit, () => this.handlers.onEdit(id));
-    if (bestScores.length > 0) action(t.scores, () => this.handlers.onScores(id));
-    if (origin === 'own' && puzzle.solution) action(t.replay, () => this.handlers.onReplay(id));
-    if (puzzle.solution) action(t.share, () => this.handlers.onShare(id));
-    if (origin !== 'preset') action(t.delete, () => this.handlers.onDelete(id), true);
+    if (bestScores.length > 0) action(ICONS.scores, t.scores, () => this.handlers.onScores(id));
+    if (origin === 'own' && puzzle.solution) action(ICONS.replay, t.replay, () => this.handlers.onReplay(id));
+    if (puzzle.solution) action(ICONS.share, t.share, () => this.handlers.onShare(id));
+    if (origin !== 'preset') action(ICONS.trash, t.delete, () => this.handlers.onDelete(id), true);
 
     more.addEventListener('click', () => {
-      const open = actions.hidden;
-      if (this.openActions && this.openActions !== actions) this.openActions.hidden = true;
-      actions.hidden = !open;
-      more.setAttribute('aria-expanded', String(open));
-      this.openActions = open ? actions : undefined;
+      const open = menu.hidden;
+      this.closeMenu();
+      if (!open) return;
+      menu.hidden = false;
+      more.setAttribute('aria-expanded', 'true');
+      this.openMenu = { menu, more };
+      // Over the puzzle; under it if there's no room above (the first one of the list, scrolled to the top)
+      menu.classList.remove('below');
+      if (menu.getBoundingClientRect().top < 0) menu.classList.add('below');
     });
 
-    return listItem(main, more, actions);
+    return listItem(main, more, menu);
   }
 
   // Its own section, on top. It has no actions: it isn't in the library.

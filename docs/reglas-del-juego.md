@@ -266,6 +266,18 @@ del día o uno que se está creando: no hay un modo *Probar* aparte. De jugar a 
   - Editando: `[G] [V] [B] [vacío] [guardar] [Jugar]` y, en una segunda fila,
     `[héroe] [enemigo] [fuego] [goma] [−] [+]`.
   - Arriba del tablero: volver a la biblioteca, compartir (solo jugando, y si se puede) y el menú.
+  - ✅ (2026-12-25, Nico) Cada botón de la fila de G, V y B lleva su ícono y, debajo, el stock (G, V y B) o un nombre
+    corto (*Deshacer*, *Reiniciar*, *Editar*, *Guardar*, *Jugar*). Los de la segunda fila del editor (pinceles, goma,
+    [−] y [+]) llevan solo el ícono.
+  - ✅ (2026-12-25, Nico) Volver a la biblioteca es una **flecha ←**, con el nombre del botón (#66) como descripción
+    (al pasar el mouse y para el lector de pantalla).
+  - ✅ (2026-12-25, Nico) **La flecha vuelve a donde se abrió el puzzle**: si se abrió desde el juego libre (el puzzle
+    del día desde el banner, el menú o `D`), vuelve al inicio, un juego libre nuevo como el logo, y su descripción es
+    *Volver al inicio*; si no, a la biblioteca. En el editor va siempre a la biblioteca.
+  - ✅ (2026-12-25, Nico) **Jugando desde el editor** (un puzzle que se está creando o editando), *Editar* dice
+    **Volver**: vuelve al editor con los cambios. Al resolverlo, un cartel dice en cuántos pasos, con dos botones:
+    **Volver al editor** y **Volver a jugar** (la solución se graba sola si es mejor). Desde el editor no se pide el nombre para las mejores
+    marcas: se pide al jugarlo desde la biblioteca.
 - **Editar** está en todos los puzzles y los abre en el **paso 0**, no con el tablero como está en ese momento. Uno que
   no es propio se edita como una copia (ver "Editar un puzzle ajeno").
 - **Jugar** empieza desde el paso 0, sin necesidad de guardar. Si se abrió una copia y no se cambió nada, vuelve al
@@ -300,6 +312,9 @@ del día o uno que se está creando: no hay un modo *Probar* aparte. De jugar a 
   - ✅ (2026-12-19, Gustavo; issue #74) **En el menú de cada puzzle** quedan las mejores marcas, el replay, compartir y
     borrar. Jugar es tocar el puzzle, y editar, el botón de la pantalla de jugar. Tocar un borrador que no se puede
     jugar (le falta el héroe o los enemigos) abre el editor.
+  - ✅ (2026-12-25, Nico) Ese menú es un **globo que flota sobre el puzzle**, apuntando a su ⋯, **solo con íconos**
+    (cada uno con su nombre como descripción, al pasar el mouse y para el lector de pantalla). Muestra solo las
+    acciones que le corresponden a ese puzzle. Tocar afuera lo cierra.
 - Se guarda en el navegador (localStorage). Sin back ✅: es un hobby, no se paga una base de datos.
   Si algún día hay muchos usuarios, se reevalúa.
 - **Se puede guardar siempre**, con o sin solución (un borrador). **Solo se puede compartir si tiene solución.**

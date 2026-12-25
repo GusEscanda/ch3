@@ -172,6 +172,14 @@ en localStorage. El issue #5 es el índice; las tareas (2026-12-07):
   teléfono solo deja compartir o copiar en el momento del toque, y armarlos es asincrónico.
 - **Desde el 2026-12-19, #70 (pantalla de jugar) y #71 (pantalla de editar) reemplazan a #20 y #21**, con #73 (replay)
   y #74 (menú de la biblioteca). Las decisiones están en la sección 7 de las reglas, "Jugar y editar, con un botón".
+  Hecho (2026-12-25, Nico, rama `play-screen`): #70, #71 y #74, con #66 (*Volver a los puzzles*) y #69 (*Sin
+  resolver*). Jugando, una fila de seis botones debajo del tablero (G, V, B, deshacer, reiniciar y *Editar*) y, arriba,
+  la flecha a la biblioteca y compartir. El editor tiene las dos filas de la sección 7 y pinta arrastrando; *Jugar*
+  reemplaza a *probar*, y la solución de un puzzle propio se graba sola si es mejor (desde el editor, el cartel de
+  resuelto tiene *Volver al editor* y *Volver a jugar*). Salir con cambios sin guardar
+  pregunta *Guardar / Descartar / Cancelar* en un diálogo del juego (el editor ya no usa `confirm()`; solo queda el de
+  cambiar el idioma con un juego en curso). En la biblioteca, el menú de cada puzzle es un globo con íconos, sin
+  *Jugar* ni *Editar*. Siguen pendientes #40 y #42 (en el menú de la pantalla de jugar) y #73 (replay).
 - #20 **Editor** (cerrado): pinceles (pintar arrastrando), goma, relleno al azar, stock, textos, probar y grabar la solución.
   Hecho (2026-12-17, rama `library-filter`): el tablero del editor ya no se achica hasta desaparecer en una pantalla
   baja (tamaño mínimo, sección 2 de las reglas). Los textos son inputs arriba del tablero, los pinceles van en una

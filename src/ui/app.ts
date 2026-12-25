@@ -115,11 +115,17 @@ const KEY_TOOLS: Record<string, Tool> = {
 
 // The puzzle being played, where it comes from and the actions played so far (the ones that did something). It comes
 // from the library (entryId, its id there), it's the puzzle of the day (daily, as it was made: its date and best
-// possible) or, with neither, it's being tested from the editor.
-type PuzzleRun = { puzzle: Puzzle; entryId?: string; daily?: DailyRecord; actions: Action[] };
+// possible) or, with neither, it's played from the editor with changes that aren't saved (played from the editor as
+// it's saved, it has its entryId). fromHome: it was opened from the free game (the puzzle of the day from the banner,
+// the menu or D): the arrow on top goes back to the start, not to the library.
+type PuzzleRun = { puzzle: Puzzle; entryId?: string; daily?: DailyRecord; actions: Action[]; fromHome?: boolean };
+
+// Where a copy in the editor comes from (a received puzzle, a preset or the puzzle of the day): while the copy has no
+// changes, Play plays that one
+type CopySource = { entryId: string } | { daily: DailyRecord };
 
 // The puzzle in the editor: entryId is its own puzzle in the library (none until it's saved: a new one or a copy)
-type EditSession = { puzzle: Puzzle; entryId?: string; dirty: boolean };
+type EditSession = { puzzle: Puzzle; entryId?: string; dirty: boolean; source?: CopySource };
 
 // A solution shown on the board, step by step: the state after the first `index` actions. It doesn't touch the game
 // underneath (state, puzzleRun, edit): exiting shows it again and calls onExit.
@@ -135,7 +141,7 @@ type ReplaySession = {
 export class App {
   private state: GameState;
   private puzzleRun: PuzzleRun | undefined; // undefined = free mode or editing
-  private edit: EditSession | undefined; // editing, or testing it if there is a puzzleRun too
+  private edit: EditSession | undefined; // editing, or playing it from the editor if there is a puzzleRun too
   private replay: ReplaySession | undefined; // over any of the other modes
   private busy = false; // animating: input is ignored
   private swipeLine = loadSwipeLine(); // an option of the menu: the line of the swipe shows
@@ -205,22 +211,25 @@ export class App {
     fitBoard(this.gameEl, $('.board'));
     this.board = new BoardView(
       $('.board'),
-      (pos) => this.onCellClick(pos),
+      () => this.onCellClick(),
       (swipe) => this.onSwipe(swipe),
       (pointer) => this.onAim(pointer),
+      (pos) => this.paintCell(pos),
     );
     this.hud = new Hud(root, {
       onTool: (tool) => this.useTool(tool),
-      onNewGame: () => this.newGame(),
-      onLibrary: () => this.showLibrary(),
-      onDaily: () => void this.playDaily(),
+      onNewGame: () => void this.newGame(),
+      onLibrary: () => void this.goToLibrary(),
+      onDaily: () => void this.playDaily(this.inFreeGame()),
       onCloseBanner: () => this.hideDailyBanner(true),
       onRestart: () => this.restartPuzzle(),
       onUndo: () => this.undo(),
-      onBackToEditor: () => this.backToEditor(),
+      onBack: () => this.back(),
+      onEdit: () => void this.editPuzzle(),
+      onShare: () => this.shareCurrent(),
       onSound: () => this.toggleSound(),
       onSwipeLine: () => this.toggleSwipeLine(),
-      onLanguage: () => this.changeLanguage(),
+      onLanguage: () => void this.changeLanguage(),
       onHelp: () => this.helpView.show(),
       onEditorHelp: () => this.editorHelpView.show(),
       onAimConfirm: () => this.confirmAim(),
@@ -231,9 +240,8 @@ export class App {
     this.editor = new EditorView(this.editorTexts, this.editorControls, {
       onTexts: (texts) => this.changeTexts(texts),
       onStock: (tool, count) => this.changePuzzle((puzzle) => setToolStock(puzzle, tool, count)),
-      onTest: () => this.testPuzzle(),
+      onPlay: () => void this.playEdited(),
       onSave: () => this.savePuzzle(),
-      onClose: () => this.closeEditor(),
     });
     this.replayControls = $('.controls.replay');
     this.replayView = new ReplayView(this.replayControls, {
@@ -248,17 +256,17 @@ export class App {
       action(...args);
     };
     this.libraryView = new LibraryView($('.library-screen'), {
-      onPlay: closing((id) => this.openPuzzle(id)),
-      onDaily: closing(() => void this.playDaily()),
+      onPlay: closing((id) => void this.openPuzzle(id)),
+      onDaily: closing(() => void this.playDaily(false)),
       onShare: (id) => void this.share(id),
       onDelete: (id) => void this.deletePuzzle(id),
       onScores: closing((id) => this.showScores(id, [{ label: t.back, onClick: () => this.showLibrary() }])),
-      onEdit: closing((id) => this.openEditor(id)),
+      onEdit: closing((id) => void this.openEditor(id)), // a draft that can't be played yet
       onReplay: closing((id) => {
         const puzzle = getEntry(this.library, id)?.puzzle;
         if (puzzle?.solution) this.startReplay(puzzle, puzzle.solution, () => this.showLibrary());
       }),
-      onNew: closing(() => this.openEditor()),
+      onNew: closing(() => void this.openEditor()),
       onClose: () => this.hideLibrary(),
     });
     this.helpView = new HelpView(root.querySelector('dialog.game-help')!, t.howToPlay, howToPlay());
@@ -279,9 +287,14 @@ export class App {
     this.makeDaily(); // in the background: when it's asked for, it's almost always ready
   }
 
-  // A new free game. It leaves the editor and any replay.
-  private newGame(): void {
-    if (this.busy || !this.leaveEditor()) return;
+  // A new free game. It leaves the editor (asking first if there are unsaved changes) and any replay.
+  private async newGame(): Promise<void> {
+    if (this.busy || !(await this.leaveEditor())) return;
+    this.startFreeGame();
+  }
+
+  // Out of the editor already
+  private startFreeGame(): void {
     if (this.replay) this.replay.playing = false;
     this.replay = undefined;
     this.puzzleRun = undefined;
@@ -299,7 +312,7 @@ export class App {
     const free = !this.puzzleRun && !this.edit;
     const inProgress = free && this.state.status === GameStatus.PLAYING && this.state.steps > 0;
     if (inProgress && !(await this.dialog.confirm(t.newGameConfirm, t.newGame))) return;
-    this.newGame();
+    await this.newGame();
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -311,7 +324,8 @@ export class App {
     if (this.libraryView.isOpen) {
       if (event.code === 'Escape' || event.code === 'KeyP') {
         event.preventDefault();
-        this.hideLibrary();
+        // Esc closes the menu of a puzzle first, if one is open
+        if (event.code === 'KeyP' || !this.libraryView.closeMenu()) this.hideLibrary();
       }
       return;
     }
@@ -338,9 +352,9 @@ export class App {
     const tool = KEY_TOOLS[event.code];
     if (dir) this.move(dir, event.shiftKey);
     else if (tool) this.useTool(tool);
-    else if (event.code === 'KeyN') this.newGame();
-    else if (event.code === 'KeyP') this.showLibrary();
-    else if (event.code === 'KeyD') void this.playDaily();
+    else if (event.code === 'KeyN') void this.newGame();
+    else if (event.code === 'KeyP') void this.goToLibrary();
+    else if (event.code === 'KeyD') void this.playDaily(this.inFreeGame());
     else if (event.code === 'KeyR') this.restartPuzzle();
     else if (event.code === 'KeyU') this.undo();
     else if (event.code === 'KeyM') this.toggleSound();
@@ -349,16 +363,18 @@ export class App {
     event.preventDefault();
   }
 
-  // A click or tap on the board: the cell to edit, or else stay in place (moving is swiping: see onSwipe; aiming the
-  // guided teleport: see onAim)
-  private onCellClick(pos: Pos): void {
-    if (this.replay) return;
-    if (this.editing) {
-      const { brush } = this.editor;
-      this.changePuzzle((puzzle) => (brush === 'eraser' ? removeObject(puzzle, pos) : placeObject(puzzle, brush, pos)));
-      return;
-    }
+  // A click or tap on the board: stay in place (moving is swiping: see onSwipe; aiming the guided teleport: see onAim;
+  // editing, the board paints: see paintCell)
+  private onCellClick(): void {
+    if (this.replay || this.editing) return;
     this.onTap();
+  }
+
+  // A cell painted in the editor (touched, or dragged over): the brush chosen goes there, or the eraser empties it
+  private paintCell(pos: Pos): void {
+    if (!this.editing || this.replay) return;
+    const { brush } = this.editor;
+    this.changePuzzle((puzzle) => (brush === 'eraser' ? removeObject(puzzle, pos) : placeObject(puzzle, brush, pos)));
   }
 
   // A tap (or click) waits one turn; a double tap walks in place (waits while it's safe). So a tap waits
@@ -511,13 +527,17 @@ export class App {
     this.refresh();
   }
 
-  // To the other language. The page is loaded again, so it asks first if something would be lost: the game being
-  // played (a puzzle's steps are its actions) or the changes in the editor. Not the game behind the editor: leaving
-  // the editor starts a new one anyway.
-  private changeLanguage(): void {
+  // To the other language. The page is loaded again, so it asks first if something would be lost: the changes to a
+  // puzzle (Save, Discard or Cancel, as leaving it any other way) or else the game being played (a puzzle's steps are
+  // its actions).
+  private async changeLanguage(): Promise<void> {
     if (this.busy) return;
-    const playing = !this.editing && (this.state.steps > 0 || (this.state.level ?? 1) > 1);
-    if ((playing || this.edit?.dirty) && !confirm(t.languageConfirm)) return;
+    if (this.edit?.dirty) {
+      if (!(await this.leaveEditor())) return;
+    } else {
+      const playing = !this.editing && (this.state.steps > 0 || (this.state.level ?? 1) > 1);
+      if (playing && !confirm(t.languageConfirm)) return;
+    }
     // Without localStorage the choice isn't kept: reloading would only lose the game
     if (!saveLang(otherLang)) {
       this.hud.showMessage(t.languageNotSaved, { buttons: [{ label: t.ok, onClick: () => this.hud.hideMessage() }] });
@@ -577,7 +597,7 @@ export class App {
             ],
           });
         }
-        else this.hud.showMessage(t.gameOver, { buttons: [{ label: t.newGame, onClick: () => this.newGame() }] });
+        else this.hud.showMessage(t.gameOver, { buttons: [{ label: t.newGame, onClick: () => void this.newGame() }] });
       }
     } finally {
       this.busy = false;
@@ -607,7 +627,7 @@ export class App {
       if (!verification.ok) throw new Error(verification.reason);
       const { library, id } = addReceived(this.library, puzzle);
       this.setLibrary(library);
-      this.openPuzzle(id);
+      await this.openPuzzle(id);
     } catch (error) {
       console.warn('Invalid puzzle link:', error);
       this.hud.showMessage(t.invalidLink, { ms: LEVEL_MESSAGE_MS * 2 });
@@ -617,6 +637,36 @@ export class App {
   private setLibrary(library: Library): void {
     this.library = library;
     saveLibrary(library);
+  }
+
+  // The arrow on top, playing or editing a puzzle: back to where it was opened from. To the start (a new free game, as
+  // the logo) if it was opened from the free game; else to the library.
+  private back(): void {
+    if (this.backTo() === 'home') void this.newGame();
+    else void this.goToLibrary();
+  }
+
+  // Where the arrow on top goes back to, if it shows. The editor always goes to the library (its way out).
+  private backTo(): 'library' | 'home' | undefined {
+    if (this.replay || (!this.puzzleRun && !this.editing)) return undefined;
+    return this.puzzleRun?.fromHome && !this.edit ? 'home' : 'library';
+  }
+
+  // Playing the free game: what a puzzle opened now comes back to
+  private inFreeGame(): boolean {
+    return !this.puzzleRun && !this.edit;
+  }
+
+  // To the library from the game screen: the arrow on top, the menu, P, the card of a solved puzzle. Leaving the editor
+  // asks first if there are unsaved changes, and then there's a new free game behind the library: its arrow goes back
+  // to it, as closing the editor did.
+  private async goToLibrary(): Promise<void> {
+    if (this.busy) return;
+    if (this.edit) {
+      if (!(await this.leaveEditor())) return;
+      this.startFreeGame();
+    }
+    this.showLibrary();
   }
 
   // The library takes the place of the game screen; closing it shows the game as it was
@@ -642,7 +692,28 @@ export class App {
     if (!puzzle?.solution) return;
     const link = this.links.get(puzzle) ?? (await this.linkOf(puzzle));
     const name = [puzzle.title, GAME_NAME].filter(Boolean).join(' · ');
-    await this.shareLink(name, link, () => this.libraryView.notice(t.linkCopied));
+    await this.shareLink(name, link, () => this.notice(t.linkCopied));
+  }
+
+  // The share button of the game screen: the puzzle being played, from the library. Its link was made when it started
+  // (startRun).
+  private shareCurrent(): void {
+    const id = this.puzzleRun?.entryId;
+    if (id !== undefined) void this.share(id);
+  }
+
+  // Whether the share button shows: the puzzle being played is in the library and has a solution (the puzzle of the
+  // day isn't shared, nor one played from the editor with changes)
+  private canShare(): boolean {
+    const run = this.puzzleRun;
+    if (this.replay || !run || run.daily || run.entryId === undefined) return false;
+    return getEntry(this.library, run.entryId)?.puzzle.solution !== undefined;
+  }
+
+  // A short note at the bottom of the screen showing: the library or the game
+  private notice(text: string): void {
+    if (this.libraryView.isOpen) this.libraryView.notice(text);
+    else this.hud.notice(text);
   }
 
   // On a touch screen, with the system's share menu (WhatsApp, etc.); on a computer, copied (then `copied` says so).
@@ -679,9 +750,13 @@ export class App {
 
   // The links of the puzzles of the library that can be shared, in the background: they are compressed
   private makeLinks(): void {
-    for (const { puzzle } of libraryEntries(this.library)) {
-      if (puzzle.solution) this.linkOf(puzzle).catch((error: unknown) => console.warn("A link couldn't be made:", error));
-    }
+    for (const { id } of libraryEntries(this.library)) this.makeLink(id);
+  }
+
+  // The link of a puzzle of the library, in the background, if it can be shared
+  private makeLink(id: string): void {
+    const puzzle = getEntry(this.library, id)?.puzzle;
+    if (puzzle?.solution) this.linkOf(puzzle).catch((error: unknown) => console.warn("A link couldn't be made:", error));
   }
 
   // The link in a dialog, selected, to copy it by hand or with Copy (if this browser can: not on a page without https)
@@ -701,7 +776,7 @@ export class App {
         navigator.clipboard.writeText(link).then(
           () => {
             this.dialog.close();
-            this.libraryView.notice(t.linkCopied);
+            this.notice(t.linkCopied);
           },
           select, // it stays open, to copy it by hand
         );
@@ -720,15 +795,15 @@ export class App {
   }
 
   // It leaves the editor
-  private openPuzzle(entryId: string): void {
+  private async openPuzzle(entryId: string): Promise<void> {
     const puzzle = getEntry(this.library, entryId)?.puzzle;
-    if (!puzzle || this.busy || !this.leaveEditor()) return;
+    if (!puzzle || this.busy || !(await this.leaveEditor())) return;
     const solved = puzzle.solution ? t.introSolvedIn(t.steps(puzzle.solution.length)) : t.notSolvedYet;
     const by = puzzle.author ? t.solvedBy(puzzle.author, solved) : solved;
     this.startRun({ puzzle, entryId, actions: [] }, [puzzle.title, puzzle.description, by]);
   }
 
-  // Leaving the editor is for the callers: a test from the editor stays in it. With an intro, a card presents the
+  // Leaving the editor is for the callers: playing from the editor stays in it. With an intro, a card presents the
   // puzzle with its lines (the empty ones are left out). The card of the first puzzle played also says what the goal
   // is: How to play only tells that there are puzzles.
   private startRun(run: PuzzleRun, intro?: string[]): void {
@@ -737,6 +812,8 @@ export class App {
     if (this.replay) this.replay.playing = false;
     this.replay = undefined;
     this.puzzleRun = run;
+    // Ready for the share button: a browser only lets a page share right in the tap (see shareLink)
+    if (run.entryId !== undefined) this.makeLink(run.entryId);
     this.state = startPuzzle(run.puzzle);
     this.resetAim();
     this.hud.hideMessage();
@@ -767,12 +844,13 @@ export class App {
 
   // From the menu, the banner or the library. If it isn't made yet, a card waits for it; anything that hides the
   // card (Cancel, a move, another screen) stops waiting.
-  private async playDaily(): Promise<void> {
+  // fromHome: asked for from the free game (see PuzzleRun)
+  private async playDaily(fromHome: boolean): Promise<void> {
     if (this.busy) return;
     this.hideDailyBanner();
     const ready = this.daily.today;
     if (ready) {
-      this.startDaily(ready);
+      await this.startDaily(ready, fromHome);
       return;
     }
     const spinner = document.createElement('div');
@@ -788,11 +866,11 @@ export class App {
       if (this.edit) {
         this.hud.showMessage(t.dailyReady, {
           buttons: [
-            { label: t.play, onClick: () => this.startDaily(daily) },
+            { label: t.play, onClick: () => void this.startDaily(daily) }, // from the editor
             { label: t.later, onClick: () => this.hud.hideMessage() },
           ],
         });
-      } else this.startDaily(daily);
+      } else await this.startDaily(daily, fromHome);
     } catch {
       if (this.hud.isShowing(card)) {
         this.hud.showMessage(t.dailyFailed, {
@@ -804,12 +882,12 @@ export class App {
 
   // It leaves the editor. The solution it brings (the best possible) is only for its steps: it's never shown, as the
   // author's.
-  private startDaily(daily: DailyRecord): void {
-    if (this.busy || !this.leaveEditor()) return;
+  private async startDaily(daily: DailyRecord, fromHome = false): Promise<void> {
+    if (this.busy || !(await this.leaveEditor())) return;
     const { date, puzzle, best } = daily;
     const yours = best === undefined ? '' : t.yourBestToday(t.steps(best));
     // The title, for its replay
-    const run = { puzzle: setTexts(puzzle, { title: t.dailyTitle(date) }), daily, actions: [] };
+    const run = { puzzle: setTexts(puzzle, { title: t.dailyTitle(date) }), daily, actions: [], fromHome };
     const possible = t.bestPossibleSteps(t.steps(puzzle.solution.length));
     this.startRun(run, [t.puzzleOfTheDay, dayName(date), possible, yours]);
   }
@@ -847,20 +925,30 @@ export class App {
     this.refresh();
   }
 
-  private puzzleSolved({ puzzle, entryId, daily, actions }: PuzzleRun): void {
+  // Played from the editor, a card says in how many steps, with Back to editor and Play again (the solution is
+  // recorded, if it's better). Any other puzzle, a card with how it went and what can be done next.
+  private puzzleSolved(run: PuzzleRun): void {
+    const { entryId, daily, actions } = run;
     this.sound.play('levelCleared');
+    const own = this.recordOwnSolution(run);
+    let text = t.solvedIn(t.steps(actions.length));
     if (this.edit) {
-      this.solvedInEditor(this.edit, actions);
+      this.hud.showMessage(text, {
+        buttons: [
+          { label: t.backToEditor, onClick: () => this.backToEditor() },
+          { label: t.playAgain, onClick: () => this.restartPuzzle() },
+        ],
+      });
       return;
     }
-    let text = t.solvedIn(t.steps(actions.length));
     if (daily) text += this.dailySolved(daily, actions.length);
-    else if (puzzle.solution) text += `\n${t.authorDidIt(puzzle.solution.length)}`;
+    else if (own !== undefined) text += own && `\n${own}`;
+    else if (run.puzzle.solution) text += `\n${t.authorDidIt(run.puzzle.solution.length)}`;
     const showSolved = () => this.hud.showMessage(text, { buttons });
     const buttons: MessageButton[] = [
-      { label: t.replay, onClick: () => this.startReplay(puzzle, actions, showSolved) },
+      { label: t.replay, onClick: () => this.startReplay(run.puzzle, actions, showSolved) },
       { label: t.restart, onClick: () => this.restartPuzzle() },
-      { label: t.library, onClick: () => this.showLibrary() },
+      { label: t.backToPuzzles, onClick: () => void this.goToLibrary() },
     ];
     const entry = entryId === undefined ? undefined : getEntry(this.library, entryId);
     if (!entry || !entersBestScores(entry, actions.length)) {
@@ -891,6 +979,31 @@ export class App {
     input.select();
   }
 
+  // Solving an own puzzle (or one played from the editor): the solution is the author's, if it's better than the one it
+  // had (docs/reglas-del-juego.md, section 7). Saved and without pending changes, the library is updated; if not, it
+  // stays as a pending change, until it's saved. The line that says how it went, or undefined if the puzzle isn't own.
+  private recordOwnSolution(run: PuzzleRun): string | undefined {
+    const edit = this.edit;
+    const entry = run.entryId === undefined ? undefined : getEntry(this.library, run.entryId);
+    const before = edit ? edit.puzzle : entry?.origin === 'own' ? entry.puzzle : undefined;
+    if (!before) return undefined;
+    const recorded = recordSolution(before, run.actions);
+    if (recorded === before) return before.solution ? t.recordedIsBetter(t.steps(before.solution.length)) : '';
+    run.puzzle = recorded;
+    let line = t.newAuthorSolution;
+    if (edit && (edit.entryId === undefined || edit.dirty)) {
+      this.edit = { ...edit, puzzle: recorded, dirty: true };
+      line = ''; // played from the editor: its card only says the steps (the editor's save shows there are changes)
+    } else {
+      const id = edit?.entryId ?? entry!.id;
+      this.setLibrary(updatePuzzle(this.library, id, recorded));
+      if (edit) this.edit = { ...edit, puzzle: recorded };
+      this.makeLink(id); // a new solution, a new link
+    }
+    this.refresh(); // the author's steps on top, and share if it couldn't be shared without a solution
+    return line;
+  }
+
   // Keeps the best of the day and says how it went against the best possible (the lines after "Solved in")
   private dailySolved({ date, puzzle }: DailyRecord, count: number): string {
     const best = this.daily.solved(date, count);
@@ -919,15 +1032,34 @@ export class App {
     return this.edit !== undefined && this.puzzleRun === undefined;
   }
 
-  // An own puzzle is edited as it is; a received one or a preset, as an own copy (saved only with Save).
-  // Without an id, a new puzzle.
-  private openEditor(entryId?: string): void {
-    if (this.busy || !this.leaveEditor()) return;
+  // The Edit button, playing a puzzle: the editor, with the puzzle at step 0 (not the board as it is now). Played from
+  // the editor, back to it with its changes.
+  private async editPuzzle(): Promise<void> {
+    const run = this.puzzleRun;
+    if (this.busy || !run) return;
+    if (this.edit) this.backToEditor();
+    else if (run.entryId !== undefined) await this.openEditor(run.entryId);
+    else if (run.daily) await this.openEditor(undefined, run.daily);
+  }
+
+  // An own puzzle is edited as it is; a received one, a preset or the puzzle of the day, as an own copy (saved only
+  // with Save) that remembers where it came from. With neither, a new puzzle. A copy has no changes yet: leaving it
+  // doesn't ask.
+  private async openEditor(entryId?: string, daily?: DailyRecord): Promise<void> {
+    if (this.busy || !(await this.leaveEditor())) return;
     const entry = entryId === undefined ? undefined : getEntry(this.library, entryId);
     if (entry?.origin === 'own') this.edit = { puzzle: entry.puzzle, entryId: entry.id, dirty: false };
     else {
-      const puzzle = entry ? editCopy(entry.puzzle) : newPuzzle();
-      this.edit = { puzzle: { ...puzzle, author: loadName() }, dirty: entry !== undefined };
+      let puzzle = newPuzzle();
+      let source: CopySource | undefined;
+      if (entry) {
+        puzzle = editCopy(entry.puzzle);
+        source = { entryId: entry.id };
+      } else if (daily) {
+        puzzle = editCopy(setTexts(daily.puzzle, { title: t.dailyTitle(daily.date) }));
+        source = { daily };
+      }
+      this.edit = { puzzle: { ...puzzle, author: loadName() }, dirty: false, source };
     }
     this.puzzleRun = undefined;
     this.resetAim();
@@ -958,16 +1090,27 @@ export class App {
     this.refresh();
   }
 
-  private testPuzzle(): void {
-    if (!this.edit) return;
-    const problems = puzzleProblems(this.edit.puzzle);
+  // Play, in the editor: from step 0, without saving. If it can't be played yet, says why (the engine knows). A copy
+  // with no changes plays the puzzle it came from.
+  private async playEdited(): Promise<void> {
+    const edit = this.edit;
+    if (this.busy || !edit) return;
+    const problems = puzzleProblems(edit.puzzle);
     if (problems.length > 0) {
       this.hud.showMessage(`${t.cantPlayYet}\n${problems.join('\n')}`, {
         buttons: [{ label: t.ok, onClick: () => this.hud.hideMessage() }],
       });
       return;
     }
-    this.startRun({ puzzle: this.edit.puzzle, actions: [] });
+    const { source } = edit;
+    if (source && !edit.dirty) {
+      if ('entryId' in source) await this.openPuzzle(source.entryId);
+      else await this.startDaily(source.daily);
+      return;
+    }
+    // As it's saved, it's the puzzle of the library: it can be shared and it has its best scores
+    const saved = edit.entryId !== undefined && !edit.dirty;
+    this.startRun({ puzzle: edit.puzzle, ...(saved ? { entryId: edit.entryId } : {}), actions: [] });
   }
 
   private backToEditor(): void {
@@ -976,30 +1119,6 @@ export class App {
     this.resetAim();
     this.hud.hideMessage();
     this.renderEdit();
-  }
-
-  // Solving it while testing offers to record the solution, if it's better than the one it had. Not recording it:
-  // Restart, or Back to editor in the menu.
-  private solvedInEditor(edit: EditSession, actions: Action[]): void {
-    const recorded = recordSolution(edit.puzzle, actions);
-    let text = t.solvedIn(t.steps(actions.length));
-    if (recorded === edit.puzzle && edit.puzzle.solution) {
-      text += `\n${t.recordedIsBetter(t.steps(edit.puzzle.solution.length))}`;
-    }
-    const record = () => {
-      this.edit = { ...edit, puzzle: recorded, dirty: true };
-      this.backToEditor();
-      this.hud.showMessage(t.solutionRecorded, { ms: LEVEL_MESSAGE_MS * 2 });
-    };
-    const showSolved = () => this.hud.showMessage(text, { buttons });
-    const buttons: MessageButton[] = [
-      recorded === edit.puzzle
-        ? { label: t.backToEditor, onClick: () => this.backToEditor() }
-        : { label: t.recordSolution, onClick: record },
-      { label: t.replay, onClick: () => this.startReplay(edit.puzzle, actions, showSolved) },
-      { label: t.restart, onClick: () => this.restartPuzzle() },
-    ];
-    showSolved();
   }
 
   private savePuzzle(): void {
@@ -1018,14 +1137,20 @@ export class App {
     this.hud.showMessage(t.savedToLibrary, { ms: LEVEL_MESSAGE_MS });
   }
 
-  private closeEditor(): void {
-    if (!this.leaveEditor()) return;
-    this.newGame();
-  }
-
-  // Leaves the editor, asking first if there are unsaved changes. False if the player wants to stay.
-  private leaveEditor(): boolean {
-    if (this.edit?.dirty && !confirm(t.discardChanges)) return false;
+  // Leaves the editor (also playing from it). With unsaved changes it asks first, in a dialog of the game: Save, Discard
+  // or Cancel. False if the player stays.
+  private async leaveEditor(): Promise<boolean> {
+    const edit = this.edit;
+    if (!edit) return true;
+    if (edit.dirty) {
+      const answer = await this.dialog.show(t.unsavedChanges(edit.puzzle.title || t.untitled), [
+        { label: t.save, onClick: () => this.dialog.close('save') },
+        { label: t.discard, danger: true, onClick: () => this.dialog.close('discard') },
+        { label: t.cancel },
+      ]);
+      if (answer === '') return false; // Cancel, or Esc
+      if (answer === 'save') this.savePuzzle();
+    }
     this.edit = undefined;
     return true;
   }
@@ -1159,7 +1284,8 @@ export class App {
         title = { label: t.puzzleOfTheDay, value: dayName(daily.date), fill: true };
         solution = { label: t.bestPossible, value: daily.puzzle.solution.length };
       } else {
-        const origin = entryId === undefined ? 'testing' : getEntry(this.library, entryId)?.origin;
+        // Played from the editor with changes, it isn't in the library yet
+        const origin = entryId === undefined ? undefined : getEntry(this.library, entryId)?.origin;
         const by = puzzle.author ? t.by(puzzle.author) : '';
         // An own puzzle doesn't say where it comes from: the rest do
         const from = origin && origin !== 'own' ? t.origins[origin] : '';
@@ -1191,7 +1317,9 @@ export class App {
       stats,
       playing,
       puzzle: this.puzzleRun !== undefined,
-      testing: this.edit !== undefined,
+      back: this.backTo(),
+      share: this.canShare(),
+      fromEditor: this.edit !== undefined && this.puzzleRun !== undefined,
       undo: (this.puzzleRun?.actions.length ?? 0) > 0 && this.state.status !== GameStatus.CLEARED,
       toolStock: this.state.toolStock,
       aim: aim && { ...aim, objects: this.state.objects },
@@ -1202,6 +1330,7 @@ export class App {
     });
     this.board.setAim(aim);
     this.board.setSwipeLine(playing && this.swipeLine);
+    this.board.setPainting(this.editing && this.replay === undefined);
   }
 }
 
