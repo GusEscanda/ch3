@@ -31,6 +31,7 @@ export class BoardView {
   private rows = 0;
   private cols = 0;
   private aiming = false;
+  private painting = false; // editing: a touch or a drag paints the cells it goes over (onPaint)
   private readonly target: HTMLImageElement; // the aim of the guided teleport, on the board while there is one
   private swipeLine = false; // the line of the swipe shows
   // The swipe being made, drawn from the hero (drawSwipe): the way the finger goes and what the swipe does
@@ -40,12 +41,14 @@ export class BoardView {
 
   // A tap (or click) gives the cell under it. A swipe (touch or mouse drag) long enough to move gives the way it goes
   // (the closest of the 8 directions: the one its arrow shows) and whether it walks. Once the pointer went beyond a
-  // tap, it isn't a tap any more: coming back and lifting it does nothing.
+  // tap, it isn't a tap any more: coming back and lifting it does nothing. Painting (setPainting), each cell the
+  // pointer goes down on or goes into, once.
   constructor(
     el: HTMLElement,
     onCellClick: (pos: Pos) => void,
     onSwipe: (swipe: { dir: Direction; walk: boolean }) => void,
     onAim: (pointer: AimPointer) => void,
+    onPaint: (pos: Pos) => void,
   ) {
     this.el = el;
     // Loaded beforehand: switching to an image that isn't loaded yet can make it jump on the first move
@@ -63,6 +66,7 @@ export class BoardView {
     this.moveArrow.setAttribute('class', 'move');
     this.swipe.append(this.fingerLine, this.moveArrow); // the arrow over the finger's line
     let start: { id: number; x: number; y: number; aiming: boolean; swiped: boolean } | undefined;
+    let painted: { id: number; cell: string } | undefined; // painting: the pointer and the last cell it painted
     const cellAt = (x: number, y: number): Pos => {
       const rect = this.el.getBoundingClientRect();
       const clamp = (n: number, max: number) => Math.min(Math.max(n, 0), max - 1);
@@ -71,12 +75,34 @@ export class BoardView {
         col: clamp(Math.floor(((x - rect.left) / rect.width) * this.cols), this.cols),
       };
     };
+    // Painting, the cell under the pointer if it's a new one. Not out of the board: a drag that goes out of it doesn't
+    // paint its edge.
+    const paint = (x: number, y: number) => {
+      const rect = this.el.getBoundingClientRect();
+      const row = Math.floor(((y - rect.top) / rect.height) * this.rows);
+      const col = Math.floor(((x - rect.left) / rect.width) * this.cols);
+      if (!painted || row < 0 || row >= this.rows || col < 0 || col >= this.cols) return;
+      const cell = `${row},${col}`;
+      if (cell === painted.cell) return;
+      painted.cell = cell;
+      onPaint({ row, col });
+    };
     this.el.addEventListener('pointerdown', (event) => {
-      start = { id: event.pointerId, x: event.clientX, y: event.clientY, aiming: this.aiming, swiped: false };
       this.el.setPointerCapture(event.pointerId); // the swipe can end out of the board
+      if (this.painting) {
+        start = undefined;
+        painted = { id: event.pointerId, cell: '' };
+        paint(event.clientX, event.clientY);
+        return;
+      }
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY, aiming: this.aiming, swiped: false };
       if (start.aiming) onAim({ phase: 'start', cell: cellAt(event.clientX, event.clientY) });
     });
     this.el.addEventListener('pointermove', (event) => {
+      if (painted?.id === event.pointerId) {
+        paint(event.clientX, event.clientY);
+        return;
+      }
       if (!start || start.id !== event.pointerId) return;
       if (!start.aiming) {
         start.swiped ||= Math.hypot(event.clientX - start.x, event.clientY - start.y) >= TAP_MAX_PX;
@@ -90,9 +116,11 @@ export class BoardView {
     });
     this.el.addEventListener('pointercancel', () => {
       start = undefined;
+      painted = undefined;
       this.swipe.remove();
     });
     this.el.addEventListener('pointerup', (event) => {
+      if (painted?.id === event.pointerId) painted = undefined;
       if (!start || start.id !== event.pointerId) return;
       const { x, y, aiming, swiped } = start;
       start = undefined;
@@ -131,6 +159,12 @@ export class BoardView {
   setSwipeLine(show: boolean): void {
     this.swipeLine = show;
     if (!show) this.swipe.remove();
+  }
+
+  // Editing: touches and drags paint the cells (onPaint) instead of being taps and swipes
+  setPainting(painting: boolean): void {
+    this.painting = painting;
+    this.el.classList.toggle('painting', painting);
   }
 
   // Aiming the guided teleport: the target so far (none yet)

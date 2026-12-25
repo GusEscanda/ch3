@@ -17,7 +17,7 @@ const en = {
   undo: 'Undo',
   restart: 'Restart',
   replay: 'Replay',
-  library: 'Library',
+  backToPuzzles: 'Back to puzzles',
   later: 'Later',
   skip: 'Skip',
 
@@ -25,7 +25,6 @@ const en = {
   menu: 'Menu',
   undoTitle: 'Undo the last action (U)',
   restartTitle: 'Restart the puzzle (R)',
-  backToEditor: 'Back to editor',
   newGame: 'New game',
   homeTitle: 'Back to the start',
   newGameConfirm: "Start a new game?\nYou'll lose this one.",
@@ -54,7 +53,7 @@ const en = {
   noSolution: 'none (draft)',
   puzzle: 'Puzzle',
   by: (author: string) => `by ${author}`,
-  origins: { received: 'received', preset: 'preset', testing: 'testing' },
+  origins: { received: 'received', preset: 'preset' },
 
   // Playing
   hint: 'Tap: wait · Double tap: keep waiting · Short swipe: step · Long swipe: walk',
@@ -90,6 +89,9 @@ const en = {
   copyLink: 'Copy this link:',
   copy: 'Copy',
   deleteConfirm: (title: string) => `Delete "${title}"?\nThis can't be undone.`,
+  editTitle: 'Edit this puzzle',
+  backToEditor: 'Back to editor',
+  playAgain: 'Play again',
 
   // The puzzle of the day
   dailyInvite: 'A new puzzle every day. Can you match the best possible?',
@@ -123,7 +125,7 @@ const en = {
   shareable: 'Shareable',
   draft: 'Draft',
   solved: 'Solved',
-  isNew: 'New',
+  isNew: 'Unsolved',
   perfect: 'Perfect',
   dailyGettingReady: 'Getting it ready…',
   dailyRetry: "Couldn't be made · tap to try again",
@@ -133,24 +135,22 @@ const en = {
   hero: 'Hero',
   foe: 'Foe',
   fire: 'Fire',
-  brushesTitle: 'Brushes: click a cell to put it there',
-  eraserTitle: 'Eraser: click a cell to empty it',
-  startsWith: 'Starts with',
-  startsWithTitle: 'The tools the hero has at the start (a brush puts a tool on the board, to pick it up)',
-  oneLess: 'One less',
-  oneMore: 'One more',
-  test: 'test',
-  testTitle: 'Play it: solving it records the solution',
+  brushesTitle: 'Brushes: tap or drag over the cells to put it there',
+  eraserTitle: 'Eraser: tap or drag over the cells to empty them',
+  toolBrushTitle: (tool: string) =>
+    `${tool}: tap the board to put one there; − and + change how many the hero starts with`,
+  oneLess: 'One less at the start',
+  oneMore: 'One more at the start',
+  playTitle: 'Play it from the start (no need to save it)',
   saveTitle: 'Save it to the library',
-  closeEditorTitle: 'Close the editor',
   title: 'Title',
   description: 'Description',
   cantPlayYet: "It can't be played yet:",
-  recordSolution: 'Record solution',
-  solutionRecorded: 'Solution recorded (save the puzzle to keep it)',
+  newAuthorSolution: "It's the puzzle's new solution",
   recordedIsBetter: (steps: string) => `The recorded solution is better or the same: ${steps}`,
   savedToLibrary: 'Saved to the library',
-  discardChanges: 'Discard the changes to the puzzle?',
+  unsavedChanges: (title: string) => `"${title}" has unsaved changes.`,
+  discard: 'Discard',
 
   // The replay
   stepBack: 'One step back',
@@ -184,14 +184,21 @@ const en = {
   editorHelpItems: [
     [
       'Brushes',
-      'Pick one and tap the cells to put it there. The eraser empties them. There is only one hero, putting it ' +
-        'somewhere else moves it.',
+      'Pick one and tap or drag over the cells to put it there. The eraser empties them. There is only one hero, ' +
+        'putting it somewhere else moves it.',
     ],
-    ['Starts with', 'The tools the hero has at the start.'],
-    ['Test', "Play it. When you solve it record the solution. Without one it's a draft, and it can't be shared."],
+    [
+      'Tools',
+      'Pick G, V or B: tapping the board puts one there, to pick it up. − and + change how many the hero starts with.',
+    ],
+    [
+      'Play',
+      "Play it. Solving it records the solution, if it's better than the one it had. Without one it's a draft, and it " +
+        "can't be shared.",
+    ],
     ['Save', 'Saves it in Puzzles. You can share it from there.'],
   ] satisfies [term: string, text: string][],
-  editorHelpNote: 'Changing the board or Starts with erases the recorded solution.',
+  editorHelpNote: 'Changing the board or the tools the hero starts with erases the recorded solution.',
 };
 
 type Texts = typeof en;
@@ -207,15 +214,14 @@ const es: Texts = {
   close: 'Cerrar',
   undo: 'Deshacer',
   restart: 'Reiniciar',
-  replay: 'Repetición',
-  library: 'Biblioteca',
+  replay: 'Juegar de nuevo',
+  backToPuzzles: 'Volver a los puzzles',
   later: 'Más tarde',
   skip: 'Omitir',
 
   menu: 'Menú',
   undoTitle: 'Deshacer la última jugada (U)',
   restartTitle: 'Reiniciar el puzzle (R)',
-  backToEditor: 'Volver al editor',
   newGame: 'Juego nuevo',
   homeTitle: 'Volver al inicio',
   newGameConfirm: '¿Empezar un juego nuevo?\nSe pierde el que estás jugando.',
@@ -243,7 +249,7 @@ const es: Texts = {
   noSolution: 'ninguna (borrador)',
   puzzle: 'Puzzle',
   by: (author) => `de ${author}`,
-  origins: { received: 'recibido', preset: 'predefinido', testing: 'probando' },
+  origins: { received: 'recibido', preset: 'predefinido' },
 
   hint: 'Toca: esperar · Doble toque: seguir esperando · Desliza corto: un paso · Desliza largo: caminar',
   hintKeyboard:
@@ -278,6 +284,9 @@ const es: Texts = {
   copyLink: 'Copia este enlace:',
   copy: 'Copiar',
   deleteConfirm: (title) => `¿Borrar "${title}"?\nNo se puede deshacer.`,
+  editTitle: 'Editar este puzzle',
+  backToEditor: 'Volver al editor',
+  playAgain: 'Volver a jugar',
 
   dailyInvite: 'Un puzzle nuevo cada día. ¿Puedes igualar lo mejor posible?',
   dailyTitle: (date) => `Puzzle del día ${date}`,
@@ -309,7 +318,7 @@ const es: Texts = {
   shareable: 'Para compartir',
   draft: 'Borrador',
   solved: 'Resuelto',
-  isNew: 'Nuevo',
+  isNew: 'Sin resolver',
   perfect: 'Perfecto',
   dailyGettingReady: 'Preparándolo…',
   dailyRetry: 'No se pudo preparar · toca para reintentar',
@@ -318,24 +327,21 @@ const es: Texts = {
   hero: 'Héroe',
   foe: 'Enemigo',
   fire: 'Fuego',
-  brushesTitle: 'Pinceles: haz clic en una celda para ponerlo ahí',
-  eraserTitle: 'Goma: haz clic en una celda para vaciarla',
-  startsWith: 'Empieza con',
-  startsWithTitle: 'Las herramientas que tiene el héroe al empezar (un pincel pone una herramienta en el tablero, para juntarla)',
-  oneLess: 'Una menos',
-  oneMore: 'Una más',
-  test: 'probar',
-  testTitle: 'Jugarlo: al resolverlo se graba la solución',
+  brushesTitle: 'Pinceles: toca o arrastra por las celdas para ponerlo ahí',
+  eraserTitle: 'Goma: toca o arrastra por las celdas para vaciarlas',
+  toolBrushTitle: (tool) => `${tool}: toca el tablero para poner una; − y + cambian cuántas tiene el héroe al empezar`,
+  oneLess: 'Una menos al empezar',
+  oneMore: 'Una más al empezar',
+  playTitle: 'Jugarlo desde el principio (no hace falta guardarlo)',
   saveTitle: 'Guardarlo en la biblioteca',
-  closeEditorTitle: 'Cerrar el editor',
   title: 'Título',
   description: 'Descripción',
   cantPlayYet: 'Todavía no se puede jugar:',
-  recordSolution: 'Grabar solución',
-  solutionRecorded: 'Solución grabada (guarda el puzzle para conservarla)',
+  newAuthorSolution: 'Es la nueva solución del puzzle',
   recordedIsBetter: (steps) => `La solución grabada es mejor o igual: ${steps}`,
   savedToLibrary: 'Guardado en la biblioteca',
-  discardChanges: '¿Descartar los cambios del puzzle?',
+  unsavedChanges: (title) => `"${title}" tiene cambios sin guardar.`,
+  discard: 'Descartar',
 
   stepBack: 'Un paso atrás',
   playOrPause: 'Reproducir o pausar',
@@ -366,17 +372,21 @@ const es: Texts = {
   editorHelpItems: [
     [
       'Pinceles',
-      'elige uno y toca las celdas para ponerlo. La goma las vacía. Hay un solo héroe: si lo pones en otro lugar, ' +
-        'se mueve.',
+      'elige uno y toca o arrastra por las celdas para ponerlo. La goma las vacía. Hay un solo héroe: si lo pones en ' +
+        'otro lugar, se mueve.',
     ],
     [
-      'Empieza con',
-      'las herramientas que tiene el héroe al empezar. Las que pones con los pinceles quedan en el tablero, para juntarlas.',
+      'Herramientas',
+      'elige G, V o B: tocar el tablero pone una ahí, para juntarla. − y + cambian cuántas tiene el héroe al empezar.',
     ],
-    ['Probar', 'juégalo. Al resolverlo, graba la solución: sin ella es un borrador y no se puede compartir.'],
+    [
+      'Jugar',
+      'juégalo. Al resolverlo se graba la solución, si es mejor que la que tenía: sin ella es un borrador y no se puede ' +
+        'compartir.',
+    ],
     ['Guardar', 'lo guarda en Puzzles. Desde ahí lo puedes compartir.'],
   ],
-  editorHelpNote: 'Si cambias el tablero o Empieza con, se borra la solución grabada.',
+  editorHelpNote: 'Si cambias el tablero o las herramientas con que empieza el héroe, se borra la solución grabada.',
 };
 
 // Every language of the game, with all its texts, in the order the menu goes through them
