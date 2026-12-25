@@ -78,6 +78,8 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
 - Las tareas concretas (bugs, mejoras, observaciones al probar) son **issues de GitHub** en `GusEscanda/ch3`,
   en español, asignados a quien le toque (Gustavo: motor; Nico: UI). `docs/plan.md` queda para el panorama general
   (etapas y estado) y las decisiones de reglas van en `docs/reglas-del-juego.md`.
+- Cada issue lleva un label de **prioridad**: `prioridad: alta` (un bug, o algo que hace perder datos o partidas),
+  `prioridad: media` (se nota al jugar) o `prioridad: baja` (detalles). Los índices, como #5, no llevan.
 - Si una tarea toca el motor y la UI, son **dos issues**, uno para cada uno. Si uno necesita que el otro esté hecho
   antes, se marca en GitHub ("blocked by") y la primera línea del issue lo dice (`Depende de #N`).
 - Claude crea o modifica issues solo cuando la persona se lo pide.
@@ -85,7 +87,9 @@ con timeouts encadenados: motor, animación y diálogos quedaron enredados. No r
   hace (`sound-click`, `puzzle-format`). Claude propone el nombre; los comandos git que modifican el repo los
   confirma la persona.
 - La tarea entra a `main` con un **Pull Request**, siempre: aunque nadie lo revise, queda como registro de qué entró
-  y por qué, y su descripción le avisa al otro. Si resuelve un issue, el PR dice `Fixes #N` para que se cierre solo.
+  y por qué, y su descripción le avisa al otro. Si resuelve issues, la descripción del PR dice `Fixes #N` (o
+  `Closes` / `Resolves`), **uno por issue** (`Fixes #3`, `Fixes #4`), para que se cierren solos al mergear. Otras
+  palabras ("Solved", "Resuelve") o una lista con un solo `Fixes` no los cierran.
 - **Cada uno mergea sus propios PRs**, sin esperar al otro: trabajan en partes separadas del código (motor y UI) y
   casi nunca se pisan. **Excepción:** el OK del otro hace falta cuando el cambio lo obliga a tocar su código o le
   cambia algo que se ve en la UI, o cuando el PR toca código del área del otro (`src/ui/` para Gustavo, `src/engine/`
