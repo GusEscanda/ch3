@@ -334,11 +334,37 @@ del día o uno que se está creando: no hay un modo *Probar* aparte. De jugar a 
   - Se recuerda mientras la app está abierta (al cerrar y volver a abrir la lista); al cargar la página vuelve a
     *Todos*.
   - Con un solo tipo elegido, su sección conserva el título, igual que con *Todos*.
-- 💡 (2026-12-18, idea de Nico) **Presets en orden y con desbloqueo**: ordenados de más fácil a más difícil, algunos
-  jugables desde el principio y los otros se desbloquean al resolver. Falta definir el orden, cuántos arrancan
-  abiertos y qué desbloquea a cuál.
+- Los presets pasan a ser una **campaña**, en orden y con desbloqueo: ver "Campaña".
 - Presets conocidos: Easy, Wait, Lothlorien/Rucaco, Tronador, Gravity, Snow, Solve this one, Mendieta, Two ways,
   El Renegau, Taxi!!, Walk (codificados en `chase/puzzle.py` y `Puzzles.txt`).
+
+### Campaña
+
+(2026-12-27, Gustavo; la idea del orden y el desbloqueo es de Nico, 2026-12-18.) Los presets pasan a ser la
+**campaña** ("Campaign" en inglés): una lista ordenada de más fácil a más difícil, con puzzles nuevos.
+
+- ✅ **Tres clases de puzzles**: *lecciones* (enseñan un truco), *desafíos* (para resolver) y *fancy* (para divertirse
+  con lo que se puede armar: un fuerte que se cierra al caminar en círculo, fuegos que dibujan un corazón o una carita).
+- ✅ **Lecciones**: hacer chocar a dos enemigos; el fuego de un choque sale siempre en la fila o la columna del héroe;
+  usar un fuego de escudo; caminar y esperar; no matar a un enemigo que después sirve; armar un fuerte; bombas;
+  teleport guiado cerca de una esquina.
+- ✅ **El orden lo deciden Gustavo y Nico jugando** (las medidas solo sirven para un borrador) y se cambia en un solo
+  lugar del código, moviendo un renglón.
+- ✅ **Desbloqueo**: se pueden jugar todos los que ya se resolvieron alguna vez y, además, los primeros `n` de la lista
+  que nunca se resolvieron. Así, si uno no sale, se puede seguir con otros y volver después. 💡 `n` = 4.
+- ✅ **Jugadas guiadas**: un puzzle de la campaña puede indicar en pantalla algunas de sus jugadas o todas, como un
+  tutorial: moverse, caminar, esperar, bombas y teleport guiado (con su celda). Son **sugeridas, no obligatorias**: si
+  el jugador se sale del camino la indicación desaparece, y si deshace vuelve. Es una excepción a la regla de no
+  mostrar la solución del autor (ver "Replay"), solo para los puzzles con guía.
+- ✅ **Títulos, descripciones y textos de la guía en todos los idiomas** del juego: los de la campaña son parte del
+  juego. Los que escriben los usuarios siguen sin traducirse.
+- ✅ **En los fancy no se muestra en cuántos pasos lo hizo el autor**: suelen tener un camino más corto que no muestra
+  la figura, y no son una competencia.
+- 💡 Los fancy van intercalados en la lista, como recreo entre desafíos.
+- 💡 **Fin de la partida sin tapar el tablero** (UI, a acordar con Nico): hoy el cartel de "resuelto" tapa el último
+  tablero, y en los fancy no se ve la figura. Propuesta: que el resultado y las opciones (replay, reiniciar, siguiente,
+  volver) ocupen el lugar de los botones de debajo del tablero, que al terminar no se usan. Lo mismo al perder, también
+  en el modo libre.
 
 ### Editor de puzzles ✅
 
@@ -640,7 +666,8 @@ teclado, así que en el celular no aparecen en ningún lado (menú, botones de h
 - El último ítem del menú cambia al otro idioma (dice "Español" o "English") y queda guardado. Recarga la página, así
   que antes pregunta si se perdería algo (el juego en curso o cambios sin guardar en el editor).
 - Español **neutro, con tú**.
-- Se traduce toda la interfaz, menos lo que escribe cada autor (títulos y descripciones de los puzzles) y los mensajes
+- Se traduce toda la interfaz (también los textos de la campaña, sección 7), menos lo que escribe cada autor
+  (títulos y descripciones de los puzzles) y los mensajes
   de error del motor que muestra el editor (vienen de `src/engine/`). Todo texto nuevo va en los dos idiomas: ver
   `CLAUDE.md`, "Convenciones".
 - La fecha del puzzle del día va con el mes abreviado ("Dec 16", "16 dic"): con el mes entero no entraba arriba.
