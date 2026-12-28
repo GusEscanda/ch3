@@ -4,7 +4,7 @@ import { startPuzzle, verifySolution } from './puzzle';
 import { BudgetExceeded, candidateActions, countSolutions, deadEnds, shortestSolution, Solvability, stateKey } from './search';
 import { Tool } from './types';
 
-const preset = (title: string) => PRESETS.find((p) => p.title === title)!;
+const preset = (title: string) => PRESETS.find((p) => p.id === title)!.puzzle;
 
 describe('candidateActions', () => {
   it('without tools, moving and walking in the 9 directions', () => {

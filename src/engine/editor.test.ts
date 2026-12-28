@@ -249,7 +249,7 @@ describe('editCopy', () => {
   });
 
   it('shares nothing with the original', () => {
-    const preset = PRESETS[0]!;
+    const preset = PRESETS[0]!.puzzle;
     const copy = editCopy(preset);
     expect(copy.objects).toEqual(preset.objects);
     expect(copy.objects).not.toBe(preset.objects);

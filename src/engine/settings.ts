@@ -19,5 +19,6 @@ export const Settings = {
     [Tool.SMALL_BOMB]: 2,
     [Tool.BIG_BOMB]: 2,
   } satisfies ToolStock,
+  CAMPAIGN_OPEN_PUZZLES: 4, // how many unsolved puzzles of the campaign can be played at a time
   WALK_STOPS_ON_TOOL: true, // walking stops just before picking up a tool, so the player decides whether to take it
 } as const;
