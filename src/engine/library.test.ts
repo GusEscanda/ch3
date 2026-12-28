@@ -18,12 +18,14 @@ import {
 } from './library';
 import { type Puzzle } from './puzzle';
 import { decodePuzzle, encodePuzzle } from './puzzleCodec';
-import { PRESETS } from './presets';
+import { CAMPAIGN } from './campaign';
+import { Settings } from './settings';
 import { parseBoard } from './textBoard';
 import { ObjectKind, Tool, type Action } from './types';
 
 const STAY: Action = { type: 'move', dir: { dr: 0, dc: 0 } };
-const EASY = `preset:${PRESETS[0]!.title}`;
+const EASY_PUZZLE = CAMPAIGN[0]!.puzzle;
+const EASY = `preset:${CAMPAIGN[0]!.id}`;
 
 function puzzle(text: string, title = 'Test'): Puzzle {
   return { ...newPuzzle(), title, author: 'Me', objects: parseBoard(text).objects };
@@ -52,12 +54,35 @@ describe('libraryEntries', () => {
       '4:received',
       '2:received',
     ]);
-    expect(entries.slice(4).map((entry) => entry.puzzle)).toEqual(PRESETS);
+    expect(entries.slice(4).map((entry) => entry.puzzle)).toEqual(CAMPAIGN.map((preset) => preset.puzzle));
     expect(entries[1]).toEqual({ id: '1', origin: 'own', puzzle: DRAFT, bestScores: [] });
-    expect(entries[4]).toEqual({ id: EASY, origin: 'preset', puzzle: PRESETS[0], bestScores: [] });
+    expect(entries[4]).toMatchObject({ id: EASY, origin: 'preset', puzzle: EASY_PUZZLE, bestScores: [] });
     expect(getEntry(library, '1')?.puzzle).toBe(DRAFT);
-    expect(getEntry(library, EASY)?.puzzle).toBe(PRESETS[0]);
+    expect(getEntry(library, EASY)?.puzzle).toBe(EASY_PUZZLE);
     expect(getEntry(library, '9')).toBeUndefined();
+  });
+});
+
+describe('the campaign in the library', () => {
+  const open = (library: Library) => libraryEntries(library).flatMap(({ id, campaign }) => (campaign?.open ? [id] : []));
+  const ids = CAMPAIGN.map(({ id }) => `preset:${id}`);
+  const N = Settings.CAMPAIGN_OPEN_PUZZLES;
+
+  it('says what each preset is, and nothing of the other puzzles', () => {
+    const { library, id } = addPuzzle(emptyLibrary(), DRAFT);
+    expect(getEntry(library, EASY)!.campaign).toMatchObject({ kind: CAMPAIGN[0]!.kind, texts: CAMPAIGN[0]!.texts, open: true });
+    expect(getEntry(library, id)).not.toHaveProperty('campaign');
+  });
+
+  it('opens one more when one is solved, with its solution or its best scores', () => {
+    expect(open(emptyLibrary())).toEqual(ids.slice(0, N));
+    const solved = recordOwnSolution(emptyLibrary(), EASY, EASY_PUZZLE.solution!);
+    expect(open(solved)).toEqual(ids.slice(0, N + 1));
+    expect(open(parseLibrary(serializeLibrary(solved)))).toEqual(ids.slice(0, N + 1));
+    // The same puzzle, solved again: only once
+    const scored = addBestScore(solved, EASY, 'Ana', 6);
+    expect(open(scored)).toEqual(ids.slice(0, N + 1));
+    expect(open(addBestScore(scored, ids[2]!, 'Ana', 9))).toEqual(ids.slice(0, N + 2));
   });
 });
 
@@ -94,7 +119,13 @@ describe('addReceived', () => {
   it("doesn't add an own puzzle or a preset", () => {
     const own = addPuzzle(emptyLibrary(), TWO_FOES);
     expect(addReceived(own.library, TWO_FOES)).toEqual(own);
-    expect(addReceived(emptyLibrary(), PRESETS[0]!)).toEqual({ library: emptyLibrary(), id: EASY });
+    expect(addReceived(emptyLibrary(), EASY_PUZZLE)).toEqual({ library: emptyLibrary(), id: EASY });
+  });
+
+  it('knows a preset with its texts in any language, but not with others', () => {
+    const { es } = CAMPAIGN[0]!.texts;
+    expect(addReceived(emptyLibrary(), setTexts(EASY_PUZZLE, es)).id).toBe(EASY);
+    expect(addReceived(emptyLibrary(), setTexts(EASY_PUZZLE, { title: 'Mine' })).id).toBe('1');
   });
 
   it('adds a different puzzle', () => {
@@ -234,7 +265,7 @@ describe('recordOwnSolution', () => {
   });
 
   it('keeps the ones of the presets apart', () => {
-    const solution = PRESETS[0]!.solution!;
+    const solution = EASY_PUZZLE.solution!;
     const solved = recordOwnSolution(library, EASY, solution);
     expect(own(solved, EASY)).toEqual(solution);
     expect(solved.presetSolutions).toEqual({ [EASY]: solution });
@@ -267,7 +298,7 @@ describe('serializeLibrary and parseLibrary', () => {
     library = addBestScore(received.library, received.id, 'Ana', 1);
     library = addBestScore(library, EASY, 'Beto', 6);
     library = recordOwnSolution(library, received.id, [STAY]);
-    library = recordOwnSolution(library, EASY, PRESETS[0]!.solution!);
+    library = recordOwnSolution(library, EASY, EASY_PUZZLE.solution!);
     return removePuzzle(addPuzzle(library, DRAFT).library, '3');
   }
 
@@ -276,7 +307,7 @@ describe('serializeLibrary and parseLibrary', () => {
     expect(parseLibrary(serializeLibrary(library))).toEqual(library);
     expect(parseLibrary(serializeLibrary(library)).nextId).toBe(4);
     expect(getEntry(library, '2')!.ownSolution).toEqual([STAY]);
-    expect(getEntry(library, EASY)!.ownSolution).toEqual(PRESETS[0]!.solution);
+    expect(getEntry(library, EASY)!.ownSolution).toEqual(EASY_PUZZLE.solution);
   });
 
   it('reads a library stored before the own solutions', () => {

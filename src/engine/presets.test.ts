@@ -5,7 +5,7 @@ import { ObjectKind, Tool } from './types';
 
 describe('the presets', () => {
   it('are the 12 puzzles of chase/ and the generated ones', () => {
-    expect(PRESETS.map((p) => p.title)).toEqual([
+    expect(PRESETS.map((p) => p.id)).toEqual([
       'Easy',
       'Wait',
       'Lothlorien',
@@ -23,14 +23,25 @@ describe('the presets', () => {
   });
 
   it('are valid puzzles', () => {
-    for (const preset of PRESETS) expect(puzzleProblems(preset), preset.title).toEqual([]);
+    for (const { id, puzzle } of PRESETS) expect(puzzleProblems(puzzle), id).toEqual([]);
+  });
+
+  it('have a title in every language, and a guide only for steps of the solution', () => {
+    for (const { id, texts, puzzle, guide = {} } of PRESETS) {
+      for (const { title } of Object.values(texts)) expect(title, id).not.toBe('');
+      expect(puzzle, id).toMatchObject(texts.en);
+      for (const step of Object.keys(guide).map(Number)) {
+        expect(step, id).toBeGreaterThanOrEqual(1);
+        expect(step, id).toBeLessThanOrEqual(puzzle.solution?.length ?? 0);
+      }
+    }
   });
 
   it('are solved by their solutions, in the known steps', () => {
     const steps = Object.fromEntries(
-      PRESETS.map((p) => {
+      PRESETS.map(({ id, puzzle: p }) => {
         const verification = p.solution && verifySolution(p, p.solution);
-        return [p.title, verification ? verification.ok && verification.steps : undefined];
+        return [id, verification ? verification.ok && verification.steps : undefined];
       }),
     );
     expect(steps).toEqual({
@@ -54,16 +65,16 @@ describe('the presets', () => {
     // chase/ drew them horizontal: transposed back to compare
     const asInChase = (puzzle: Puzzle) => (puzzle.rows > puzzle.cols ? transposePuzzle(puzzle) : puzzle);
     // Easy, as encoded in chase/: hero at ln, foes at gn ng pm po nr mu (a = 0)
-    const easy = asInChase(PRESETS[0]!);
+    const easy = asInChase(PRESETS[0]!.puzzle);
     expect(easy.objects.find((obj) => obj.kind === ObjectKind.HERO)?.pos).toEqual({ row: 11, col: 13 });
     expect(easy.objects.filter((obj) => obj.kind === ObjectKind.FOE)).toHaveLength(6);
     // Gravity has a small bomb at ml and lm and a big bomb at np on the floor
-    const gravity = asInChase(PRESETS[4]!);
+    const gravity = asInChase(PRESETS[4]!.puzzle);
     expect(gravity.objects.filter((obj) => obj.kind === ObjectKind.TOOL)).toEqual([
       { kind: ObjectKind.TOOL, tool: Tool.SMALL_BOMB, pos: { row: 11, col: 12 } },
       { kind: ObjectKind.TOOL, tool: Tool.SMALL_BOMB, pos: { row: 12, col: 11 } },
       { kind: ObjectKind.TOOL, tool: Tool.BIG_BOMB, pos: { row: 13, col: 15 } },
     ]);
-    expect(PRESETS[5]!.toolStock).toEqual({ [Tool.SMALL_BOMB]: 0, [Tool.BIG_BOMB]: 0, [Tool.GUIDED_TELEPORT]: 1 });
+    expect(PRESETS[5]!.puzzle.toolStock).toEqual({ [Tool.SMALL_BOMB]: 0, [Tool.BIG_BOMB]: 0, [Tool.GUIDED_TELEPORT]: 1 });
   });
 });

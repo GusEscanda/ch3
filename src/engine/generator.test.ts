@@ -7,7 +7,7 @@ import { randomPuzzle } from './randomBoard';
 import { Settings } from './settings';
 import { ObjectKind } from './types';
 
-const easy = PRESETS.find((p) => p.title === 'Easy')!; // shortest solution: 6 steps
+const easy = PRESETS.find((p) => p.id === 'Easy')!.puzzle; // shortest solution: 6 steps
 const NO_TOOLS = { fires: 0, stock: [0, 0, 0], floor: [0, 0, 0] };
 
 describe('randomPuzzle', () => {

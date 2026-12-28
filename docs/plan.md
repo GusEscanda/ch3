@@ -17,6 +17,9 @@
   para Gustavo).
 - **Generador de puzzles (2026-12-10, rama `puzzle-generator`):** v1 como script de desarrollo, ver el paso 5.
 
+- **Campaña (2026-12-27, rama `campaign-engine`):** el motor está hecho; faltan los puzzles nuevos y la UI, ver el
+  paso 6.
+
 ## Estado (2026-12-08)
 
 - ✅ Reglas y decisiones de diseño reconstruidas y discutidas: [`reglas-del-juego.md`](reglas-del-juego.md).
@@ -142,7 +145,8 @@ Completo (ver "Estado"): `puzzle.ts`, `puzzleCodec.ts` y `presets.ts`. Lo que da
   versión 1 ya no abren (2026-12-18).
 - `puzzleProblems(puzzle)` dice por qué un puzzle no se puede jugar (para el editor); `puzzleFromState(state)` es
   "guardar el tablero actual" (desde el 2026-12-19 la UI no lo usa: se sacó *Guardar tablero*).
-- `PRESETS`: los 12 presets; los que tienen solución la traen como la del autor (la mejor conocida).
+- `PRESETS`: los presets, con su solución como la del autor (la mejor conocida). Desde el 2026-12-27 cada uno es un
+  `Preset` (id, clase, textos por idioma, guía y su `puzzle`) y su orden está en `campaign.ts`: ver el paso 6.
 
 #### 3b. ✅ Front mínimo del modo puzzle (Gustavo)
 
@@ -216,7 +220,7 @@ del juego y van en el motor, con tests; la UI solo las conecta con la pantalla.
 - `Library` = puzzles guardados (propios y recibidos) + mejores marcas de los presets + `nextId` (los ids no se
   reusan). Los presets no se guardan: vienen con el código. `libraryEntries` da la lista completa: propios,
   recibidos (los dos del más nuevo al más viejo) y presets. `getEntry(library, id)` da una entrada (id, `origin`,
-  puzzle y mejores marcas); el id de un preset es `preset:` + su título.
+  puzzle y mejores marcas); el id de un preset es `preset:` + su id, que no cambia aunque cambie el título.
 - `addPuzzle` / `addReceived` devuelven `{ library, id }`. `addReceived` (al abrir un link) no duplica: si ya hay un
   puzzle igual (propio, recibido o preset; mismo tablero, stock y textos, sin importar la solución), devuelve el id
   que tenía.
@@ -573,3 +577,39 @@ Ideas para una v2, según lo que se vea:
   se guarda en localStorage con tu mejor resultado (`src/ui/daily.ts`, `storage.ts`: una sola entrada, la de hoy).
   Se llega desde el menú, el banner y la primera sección de Puzzles. Probado en Chrome (dev y build): en la PC tardó
   unos 3 s.
+
+### 6. Campaña
+
+Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
+
+#### 6a. ✅ Motor (Gustavo, 2026-12-27, rama `campaign-engine`)
+
+- **Cambiar el orden**: mover un renglón en `ORDER` (`src/engine/campaign.ts`). Un test avisa si falta o se repite un
+  puzzle. Lo que resolvió cada uno no se pierde. El orden de ahora es un borrador.
+- **Agregar un puzzle**: en `presets.ts`, con un id nuevo, su clase (`lesson`, `challenge` o `fancy`) y los textos en
+  todos los idiomas (si falta uno, no compila), y su id en `ORDER`. El id no se cambia nunca: con él se guarda lo que
+  resolvió cada jugador (los 13 primeros conservan el que tenían, así que no se pierde nada).
+- **Desbloqueo**: `openPresets`; cuántos sin resolver hay abiertos es `Settings.CAMPAIGN_OPEN_PUZZLES` (4). No se
+  guarda: sale de los resueltos (los que tienen solución propia o mejores marcas).
+- Lo que da a la UI, en cada entrada de la biblioteca que es un preset (`entry.campaign`):
+  - `open`: si se puede jugar. El motor no impide jugar uno cerrado; lo hace la UI.
+  - `kind`: en los `fancy` no se muestran los pasos del autor.
+  - `texts[lang]`: título y descripción. `entry.puzzle` los trae en inglés; para mostrarlos o compartirlo en el idioma
+    del jugador, `setTexts(entry.puzzle, entry.campaign.texts[lang])`. Un link con los textos en cualquiera de los
+    idiomas se reconoce como el preset.
+  - `guide`: los pasos con indicación. `nextHint(entry.puzzle, entry.campaign.guide, jugadas)` da la próxima jugada a
+    mostrar (`action`: mover, caminar, esperar, bomba, o teleport guiado con su `target`) y su texto por idioma, si
+    tiene; `undefined` si no hay indicación o el jugador se salió del camino. Al deshacer, vuelve.
+- La UI todavía no usa nada de esto: por ahora solo cambia el orden de la lista. El desbloqueo necesita #42 (si no,
+  resolver con *Omitir* no cuenta).
+
+#### 6b. Puzzles nuevos (Gustavo)
+
+Lecciones con guía, fancy (con un compilador en `scripts/`: del recorrido del héroe y el dibujo de fuegos, calcula
+dónde van los enemigos; probado con un fuerte circular, un corazón y una carita) y desafíos, de los ya calificados en
+`scripts/ratedPuzzles.ts`. Después, ordenar la lista jugando.
+
+#### 6c. UI (Nico)
+
+La campaña en la biblioteca con los puzzles cerrados, los textos por idioma, las indicaciones de la guía sobre el
+tablero, y el fin de la partida sin tapar el tablero (💡, a acordar).

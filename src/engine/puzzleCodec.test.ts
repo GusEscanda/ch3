@@ -76,7 +76,7 @@ describe('a puzzle code', () => {
   });
 
   it('gives back every preset', async () => {
-    for (const preset of PRESETS) {
+    for (const { puzzle: preset } of PRESETS) {
       const decoded = await decodePuzzle(await encodePuzzle(preset));
       expect({ ...decoded, objects: sorted(decoded.objects) }).toEqual({ ...preset, objects: sorted(preset.objects) });
     }

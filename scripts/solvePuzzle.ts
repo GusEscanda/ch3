@@ -1,7 +1,7 @@
 // Searches for the shortest solution of a preset (see solver.ts). A development tool: it's not part of the game.
-// Usage: npm run solve -- "<preset title>" [max steps]
-//        npm run solve -- "<preset title>" --show    shows the preset's solution, step by step
-// Instead of a preset title, a puzzle link (or the code after #p=): --show then shows the author's solution.
+// Usage: npm run solve -- "<preset id>" [max steps]
+//        npm run solve -- "<preset id>" --show    shows the preset's solution, step by step
+// Instead of a preset id, a puzzle link (or the code after #p=): --show then shows the author's solution.
 import { applyAction } from '../src/engine/game';
 import { PRESETS } from '../src/engine/presets';
 import { startPuzzle, verifySolution, type Puzzle } from '../src/engine/puzzle';
@@ -64,10 +64,10 @@ function withRuler(board: string): string {
   return [ruler, ...lines.map((line, row) => `${String(row).padStart(2)} ${line}`)].join('\n');
 }
 
-// A preset by its title, or a puzzle link (or just its code)
+// A preset by its id (its first title), or a puzzle link (or just its code)
 async function findPuzzle(name: string): Promise<Puzzle | undefined> {
-  const preset = PRESETS.find((p) => p.title === name);
-  if (preset) return preset;
+  const preset = PRESETS.find((p) => p.id === name);
+  if (preset) return preset.puzzle;
   const code = name.includes('#p=') ? name.slice(name.indexOf('#p=') + 3) : name;
   return /^\d+\./.test(code) ? decodePuzzle(code) : undefined;
 }
@@ -75,7 +75,7 @@ async function findPuzzle(name: string): Promise<Puzzle | undefined> {
 const args = process.argv.slice(2);
 const puzzle = await findPuzzle(args[0] ?? '');
 if (!puzzle) {
-  console.error(`No preset '${args[0] ?? ''}'. Presets: ${PRESETS.map((p) => p.title).join(', ')}`);
+  console.error(`No preset '${args[0] ?? ''}'. Presets: ${PRESETS.map((p) => p.id).join(', ')}`);
   console.error('Or a puzzle link, between quotes');
   process.exit(1);
 }

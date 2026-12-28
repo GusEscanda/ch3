@@ -1,5 +1,6 @@
-// The puzzles that come with the game: the ones ported from chase/ (reference/chase/puzzle.py) and, at the end, the
-// ones found by the puzzle generator.
+// The puzzles that come with the game, those of the campaign: the ones ported from chase/ (reference/chase/puzzle.py)
+// and, at the end, the ones found by the puzzle generator. Their order in the campaign isn't the one here: it's in
+// campaign.ts.
 // chase/ only had filler with the right length as solutions, so they were solved again (the comment over each one
 // says how many steps the author's solution had there). The solution is written as in encodeActions (puzzleCodec.ts);
 // '' = not solved yet. All of them are the shortest possible: scripts/solvePuzzle.ts tried every shorter one.
@@ -9,21 +10,62 @@ import { decodeActions } from './puzzleCodec';
 import { Settings } from './settings';
 import { parseBoard } from './textBoard';
 
+// lesson: teaches a trick. challenge: to be solved. fancy: just for fun (its solution isn't meant to be the shortest,
+// so the author's steps aren't shown).
+export type PresetKind = 'lesson' | 'challenge' | 'fancy';
+
+// The languages of the texts of the presets: the ones of the game (src/ui/i18n.ts). A preset doesn't compile if one is
+// missing.
+export type Localized<T> = Record<'en' | 'es', T>;
+
+// The steps of the solution to show to the player before they are played, from 1, each with an optional text. The
+// action isn't here: it's the one of the solution (see nextHint in campaign.ts).
+export type Guide = Record<number, { text?: Localized<string> }>;
+
+export type Preset = {
+  // Never changes, not even if the title does: what the player solved is stored by id. The first ones have the title
+  // they had when the id was the title.
+  id: string;
+  kind: PresetKind;
+  texts: Localized<{ title: string; description: string }>;
+  puzzle: Puzzle; // with the texts in English
+  guide?: Guide;
+};
+
+type PresetTexts = Localized<[title: string, description: string]>;
+
 // stock: small bomb, big bomb, guided teleport (the order of PUZZLE_TOOLS)
-function preset(title: string, description: string, stock: number[], solution: string, board: string): Puzzle {
+function preset(
+  id: string,
+  kind: PresetKind,
+  { en, es }: PresetTexts,
+  stock: number[],
+  solution: string,
+  board: string,
+  guide?: Guide,
+): Preset {
+  const texts = { en: { title: en[0], description: en[1] }, es: { title: es[0], description: es[1] } };
+  const puzzle = presetPuzzle(texts.en, stock, solution, board);
+  return { id, kind, texts, puzzle, ...(guide && { guide }) };
+}
+
+function presetPuzzle(texts: { title: string; description: string }, stock: number[], solution: string, board: string): Puzzle {
   const { rows, cols, objects } = parseBoard(board);
   const toolStock = Object.fromEntries(PUZZLE_TOOLS.map((tool, i) => [tool, stock[i] ?? 0])) as Puzzle['toolStock'];
-  const puzzle: Puzzle = { title, author: 'Gustavo', description, rows, cols, objects, toolStock };
+  const puzzle: Puzzle = { ...texts, author: 'Gustavo', rows, cols, objects, toolStock };
   if (solution !== '') puzzle.solution = decodeActions(solution);
   // Trying a vertical board (P6): the presets, drawn horizontal, are transposed with their solutions
   if (rows === Settings.BOARD_COLS && cols === Settings.BOARD_ROWS) return transposePuzzle(puzzle);
-  if (rows !== Settings.BOARD_ROWS || cols !== Settings.BOARD_COLS) throw new Error(`The preset ${title} is ${rows}x${cols}`);
+  if (rows !== Settings.BOARD_ROWS || cols !== Settings.BOARD_COLS) throw new Error(`The preset ${texts.title} is ${rows}x${cols}`);
   return puzzle;
 }
 
-export const PRESETS: readonly Puzzle[] = [
+export const PRESETS: readonly Preset[] = [
   // 6 steps in chase/
-  preset('Easy', 'Try this one first...', [0, 0, 0], '351S39', `
+  preset('Easy', 'challenge', {
+    en: ['Easy', 'Try this one first...'],
+    es: ['Fácil', 'Prueba este primero...'],
+  }, [0, 0, 0], '351S39', `
     ..........................
     ..........................
     ..........................
@@ -49,7 +91,10 @@ export const PRESETS: readonly Puzzle[] = [
   `),
   // 1 step in chase/. Drawn vertical, not transposed: transposed, its W lay on its side. The same W, 4 columns
   // narrower, so that it fits
-  preset('Wait', 'Just sit down and wait for them', [0, 0, 0], 'S', `
+  preset('Wait', 'fancy', {
+    en: ['Wait', 'Just sit down and wait for them'],
+    es: ['Esperar', 'Solo siéntate a esperarlos'],
+  }, [0, 0, 0], 'S', `
     ......................
     .F...................F
     .F...................F
@@ -78,7 +123,10 @@ export const PRESETS: readonly Puzzle[] = [
     ......................
   `),
   // 11 steps in chase/
-  preset('Lothlorien', '', [0, 0, 0], '9275374111A', `
+  preset('Lothlorien', 'challenge', {
+    en: ['Lothlorien', ''],
+    es: ['Lothlorien', ''],
+  }, [0, 0, 0], '9275374111A', `
     ..........................
     ..........................
     ...............F..........
@@ -103,7 +151,10 @@ export const PRESETS: readonly Puzzle[] = [
     ...FF.F...................
   `),
   // 10 steps in chase/
-  preset('Tronador', '', [0, 0, 0], '56317147A', `
+  preset('Tronador', 'challenge', {
+    en: ['Tronador', ''],
+    es: ['Tronador', ''],
+  }, [0, 0, 0], '56317147A', `
     ..........................
     ..........................
     .....F........F....F......
@@ -128,7 +179,10 @@ export const PRESETS: readonly Puzzle[] = [
     ..........................
   `),
   // 10 steps in chase/
-  preset('Gravity', '', [0, 0, 0], '334B191SX', `
+  preset('Gravity', 'challenge', {
+    en: ['Gravity', ''],
+    es: ['Gravedad', ''],
+  }, [0, 0, 0], '334B191SX', `
     ..........................
     ...........F..............
     F.....F..........F...F...F
@@ -153,7 +207,10 @@ export const PRESETS: readonly Puzzle[] = [
     ..........................
   `),
   // 7 steps in chase/
-  preset('Snow', 'Find a solution in 3 steps!!', [0, 0, 1], 'WGpkS', `
+  preset('Snow', 'challenge', {
+    en: ['Snow', 'Find a solution in 3 steps!!'],
+    es: ['Nieve', '¡¡Encuentra una solución en 3 pasos!!'],
+  }, [0, 0, 1], 'WGpkS', `
     .....F.......F............
     ..............F..........F
     ......................F.F.
@@ -178,7 +235,10 @@ export const PRESETS: readonly Puzzle[] = [
     ..............F...........
   `),
   // 5 steps in chase/
-  preset('Solve this one', 'if you can...', [0, 0, 1], '1Gav46S', `
+  preset('Solve this one', 'challenge', {
+    en: ['Solve this one', 'if you can...'],
+    es: ['Resuelve este', 'si puedes...'],
+  }, [0, 0, 1], '1Gav46S', `
     ......F.....F.............
     ....F...F.........F..F.F..
     .F..............H..F......
@@ -203,7 +263,10 @@ export const PRESETS: readonly Puzzle[] = [
     F....................F....
   `),
   // 3 steps in chase/
-  preset('Mendieta', '', [0, 0, 1], 'Gdh7S', `
+  preset('Mendieta', 'challenge', {
+    en: ['Mendieta', ''],
+    es: ['Mendieta', ''],
+  }, [0, 0, 1], 'Gdh7S', `
     ...F........F..F.F........
     .......FF.........F...F...
     ...FF........FF....FF..F..
@@ -228,7 +291,10 @@ export const PRESETS: readonly Puzzle[] = [
     ....F.FF.F.....F.F.F....F.
   `),
   // 11 steps in chase/
-  preset('Two ways', 'to do the same score. Find them!!', [0, 0, 1], 'Gca5EZ9S', `
+  preset('Two ways', 'challenge', {
+    en: ['Two ways', 'to do the same score. Find them!!'],
+    es: ['Dos caminos', 'para lograr el mismo puntaje. ¡¡Encuéntralos!!'],
+  }, [0, 0, 1], 'Gca5EZ9S', `
     .............F.....FF..F..
     .....F.F............FFF...
     ...F...F.........FF.......
@@ -253,7 +319,10 @@ export const PRESETS: readonly Puzzle[] = [
     ...F..F..FF.....FF........
   `),
   // 6 steps in chase/
-  preset('El Renegau', '', [0, 0, 1], 'GmcX12S', `
+  preset('El Renegau', 'challenge', {
+    en: ['El Renegau', ''],
+    es: ['El Renegau', ''],
+  }, [0, 0, 1], 'GmcX12S', `
     .........F..F.............
     F..F..F...F......F........
     F.........F...........F...
@@ -278,7 +347,10 @@ export const PRESETS: readonly Puzzle[] = [
     .......F..................
   `),
   // 7 steps in chase/
-  preset('Taxi!!', '', [0, 0, 1], 'Ggn361SE', `
+  preset('Taxi!!', 'challenge', {
+    en: ['Taxi!!', ''],
+    es: ['¡¡Taxi!!', ''],
+  }, [0, 0, 1], 'Ggn361SE', `
     .F..FF........F...........
     ...F......F..FF.......F...
     .....F.....F......F...F.F.
@@ -303,7 +375,10 @@ export const PRESETS: readonly Puzzle[] = [
     F..........FF.............
   `),
   // 1 step in chase/
-  preset('Walk', 'just walk and see', [0, 0, 0], 'C', `
+  preset('Walk', 'fancy', {
+    en: ['Walk', 'just walk and see'],
+    es: ['Caminar', 'solo camina y mira'],
+  }, [0, 0, 0], 'C', `
     .FFFFFFFFFFFFFFF.....F...F
     FH...................F....
     F....................F....
@@ -328,7 +403,10 @@ export const PRESETS: readonly Puzzle[] = [
     .FFFFFFFFFFFFFFFFFFF......
   `),
   // Not from chase/: random puzzle 916052094 (52 foes, no tools; see randomBoard.ts), drawn vertical
-  preset('The fort', 'Few ways out at first. Then, let them come', [0, 0, 0], '4872159569', `
+  preset('The fort', 'challenge', {
+    en: ['The fort', 'Few ways out at first. Then, let them come'],
+    es: ['El fuerte', 'Pocas salidas al principio. Después, deja que vengan'],
+  }, [0, 0, 0], '4872159569', `
     .........F............
     ......................
     ......F.F.............
