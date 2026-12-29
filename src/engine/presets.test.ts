@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { applyAction } from './game';
 import { PRESETS } from './presets';
-import { puzzleProblems, transposePuzzle, verifySolution, type Puzzle } from './puzzle';
+import { puzzleProblems, startPuzzle, transposePuzzle, verifySolution, type Puzzle } from './puzzle';
+import { boardToText } from './textBoard';
 import { ObjectKind, Tool } from './types';
 
 describe('the presets', () => {
-  it('are the 12 puzzles of chase/ and the generated ones', () => {
+  it('are the 12 puzzles of chase/, the generated ones, the lessons and the composed ones', () => {
     expect(PRESETS.map((p) => p.id)).toEqual([
       'Easy',
       'Wait',
@@ -19,6 +21,10 @@ describe('the presets', () => {
       'Taxi!!',
       'Walk',
       'The fort',
+      'row-and-column',
+      'round-fort',
+      'heart',
+      'smile',
     ]);
   });
 
@@ -58,7 +64,34 @@ describe('the presets', () => {
       'Taxi!!': 6,
       Walk: 1,
       'The fort': 10,
+      'row-and-column': 10,
+      'round-fort': 9,
+      heart: 8,
+      smile: 1,
     });
+  });
+
+  it('draw their figure, the composed ones', () => {
+    const figures: Record<string, string[]> = {
+      'round-fort': ['.###.', '#H..#', '#...#', '#...#', '.###.'],
+      heart: ['.##.##.', '#..#..#', '#.....#', '.#...#.', '..#.#..', '...#...'],
+      smile: ['.##...##.', '.##...##.', '.........', '#.......#', '#.......#', '.#.....#.', '..#####..'],
+    };
+    for (const [id, figure] of Object.entries(figures)) {
+      const { puzzle } = PRESETS.find((p) => p.id === id)!;
+      const end = puzzle.solution!.reduce((state, action) => applyAction(state, action).state, startPuzzle(puzzle));
+      const lines = boardToText(end).split('\n');
+      const isAt = (row: number, col: number) => figure.every((line, i) => lines[row + i]?.startsWith(line, col));
+      expect(lines.some((line, row) => [...line].some((_, col) => isAt(row, col))), id).toBe(true);
+      expect(end.objects.filter((obj) => obj.kind === ObjectKind.FIRE), id).toHaveLength(figure.join('').split('#').length - 1);
+    }
+  });
+
+  it('leave many foes to die on the fort when it is ready', () => {
+    const { puzzle } = PRESETS.find((p) => p.id === 'round-fort')!;
+    const ready = puzzle.solution!.slice(0, -1).reduce((state, action) => applyAction(state, action).state, startPuzzle(puzzle));
+    expect(ready.objects.filter((obj) => obj.kind === ObjectKind.FIRE)).toHaveLength(12);
+    expect(ready.objects.filter((obj) => obj.kind === ObjectKind.FOE)).toHaveLength(33);
   });
 
   it('keep the boards of chase/', () => {

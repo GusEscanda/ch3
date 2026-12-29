@@ -10,15 +10,19 @@ import { GameStatus, type Action } from './types';
 // The order of the campaign, by preset id. To move a puzzle, move its line: nothing else depends on the order, and what
 // each player solved is kept.
 const ORDER = [
+  'row-and-column',
   'Easy',
+  'smile',
   'Wait',
   'Snow',
   'The fort',
+  'round-fort',
   'Lothlorien',
   'Mendieta',
   'Walk',
   'Gravity',
   'Tronador',
+  'heart',
   'El Renegau',
   'Taxi!!',
   'Two ways',

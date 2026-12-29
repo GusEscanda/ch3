@@ -24,8 +24,8 @@ import { parseBoard } from './textBoard';
 import { ObjectKind, Tool, type Action } from './types';
 
 const STAY: Action = { type: 'move', dir: { dr: 0, dc: 0 } };
-const EASY_PUZZLE = CAMPAIGN[0]!.puzzle;
-const EASY = `preset:${CAMPAIGN[0]!.id}`;
+const FIRST_PUZZLE = CAMPAIGN[0]!.puzzle;
+const FIRST = `preset:${CAMPAIGN[0]!.id}`;
 
 function puzzle(text: string, title = 'Test'): Puzzle {
   return { ...newPuzzle(), title, author: 'Me', objects: parseBoard(text).objects };
@@ -56,9 +56,9 @@ describe('libraryEntries', () => {
     ]);
     expect(entries.slice(4).map((entry) => entry.puzzle)).toEqual(CAMPAIGN.map((preset) => preset.puzzle));
     expect(entries[1]).toEqual({ id: '1', origin: 'own', puzzle: DRAFT, bestScores: [] });
-    expect(entries[4]).toMatchObject({ id: EASY, origin: 'preset', puzzle: EASY_PUZZLE, bestScores: [] });
+    expect(entries[4]).toMatchObject({ id: FIRST, origin: 'preset', puzzle: FIRST_PUZZLE, bestScores: [] });
     expect(getEntry(library, '1')?.puzzle).toBe(DRAFT);
-    expect(getEntry(library, EASY)?.puzzle).toBe(EASY_PUZZLE);
+    expect(getEntry(library, FIRST)?.puzzle).toBe(FIRST_PUZZLE);
     expect(getEntry(library, '9')).toBeUndefined();
   });
 });
@@ -70,17 +70,17 @@ describe('the campaign in the library', () => {
 
   it('says what each preset is, and nothing of the other puzzles', () => {
     const { library, id } = addPuzzle(emptyLibrary(), DRAFT);
-    expect(getEntry(library, EASY)!.campaign).toMatchObject({ kind: CAMPAIGN[0]!.kind, texts: CAMPAIGN[0]!.texts, open: true });
+    expect(getEntry(library, FIRST)!.campaign).toMatchObject({ kind: CAMPAIGN[0]!.kind, texts: CAMPAIGN[0]!.texts, open: true });
     expect(getEntry(library, id)).not.toHaveProperty('campaign');
   });
 
   it('opens one more when one is solved, with its solution or its best scores', () => {
     expect(open(emptyLibrary())).toEqual(ids.slice(0, N));
-    const solved = recordOwnSolution(emptyLibrary(), EASY, EASY_PUZZLE.solution!);
+    const solved = recordOwnSolution(emptyLibrary(), FIRST, FIRST_PUZZLE.solution!);
     expect(open(solved)).toEqual(ids.slice(0, N + 1));
     expect(open(parseLibrary(serializeLibrary(solved)))).toEqual(ids.slice(0, N + 1));
     // The same puzzle, solved again: only once
-    const scored = addBestScore(solved, EASY, 'Ana', 6);
+    const scored = addBestScore(solved, FIRST, 'Ana', 6);
     expect(open(scored)).toEqual(ids.slice(0, N + 1));
     expect(open(addBestScore(scored, ids[2]!, 'Ana', 9))).toEqual(ids.slice(0, N + 2));
   });
@@ -119,13 +119,13 @@ describe('addReceived', () => {
   it("doesn't add an own puzzle or a preset", () => {
     const own = addPuzzle(emptyLibrary(), TWO_FOES);
     expect(addReceived(own.library, TWO_FOES)).toEqual(own);
-    expect(addReceived(emptyLibrary(), EASY_PUZZLE)).toEqual({ library: emptyLibrary(), id: EASY });
+    expect(addReceived(emptyLibrary(), FIRST_PUZZLE)).toEqual({ library: emptyLibrary(), id: FIRST });
   });
 
   it('knows a preset with its texts in any language, but not with others', () => {
     const { es } = CAMPAIGN[0]!.texts;
-    expect(addReceived(emptyLibrary(), setTexts(EASY_PUZZLE, es)).id).toBe(EASY);
-    expect(addReceived(emptyLibrary(), setTexts(EASY_PUZZLE, { title: 'Mine' })).id).toBe('1');
+    expect(addReceived(emptyLibrary(), setTexts(FIRST_PUZZLE, es)).id).toBe(FIRST);
+    expect(addReceived(emptyLibrary(), setTexts(FIRST_PUZZLE, { title: 'Mine' })).id).toBe('1');
   });
 
   it('adds a different puzzle', () => {
@@ -172,7 +172,7 @@ describe('updatePuzzle', () => {
   it("doesn't modify a received puzzle or a preset", () => {
     const { library, id } = addReceived(emptyLibrary(), TWO_FOES);
     expect(() => updatePuzzle(library, id, DRAFT)).toThrow("can't be modified");
-    expect(() => updatePuzzle(library, EASY, DRAFT)).toThrow("can't be modified");
+    expect(() => updatePuzzle(library, FIRST, DRAFT)).toThrow("can't be modified");
     expect(() => updatePuzzle(library, '9', DRAFT)).toThrow('No puzzle');
   });
 
@@ -188,7 +188,7 @@ describe('removePuzzle', () => {
     const received = addReceived(own.library, TWO_FOES);
     expect(stored(removePuzzle(received.library, own.id))).toEqual([{ id: '2', origin: 'received', title: 'Test' }]);
     expect(stored(removePuzzle(received.library, received.id))).toEqual([{ id: '1', origin: 'own', title: 'Draft' }]);
-    expect(() => removePuzzle(received.library, EASY)).toThrow("can't be modified or removed");
+    expect(() => removePuzzle(received.library, FIRST)).toThrow("can't be modified or removed");
     expect(() => removePuzzle(received.library, '9')).toThrow('No puzzle');
   });
 
@@ -224,9 +224,9 @@ describe('addBestScore', () => {
   });
 
   it('keeps the ones of a preset apart', () => {
-    const lib = addBestScore(library, EASY, 'Ana', 7);
-    expect(names(lib, EASY)).toEqual(['Ana:7']);
-    expect(lib.presetScores).toEqual({ [EASY]: [{ name: 'Ana', steps: 7 }] });
+    const lib = addBestScore(library, FIRST, 'Ana', 7);
+    expect(names(lib, FIRST)).toEqual(['Ana:7']);
+    expect(lib.presetScores).toEqual({ [FIRST]: [{ name: 'Ana', steps: 7 }] });
     expect(lib.entries).toBe(library.entries);
   });
 
@@ -265,10 +265,10 @@ describe('recordOwnSolution', () => {
   });
 
   it('keeps the ones of the presets apart', () => {
-    const solution = EASY_PUZZLE.solution!;
-    const solved = recordOwnSolution(library, EASY, solution);
-    expect(own(solved, EASY)).toEqual(solution);
-    expect(solved.presetSolutions).toEqual({ [EASY]: solution });
+    const solution = FIRST_PUZZLE.solution!;
+    const solved = recordOwnSolution(library, FIRST, solution);
+    expect(own(solved, FIRST)).toEqual(solution);
+    expect(solved.presetSolutions).toEqual({ [FIRST]: solution });
     expect(solved.entries).toBe(library.entries);
   });
 
@@ -296,9 +296,9 @@ describe('serializeLibrary and parseLibrary', () => {
     let { library } = addPuzzle(emptyLibrary(), DRAFT);
     const received = addReceived(library, { ...TWO_FOES, toolStock: { ...TWO_FOES.toolStock, [Tool.BIG_BOMB]: 2 } });
     library = addBestScore(received.library, received.id, 'Ana', 1);
-    library = addBestScore(library, EASY, 'Beto', 6);
+    library = addBestScore(library, FIRST, 'Beto', 6);
     library = recordOwnSolution(library, received.id, [STAY]);
-    library = recordOwnSolution(library, EASY, EASY_PUZZLE.solution!);
+    library = recordOwnSolution(library, FIRST, FIRST_PUZZLE.solution!);
     return removePuzzle(addPuzzle(library, DRAFT).library, '3');
   }
 
@@ -307,7 +307,7 @@ describe('serializeLibrary and parseLibrary', () => {
     expect(parseLibrary(serializeLibrary(library))).toEqual(library);
     expect(parseLibrary(serializeLibrary(library)).nextId).toBe(4);
     expect(getEntry(library, '2')!.ownSolution).toEqual([STAY]);
-    expect(getEntry(library, EASY)!.ownSolution).toEqual(EASY_PUZZLE.solution);
+    expect(getEntry(library, FIRST)!.ownSolution).toEqual(FIRST_PUZZLE.solution);
   });
 
   it('reads a library stored before the own solutions', () => {
@@ -325,7 +325,7 @@ describe('serializeLibrary and parseLibrary', () => {
     for (const bad of ['', '55', '?', 7, null]) {
       const data = JSON.parse(serializeLibrary(sample()));
       data.entries[1].ownSolution = bad;
-      data.presetSolutions = { [EASY]: bad, 'preset:Gone': '5' };
+      data.presetSolutions = { [FIRST]: bad, 'preset:Gone': '5' };
       const library = parseLibrary(JSON.stringify(data));
       expect(getEntry(library, '2')).not.toHaveProperty('ownSolution');
       expect(getEntry(library, '2')!.bestScores).toEqual([{ name: 'Ana', steps: 1 }]);
@@ -347,13 +347,13 @@ describe('serializeLibrary and parseLibrary', () => {
       { id: '7', origin: 'own', puzzle: { t: 'No stock' }, bestScores: [] },
       { id: '8', origin: 'own', puzzle: { ...data.entries[0].puzzle, o: { H: 'aaab' } }, bestScores: [] }, // 2 heroes
       { id: '9', origin: 'preset', puzzle: data.entries[0].puzzle, bestScores: [] },
-      { id: EASY, origin: 'own', puzzle: data.entries[0].puzzle, bestScores: [] },
+      { id: FIRST, origin: 'own', puzzle: data.entries[0].puzzle, bestScores: [] },
       { id: '1', origin: 'own', puzzle: data.entries[0].puzzle, bestScores: [] }, // a repeated id
       'garbage',
     );
     data.entries[1].bestScores.push({ name: 'Zoe', steps: 0 }, { name: 3, steps: 2 }, { name: 'Ok', steps: 1 }, null);
     data.presetScores['preset:Gone'] = [{ name: 'Ana', steps: 1 }];
-    data.presetScores[EASY].unshift({ name: 'Unsorted', steps: 9 });
+    data.presetScores[FIRST].unshift({ name: 'Unsorted', steps: 9 });
     data.nextId = 'x';
     const library = parseLibrary(JSON.stringify(data));
     expect(stored(library)).toEqual([
@@ -365,7 +365,7 @@ describe('serializeLibrary and parseLibrary', () => {
       { name: 'Ok', steps: 1 },
     ]);
     expect(library.presetScores).toEqual({
-      [EASY]: [
+      [FIRST]: [
         { name: 'Beto', steps: 6 },
         { name: 'Unsorted', steps: 9 },
       ],
