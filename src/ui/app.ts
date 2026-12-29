@@ -65,6 +65,10 @@ import {
 
 const HIGH_SCORE_KEY = 'chase.highScore';
 const LEVEL_MESSAGE_MS = 1200;
+// Clearing a level, one sound for each tool left on the board (they go to the stock): the first one this long after
+// the level's sound starts, and the next ones this far apart
+const LEVEL_TOOL_SOUND_START_MS = 300;
+const LEVEL_TOOL_SOUND_GAP_MS = 200;
 const DOUBLE_TAP_MS = 250; // a second tap within this time makes a double tap: walk in place
 // A touch screen without a mouse (a phone, a tablet): the same query that hides the keys in style.css
 const TOUCH_SCREEN = 'not all and (hover: hover) and (pointer: fine)';
@@ -227,6 +231,7 @@ export class App {
       onBack: () => this.back(),
       onEdit: () => void this.editPuzzle(),
       onShare: () => this.shareCurrent(),
+      onScores: () => this.showRunScores(),
       onSound: () => this.toggleSound(),
       onSwipeLine: () => this.toggleSwipeLine(),
       onLanguage: () => void this.changeLanguage(),
@@ -245,6 +250,7 @@ export class App {
     });
     this.replayControls = $('.controls.replay');
     this.replayView = new ReplayView(this.replayControls, {
+      onStart: () => this.replayToStart(),
       onBack: () => this.replayBack(),
       onPlay: () => void this.replayPlay(),
       onForward: () => void this.replayForward(),
@@ -485,15 +491,18 @@ export class App {
   }
 
   private move(dir: Direction, walk: boolean): void {
-    // A step into a fire is never sent to the engine (it would kill the hero): the fire blinks and nothing happens,
-    // no turn, no step. A UI rule, to avoid accidents: see docs/reglas-del-juego.md, section 3.
-    const fire = this.fireAhead(dir);
-    if (fire !== undefined) {
-      if (!this.busy) this.board.blink(fire);
-      return;
-    }
     this.setAiming(false);
     void this.play({ type: walk ? 'walk' : 'move', dir });
+  }
+
+  // A step the engine didn't do (no turn, no step): into a fire or beyond the edge (docs/reglas-del-juego.md,
+  // sections 2 and 3). The engine doesn't say why: the fire that way blinks, or the edges it would go beyond flash.
+  // A walk is also not done when its first step would kill the hero or pick up a tool: then nothing shows.
+  private showRefused(dir: Direction): void {
+    const fire = this.fireAhead(dir);
+    const hero = heroPos(this.state);
+    if (fire !== undefined) this.board.blink(fire);
+    else if (hero) this.board.flashEdges(hero, dir);
   }
 
   // The id of the fire the hero would step into going that way, if there is one
@@ -570,6 +579,7 @@ export class App {
       if (turns.length === 0 && action.type === 'useTool') {
         this.hud.showMessage(action.tool === Tool.SAFE_TELEPORT ? t.noSafeCell : t.noEmptyCell, { ms: LEVEL_MESSAGE_MS });
       }
+      if (turns.length === 0 && (action.type === 'move' || action.type === 'walk')) this.showRefused(action.dir);
       if (turns.length > 0) this.puzzleRun?.actions.push(action);
       // The step counts as soon as it's played, not when its animation is over (the engine doesn't count an action
       // with no turns)
@@ -605,10 +615,15 @@ export class App {
   }
 
   private async levelCleared(): Promise<void> {
+    const next = nextLevel(this.state);
     this.sound.play('levelCleared');
+    const tools = next.events.filter((event) => event.type === 'toolPicked').length;
+    for (let i = 0; i < tools; i++) {
+      this.sound.play('toolPicked', LEVEL_TOOL_SOUND_START_MS + i * LEVEL_TOOL_SOUND_GAP_MS);
+    }
     this.hud.showMessage(t.levelCleared(this.state.level ?? 0));
     await sleep(LEVEL_MESSAGE_MS);
-    this.state = nextLevel(this.state).state;
+    this.state = next.state;
     this.hud.hideMessage();
     this.board.render(this.state);
     this.refresh();
@@ -695,19 +710,26 @@ export class App {
     await this.shareLink(name, link, () => this.notice(t.linkCopied));
   }
 
-  // The share button of the game screen: the puzzle being played, from the library. Its link was made when it started
-  // (startRun).
+  // The share button on top. Its link was made before: when the puzzle started (startRun), when the editor opened it
+  // or saved it, or when it got a solution (recordOwnSolution).
   private shareCurrent(): void {
-    const id = this.puzzleRun?.entryId;
+    const id = this.shareableId();
     if (id !== undefined) void this.share(id);
   }
 
-  // Whether the share button shows: the puzzle being played is in the library and has a solution (the puzzle of the
-  // day isn't shared, nor one played from the editor with changes)
-  private canShare(): boolean {
+  // The puzzle the share button on top is for: the one being played, from the library, or the one being edited, saved
+  // and with no changes (#81). Not the puzzle of the day, nor one with unsaved changes, nor during a replay.
+  private shareableId(): string | undefined {
+    if (this.replay) return undefined;
     const run = this.puzzleRun;
-    if (this.replay || !run || run.daily || run.entryId === undefined) return false;
-    return getEntry(this.library, run.entryId)?.puzzle.solution !== undefined;
+    if (run) return run.daily ? undefined : run.entryId;
+    return this.edit && !this.edit.dirty ? this.edit.entryId : undefined;
+  }
+
+  // Whether the share button shows: there's a puzzle for it, and it has a solution
+  private canShare(): boolean {
+    const id = this.shareableId();
+    return id !== undefined && getEntry(this.library, id)?.puzzle.solution !== undefined;
   }
 
   // A short note at the bottom of the screen showing: the library or the game
@@ -1013,6 +1035,7 @@ export class App {
     return text;
   }
 
+  // With none yet, it says so
   private showScores(id: string, buttons: MessageButton[]): void {
     const entry = getEntry(this.library, id);
     if (!entry) return;
@@ -1025,7 +1048,19 @@ export class App {
       item.append(`${name} `, b);
       list.append(item);
     }
-    this.hud.showMessage(`${t.bestScores}\n${entry.puzzle.title || t.untitled}`, { content: [list], buttons });
+    const none = document.createElement('p');
+    none.className = 'card-hint';
+    none.textContent = t.noScoresYet;
+    const content = entry.bestScores.length > 0 ? list : none;
+    this.hud.showMessage(`${t.bestScores}\n${entry.puzzle.title || t.untitled}`, { content: [content], buttons });
+  }
+
+  // The best scores of the puzzle being played, from the menu, over the board. Back goes on with the game as it was,
+  // with the message it had (the card of a solved puzzle, of dying).
+  private showRunScores(): void {
+    const id = this.puzzleRun?.entryId;
+    if (this.busy || this.replay || id === undefined) return;
+    this.showScores(id, [{ label: t.back, onClick: this.hud.keepMessage() }]);
   }
 
   private get editing(): boolean {
@@ -1048,8 +1083,10 @@ export class App {
   private async openEditor(entryId?: string, daily?: DailyRecord): Promise<void> {
     if (this.busy || !(await this.leaveEditor())) return;
     const entry = entryId === undefined ? undefined : getEntry(this.library, entryId);
-    if (entry?.origin === 'own') this.edit = { puzzle: entry.puzzle, entryId: entry.id, dirty: false };
-    else {
+    if (entry?.origin === 'own') {
+      this.edit = { puzzle: entry.puzzle, entryId: entry.id, dirty: false };
+      this.makeLink(entry.id); // for the share button, if it has a solution
+    } else {
       let puzzle = newPuzzle();
       let source: CopySource | undefined;
       if (entry) {
@@ -1133,6 +1170,7 @@ export class App {
     }
     if (puzzle.author) saveName(puzzle.author);
     this.edit = { puzzle, entryId: id, dirty: false };
+    this.makeLink(id); // for the share button, if it has a solution
     this.refresh();
     this.hud.showMessage(t.savedToLibrary, { ms: LEVEL_MESSAGE_MS });
   }
@@ -1167,7 +1205,8 @@ export class App {
   }
 
   private onReplayKey(event: KeyboardEvent): void {
-    if (event.code === 'ArrowLeft') this.replayBack();
+    if (event.code === 'Home') this.replayToStart();
+    else if (event.code === 'ArrowLeft') this.replayBack();
     else if (event.code === 'ArrowRight') void this.replayForward();
     else if (event.code === 'Space') void this.replayPlay();
     else if (event.code === 'Escape') this.exitReplay();
@@ -1219,6 +1258,26 @@ export class App {
     this.refresh();
   }
 
+  // Back to step 0, paused. Not animated, as a step back. If a step is being animated, once it's over.
+  private replayToStart(): void {
+    const replay = this.replay;
+    if (!replay || replay.index === 0) return;
+    replay.playing = false;
+    if (this.busy) {
+      setTimeout(() => this.replayToStart(), STEP_MS);
+      return;
+    }
+    this.rewind(replay);
+    this.refresh();
+  }
+
+  private rewind(replay: ReplaySession): void {
+    replay.index = 0;
+    replay.state = startPuzzle(replay.puzzle);
+    this.board.render(replay.state);
+  }
+
+  // At the end, it plays again from the start (after showing it a moment)
   private async replayPlay(): Promise<void> {
     const replay = this.replay;
     if (!replay) return;
@@ -1227,9 +1286,12 @@ export class App {
       this.refresh();
       return;
     }
-    if (this.busy || replay.index >= replay.actions.length) return;
+    if (this.busy) return;
     replay.playing = true;
+    const atEnd = replay.index >= replay.actions.length;
+    if (atEnd) this.rewind(replay);
     this.refresh();
+    if (atEnd) await sleep(STEP_MS * 2);
     while (replay.playing && this.replay === replay && (await this.replayForward())) await sleep(STEP_MS * 2);
     replay.playing = false;
     if (this.replay === replay) this.refresh();
@@ -1319,6 +1381,7 @@ export class App {
       puzzle: this.puzzleRun !== undefined,
       back: this.backTo(),
       share: this.canShare(),
+      scores: !this.replay && this.puzzleRun?.entryId !== undefined,
       fromEditor: this.edit !== undefined && this.puzzleRun !== undefined,
       undo: (this.puzzleRun?.actions.length ?? 0) > 0 && this.state.status !== GameStatus.CLEARED,
       toolStock: this.state.toolStock,

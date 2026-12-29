@@ -180,7 +180,7 @@ export class BoardView {
   // Moves start right away; what happens after the first move (deaths, fires, pickups) is shown once the
   // moves are over, so a foe is seen arriving before it dies. Events before any move (a bomb) go first: a bomb's
   // flames burn out before its results (and the moves) are shown.
-  // While the hero moves (or teleports) it shows its surprised face.
+  // While anything moves (or teleports) the hero shows its surprised face, also if it stays still: foes coming at it.
   async playTurn(events: GameEvent[]): Promise<void> {
     const firstMove = events.findIndex((event) => event.type === 'moved' || event.type === 'teleported');
     const before = firstMove < 0 ? events : events.slice(0, firstMove);
@@ -190,19 +190,14 @@ export class BoardView {
     }
     if (firstMove < 0) return;
     const later: GameEvent[] = [];
-    let hero: HTMLImageElement | undefined;
     for (const event of events.slice(firstMove)) {
-      if (event.type === 'moved' || event.type === 'teleported') {
-        this.moveTo(event.id, event.to, event.type === 'teleported');
-        const el = this.objects.get(event.id);
-        if (el instanceof HTMLImageElement && el.dataset.kind === ObjectKind.HERO) {
-          hero = el;
-          hero.src = HERO_MOVING_IMAGE;
-        }
-      } else later.push(event);
+      if (event.type === 'moved' || event.type === 'teleported') this.moveTo(event.id, event.to, event.type === 'teleported');
+      else later.push(event);
     }
+    const hero = [...this.objects.values()].find((el) => el.dataset.kind === ObjectKind.HERO);
+    if (hero instanceof HTMLImageElement) hero.src = HERO_MOVING_IMAGE;
     await sleep(STEP_MS);
-    if (hero) hero.src = HERO_IMAGE;
+    if (hero instanceof HTMLImageElement) hero.src = HERO_IMAGE;
     for (const event of later) this.apply(event);
   }
 
@@ -214,6 +209,25 @@ export class BoardView {
     void el.offsetWidth; // restarts the animation if it was already blinking
     el.classList.add('blink');
     setTimeout(() => el.classList.remove('blink'), STEP_MS * 3);
+  }
+
+  // A short flash of the edges a step from `from` that way would go beyond (none, one, or two in a corner): the move
+  // that was refused because of them
+  flashEdges(from: Pos, dir: Direction): void {
+    const row = from.row + dir.dr;
+    const col = from.col + dir.dc;
+    const sides = [
+      row < 0 && 'top',
+      row >= this.rows && 'bottom',
+      col < 0 && 'left',
+      col >= this.cols && 'right',
+    ].filter((side) => side !== false);
+    for (const side of sides) {
+      const flash = document.createElement('div');
+      flash.className = `edge-flash ${side}`;
+      flash.addEventListener('animationend', () => flash.remove());
+      this.el.append(flash);
+    }
   }
 
   private apply(event: GameEvent): void {

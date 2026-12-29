@@ -44,8 +44,9 @@ Dos modos, con espíritus opuestos:
   controles se apilaban, ocupaban más alto y el tablero del editor se achicaba hasta desaparecer.
 - Los bordes son paredes: ✅ (2026-12-18, Gustavo) si el héroe intenta salir, **la jugada no se hace**: no transcurre
   el turno y no cuenta paso (antes era equivalente a quedarse quieto). Es lo mismo que ir hacia un fuego (sección 3).
-  En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). En `chase/` existía
-  la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
+  En diagonal contra un borde tampoco se desliza: se queda donde estaba (como en `chase/`). ✅ (2026-12-29, Nico;
+  #60) Para que se note que la jugada no se hizo, **destella ese borde del tablero** (en una esquina, los dos).
+  En `chase/` existía la opción `DIE_BEYOND_EDGES` (morir al salir), desactivada; ✅ en `ch3` no existe.
 - Cada celda contiene como mucho un objeto.
 
 ## 3. Objetos del tablero y choques
@@ -265,7 +266,10 @@ del día o uno que se está creando: no hay un modo *Probar* aparte. De jugar a 
   - Jugando: `[G] [V] [B] [deshacer] [reiniciar] [Editar]`.
   - Editando: `[G] [V] [B] [vacío] [guardar] [Jugar]` y, en una segunda fila,
     `[héroe] [enemigo] [fuego] [goma] [−] [+]`.
-  - Arriba del tablero: volver a la biblioteca, compartir (solo jugando, y si se puede) y el menú.
+  - Arriba del tablero: volver a la biblioteca, compartir (si se puede) y el menú.
+  - ✅ (2026-12-29, Nico; #81) **Compartir aparece jugando y también en el editor**, si el puzzle está guardado, sin
+    cambios y con solución: al guardarlo después de resolverlo, aparece enseguida. Antes era solo jugando, y había que
+    volver a jugarlo para que apareciera.
   - ✅ (2026-12-25, Nico) Cada botón de la fila de G, V y B lleva su ícono y, debajo, el stock (G, V y B) o un nombre
     corto (*Deshacer*, *Reiniciar*, *Editar*, *Guardar*, *Jugar*). Los de la segunda fila del editor (pinceles, goma,
     [−] y [+]) llevan solo el ícono.
@@ -629,6 +633,9 @@ decenas en el mismo paso, los clicks seguidos se convierten en una especie de **
 Nota técnica: para que los clicks se superpongan hay que usar la Web Audio API (cada click es un sonido
 independiente). Con un único elemento `<audio>`, como en `chase/`, volver a darle *play* reinicia el mismo sonido
 y no se superponen.
+
+✅ (2026-12-29, Nico; #32) **Al pasar de nivel**, las herramientas que quedaban en el tablero se suman al stock y el
+sonido de juntar una herramienta suena **una vez por cada una**, escalonado, junto con el de subir de nivel.
 
 Otros elementos de UI de `chase/`: pantalla de título, panel de instrucciones, sonido on/off, tarjetas modales
 (hasta 3 botones), sonidos (fuego, herramienta, subir de nivel, perder). Animación: cada paso dura 150 ms.

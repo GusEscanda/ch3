@@ -84,6 +84,7 @@ const en = {
   madeBestScores: 'You made the best scores:',
   yourName: 'Your name',
   bestScores: 'Best scores',
+  noScoresYet: 'Nobody solved it yet',
   invalidLink: 'Invalid puzzle link',
   linkCopied: 'Link copied',
   copyLink: 'Copy this link:',
@@ -153,6 +154,7 @@ const en = {
   discard: 'Discard',
 
   // The replay
+  toStart: 'Back to the start',
   stepBack: 'One step back',
   playOrPause: 'Play or pause',
   stepForward: 'One step forward',
@@ -161,6 +163,7 @@ const en = {
   replayPause: 'pause',
   replayPlay: 'play',
   keySpace: 'Space',
+  keyHome: 'Home',
 
   // How to play
   helpIntro:
@@ -279,6 +282,7 @@ const es: Texts = {
   madeBestScores: 'Entraste en las mejores marcas:',
   yourName: 'Tu nombre',
   bestScores: 'Mejores marcas',
+  noScoresYet: 'Nadie lo resolvió todavía',
   invalidLink: 'El enlace del puzzle no es válido',
   linkCopied: 'Enlace copiado',
   copyLink: 'Copia este enlace:',
@@ -343,6 +347,7 @@ const es: Texts = {
   unsavedChanges: (title) => `"${title}" tiene cambios sin guardar.`,
   discard: 'Descartar',
 
+  toStart: 'Volver al principio',
   stepBack: 'Un paso atrás',
   playOrPause: 'Reproducir o pausar',
   stepForward: 'Un paso adelante',
@@ -351,6 +356,7 @@ const es: Texts = {
   replayPause: 'pausa',
   replayPlay: 'reproducir',
   keySpace: 'Espacio',
+  keyHome: 'Inicio',
 
   helpIntro:
     'Con cada jugada que haces, los enemigos dan un paso hacia ti. Hazlos chocar entre sí o contra el fuego. ' +

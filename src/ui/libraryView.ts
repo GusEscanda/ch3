@@ -166,7 +166,7 @@ export class LibraryView {
   }
 
   private entryItem(entry: LibraryEntry): HTMLElement {
-    const { id, origin, puzzle, bestScores } = entry;
+    const { id, origin, puzzle } = entry;
     // Whether it can be played is the engine's to say (a draft may lack the hero or the foes)
     const playable = puzzleProblems(puzzle).length === 0;
     const main = entryMain(puzzle, puzzle.title || t.untitled, details(entry), stateOf(entry), () =>
@@ -198,7 +198,7 @@ export class LibraryView {
       });
       menu.append(b);
     };
-    if (bestScores.length > 0) action(ICONS.scores, t.scores, () => this.handlers.onScores(id));
+    action(ICONS.scores, t.scores, () => this.handlers.onScores(id)); // also with none yet: it says so
     if (origin === 'own' && puzzle.solution) action(ICONS.replay, t.replay, () => this.handlers.onReplay(id));
     if (puzzle.solution) action(ICONS.share, t.share, () => this.handlers.onShare(id));
     if (origin !== 'preset') action(ICONS.trash, t.delete, () => this.handlers.onDelete(id), true);

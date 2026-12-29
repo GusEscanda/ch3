@@ -522,6 +522,59 @@ button.cancel {
   animation: blink calc(var(--step) * 3) linear;
 }
 
+/* A step beyond the edge, refused: that edge of the board flashes, a glow fading inward (boardView.flashEdges) */
+.edge-flash {
+  --glow: rgb(232 238 242 / 70%); /* --text, translucent */
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  animation: edge-flash calc(var(--step) * 3) ease-out;
+}
+
+.edge-flash.top,
+.edge-flash.bottom {
+  left: 0;
+  right: 0;
+  height: calc(40% / var(--rows)); /* 40% of a cell */
+}
+
+.edge-flash.left,
+.edge-flash.right {
+  top: 0;
+  bottom: 0;
+  width: calc(40% / var(--cols));
+}
+
+.edge-flash.top {
+  top: 0;
+  background: linear-gradient(to bottom, var(--glow), transparent);
+}
+
+.edge-flash.bottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--glow), transparent);
+}
+
+.edge-flash.left {
+  left: 0;
+  background: linear-gradient(to right, var(--glow), transparent);
+}
+
+.edge-flash.right {
+  right: 0;
+  background: linear-gradient(to left, var(--glow), transparent);
+}
+
+@keyframes edge-flash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Two quick blinks */
 @keyframes blink {
   0%,

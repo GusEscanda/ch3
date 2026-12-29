@@ -49,6 +49,7 @@ export type HudHandlers = {
   onUndo: () => void;
   onEdit: () => void;
   onShare: () => void;
+  onScores: () => void; // the best scores of the puzzle being played, from the menu
   onSound: () => void;
   onSwipeLine: () => void;
   onLanguage: () => void;
@@ -76,6 +77,7 @@ export type HudData = {
   undo: boolean; // there is an action to undo
   back: 'library' | 'home' | undefined; // the arrow on top, playing or editing a puzzle: where it goes back to
   share: boolean; // the puzzle being played can be shared (it's in the library and has a solution)
+  scores: boolean; // the puzzle being played is in the library: its best scores can be seen, from the menu
   fromEditor: boolean; // playing a puzzle from the editor: Edit is Back (to it)
   toolStock: ToolStock;
   aim: AimData | undefined;
@@ -99,6 +101,7 @@ export class Hud {
   private readonly aimConfirm: HTMLButtonElement;
   private readonly menu: HTMLElement;
   private readonly menuButton: HTMLButtonElement;
+  private readonly scoresItem: HTMLButtonElement;
   private readonly soundItem: HTMLButtonElement;
   private readonly swipeLineItem: HTMLButtonElement;
   private readonly backButton: HTMLButtonElement;
@@ -108,6 +111,7 @@ export class Hud {
   private readonly editButton: HTMLButtonElement;
   private readonly toolButtons = new Map<Tool, HTMLButtonElement>();
   private messageToken = 0;
+  private messageTimed = false; // the message showing goes away by itself
 
   constructor(root: HTMLElement, handlers: HudHandlers) {
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
@@ -145,6 +149,8 @@ export class Hud {
     item(t.newGame, 'N', handlers.onNewGame);
     item(t.puzzleOfTheDay, 'D', handlers.onDaily);
     item(t.puzzles, 'P', handlers.onLibrary);
+    this.scoresItem = item(t.bestScores, '', handlers.onScores);
+    this.scoresItem.insertAdjacentHTML('afterbegin', icon(ICONS.scores));
     this.soundItem = item('', 'M', handlers.onSound);
     this.soundItem.prepend(document.createElement('img'));
     this.swipeLineItem = item('', '', handlers.onSwipeLine);
@@ -231,6 +237,7 @@ export class Hud {
     this.backButton.title = backTitle;
     this.backButton.setAttribute('aria-label', backTitle);
     this.shareButton.hidden = !data.share;
+    this.scoresItem.hidden = !data.scores;
     this.restartButton.hidden = !data.puzzle;
     this.undoButton.hidden = !data.puzzle;
     this.undoButton.disabled = !data.undo;
@@ -302,6 +309,7 @@ export class Hud {
     const token = ++this.messageToken;
     this.message.replaceChildren(messageCard(text, options.content, options.buttons));
     this.message.hidden = false;
+    this.messageTimed = options.ms !== undefined;
     if (options.ms) setTimeout(() => token === this.messageToken && this.hideMessage(), options.ms);
     return token;
   }
@@ -315,6 +323,23 @@ export class Hud {
   hideMessage(): void {
     this.messageToken++;
     this.message.hidden = true;
+  }
+
+  // What shows now in place of the message, to put it back later as it is (its buttons still work, an input keeps
+  // what was typed): a message shown over it for a while goes back to it. One that goes away by itself, isn't put
+  // back.
+  keepMessage(): () => void {
+    const card = this.message.hidden || this.messageTimed ? undefined : this.message.firstElementChild;
+    return () => {
+      if (!card) {
+        this.hideMessage();
+        return;
+      }
+      this.messageToken++;
+      this.messageTimed = false;
+      this.message.replaceChildren(card);
+      this.message.hidden = false;
+    };
   }
 
   // A short note at the bottom of the game screen (like "Link copied")
