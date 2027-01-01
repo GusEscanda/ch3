@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAction } from './game';
 import { PRESETS } from './presets';
 import { puzzleProblems, startPuzzle, transposePuzzle, verifySolution, type Puzzle } from './puzzle';
+import { decodeActions } from './puzzleCodec';
 import { boardToText } from './textBoard';
 import { ObjectKind, Tool } from './types';
 
@@ -22,6 +23,12 @@ describe('the presets', () => {
       'Walk',
       'The fort',
       'row-and-column',
+      'shield',
+      'walk-and-wait',
+      'corner-fort',
+      'bombs',
+      'save-it',
+      'corner-teleport',
       'round-fort',
       'heart',
       'smile',
@@ -65,6 +72,12 @@ describe('the presets', () => {
       Walk: 1,
       'The fort': 10,
       'row-and-column': 10,
+      shield: 3,
+      'walk-and-wait': 3,
+      'corner-fort': 7,
+      bombs: 4,
+      'save-it': 4,
+      'corner-teleport': 2,
       'round-fort': 9,
       heart: 8,
       smile: 1,
@@ -73,6 +86,7 @@ describe('the presets', () => {
 
   it('draw their figure, the composed ones', () => {
     const figures: Record<string, string[]> = {
+      'corner-fort': ['###.', '..H#', '...#', '...#'],
       'round-fort': ['.###.', '#H..#', '#...#', '#...#', '.###.'],
       heart: ['.##.##.', '#..#..#', '#.....#', '.#...#.', '..#.#..', '...#...'],
       smile: ['.##...##.', '.##...##.', '.........', '#.......#', '#.......#', '.#.....#.', '..#####..'],
@@ -84,6 +98,14 @@ describe('the presets', () => {
       const isAt = (row: number, col: number) => figure.every((line, i) => lines[row + i]?.startsWith(line, col));
       expect(lines.some((line, row) => [...line].some((_, col) => isAt(row, col))), id).toBe(true);
       expect(end.objects.filter((obj) => obj.kind === ObjectKind.FIRE), id).toHaveLength(figure.join('').split('#').length - 1);
+    }
+  });
+
+  it("can't be solved with the mistake each lesson warns about", () => {
+    const mistakes = { shield: 'S', 'walk-and-wait': 'S', 'corner-fort': 'S', bombs: 'BSVS', 'save-it': '555S', 'corner-teleport': 'S' };
+    for (const [id, actions] of Object.entries(mistakes)) {
+      const { puzzle } = PRESETS.find((p) => p.id === id)!;
+      expect(verifySolution(puzzle, decodeActions(actions)).ok, id).toBe(false);
     }
   });
 

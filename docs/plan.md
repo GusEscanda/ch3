@@ -613,7 +613,12 @@ Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
   Gustavo los jugó; *Heart* quedó como estaba, y los otros dos se rehicieron con sus observaciones.
 - ✅ **Lección 1**, con guía: *Row and column*, con el tablero de Gustavo. Sin moverse: dónde chocan dos enemigos (en la
   fila o en la columna del héroe) y que un fuego también los mata. Reemplaza a las dos primeras que se habían hecho.
-- Falta: que Gustavo pruebe estos cambios; las otras 6 lecciones; los desafíos, de los ya calificados en
+- ✅ **Las otras 6 lecciones** (2026-12-29), con todas sus jugadas guiadas: *Shield* (ponerse detrás de un fuego), *Walk
+  and wait* (una caminata es un solo paso, y se detiene justo antes de morir), *Corner fort* (un fuerte de 6 fuegos), *Two
+  bombs* (la chica limpia, la grande deja fuegos), *Save it* (moverse para que un enemigo esquive el fuego, porque hace
+  falta para chocar con otro) y *To the corner* (teleport guiado). Las de herramientas van antes del primer desafío que
+  las usa. Un test comprueba que el error del que avisa cada una no la resuelve.
+- Falta: que Gustavo juegue las lecciones; los desafíos, de los ya calificados en
   `scripts/ratedPuzzles.ts`; y ordenar la lista jugando.
 
 #### 6c. UI (Nico)

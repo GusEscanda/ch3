@@ -37,6 +37,12 @@ const FIGURES: Record<string, Figure> = {
     walk: { from: { row: 1, col: 1 }, moves: '66224488' },
     besiegers: 40,
   },
+  corner: {
+    drawing: ['###.', '...#', '...#', '...#'],
+    at: { row: 22, col: 0 },
+    walk: { from: { row: 1, col: 0 }, moves: '226688' },
+    besiegers: 12,
+  },
   heart: { drawing: ['.##.##.', '#..#..#', '#.....#', '.#...#.', '..#.#..', '...#...'], minSteps: 8 },
   smile: { drawing: ['.##...##.', '.##...##.', '.........', '#.......#', '#.......#', '.#.....#.', '..#####..'], away: 3 },
 };

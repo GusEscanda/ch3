@@ -348,6 +348,9 @@ del día o uno que se está creando: no hay un modo *Probar* aparte. De jugar a 
 - ✅ **Lecciones**: hacer chocar a dos enemigos; el fuego de un choque sale siempre en la fila o la columna del héroe;
   usar un fuego de escudo; caminar y esperar; no matar a un enemigo que después sirve; armar un fuerte; bombas;
   teleport guiado cerca de una esquina.
+  - Dato útil para armar puzzles (2026-12-29, comprobado simulando 128.000 choques): **dos enemigos solo pueden chocar
+    si ya comparten fila o columna**. Cuando un enemigo llega a la fila o la columna del héroe, ya no la deja. Por eso
+    un fuego contra un borde casi no sirve: solo mata mientras el héroe está sobre ese mismo borde.
 - ✅ **El orden lo deciden Gustavo y Nico jugando** (las medidas solo sirven para un borrador) y se cambia en un solo
   lugar del código, moviendo un renglón.
 - ✅ **Desbloqueo**: se pueden jugar todos los que ya se resolvieron alguna vez y, además, los primeros `n` de la lista
