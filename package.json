@@ -12,6 +12,7 @@
     "test:run": "vitest run",
     "solve": "vite-node scripts/solvePuzzle.ts",
     "generate": "vite-node scripts/generatePuzzle.ts",
+    "compose": "vite-node scripts/composePuzzle.ts",
     "metrics": "vite-node scripts/puzzleMetrics.ts"
   },
   "devDependencies": {

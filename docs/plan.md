@@ -17,8 +17,7 @@
   para Gustavo).
 - **Generador de puzzles (2026-12-10, rama `puzzle-generator`):** v1 como script de desarrollo, ver el paso 5.
 
-- **Campaña (2026-12-27, rama `campaign-engine`):** el motor está hecho; faltan los puzzles nuevos y la UI, ver el
-  paso 6.
+- **Campaña (2026-12-27):** el motor está hecho; los puzzles nuevos, en curso, y falta la UI, ver el paso 6.
 
 ## Estado (2026-12-08)
 
@@ -588,10 +587,11 @@ Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
   puzzle. Lo que resolvió cada uno no se pierde. El orden de ahora es un borrador.
 - **Agregar un puzzle**: en `presets.ts`, con un id nuevo, su clase (`lesson`, `challenge` o `fancy`) y los textos en
   todos los idiomas (si falta uno, no compila), y su id en `ORDER`. El id no se cambia nunca: con él se guarda lo que
-  resolvió cada jugador (los 13 primeros conservan el que tenían, así que no se pierde nada).
+  resolvió cada jugador (los 13 que ya estaban conservan el que tenían, así que no se pierde nada).
 - **Desbloqueo**: `openPresets`; cuántos sin resolver hay abiertos es `Settings.CAMPAIGN_OPEN_PUZZLES` (4). No se
   guarda: sale de los resueltos (los que tienen solución propia o mejores marcas).
 - Lo que da a la UI, en cada entrada de la biblioteca que es un preset (`entry.campaign`):
+  - `number`: su lugar en la campaña, desde 1. Cambia si se cambia el orden.
   - `open`: si se puede jugar. El motor no impide jugar uno cerrado; lo hace la UI.
   - `kind`: en los `fancy` no se muestran los pasos del autor.
   - `texts[lang]`: título y descripción. `entry.puzzle` los trae en inglés; para mostrarlos o compartirlo en el idioma
@@ -600,14 +600,34 @@ Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
   - `guide`: los pasos con indicación. `nextHint(entry.puzzle, entry.campaign.guide, jugadas)` da la próxima jugada a
     mostrar (`action`: mover, caminar, esperar, bomba, o teleport guiado con su `target`) y su texto por idioma, si
     tiene; `undefined` si no hay indicación o el jugador se salió del camino. Al deshacer, vuelve.
+- Y en cada entrada de la biblioteca, sea o no de la campaña, `entry.solved` (2027-01-01): si el jugador la resolvió. No se
+  guarda: sale de la solución propia o de las mejores marcas (o, en un puzzle propio, de que tenga solución). Es mejor que
+  mirar solo `bestScores`, como hace hoy la lista: resolver sin anotarse en las marcas también cuenta.
 - La UI todavía no usa nada de esto: por ahora solo cambia el orden de la lista. El desbloqueo necesita #42 (si no,
   resolver con *Omitir* no cuenta).
 
-#### 6b. Puzzles nuevos (Gustavo)
+#### 6b. Puzzles nuevos (Gustavo, en curso, rama `campaign-puzzles`)
 
-Lecciones con guía, fancy (con un compilador en `scripts/`: del recorrido del héroe y el dibujo de fuegos, calcula
-dónde van los enemigos; probado con un fuerte circular, un corazón y una carita) y desafíos, de los ya calificados en
-`scripts/ratedPuzzles.ts`. Después, ordenar la lista jugando.
+- ✅ **Compilador de figuras** (2026-12-29): `npm run compose -- <figura>` (`scripts/composePuzzle.ts`). De un dibujo
+  hecho con fuegos (en `FIGURES`) calcula por dónde camina el héroe y dónde empiezan los enemigos. Se apoya en que dos
+  enemigos solo chocan en la fila o la columna del héroe. Da el tablero y la solución como van en `presets.ts`, y un link
+  para probarlo. Con `--seed` da otras versiones.
+- ✅ **Fancy**, con todas sus jugadas guiadas: *Carousel* (caminar en círculo arma el fuerte, y después 33
+  enemigos se estrellan contra él), *Heart* y *Smile* (se dibuja con una sola caminata, que termina lejos del dibujo).
+  Gustavo los jugó; *Heart* quedó como estaba, y los otros dos se rehicieron con sus observaciones.
+- ✅ **Lección 1**, con guía: *Row and column*, con el tablero de Gustavo. Sin moverse: dónde chocan dos enemigos (en la
+  fila o en la columna del héroe) y que un fuego también los mata. Reemplaza a las dos primeras que se habían hecho.
+- ✅ **Las otras 6 lecciones** (2026-12-29), con todas sus jugadas guiadas: *Shield* (ponerse detrás de un fuego), *Walk
+  and wait* (una caminata es un solo paso, y se detiene justo antes de morir), *Six bricks* (un fuerte de 6 fuegos), *Two
+  bombs* (la chica limpia, la grande deja fuegos), *Save it* (moverse para que un enemigo esquive el fuego, porque hace
+  falta para chocar con otro) y *To the corner* (teleport guiado). Las de herramientas van antes del primer desafío que
+  las usa. Un test comprueba que el error del que avisa cada una no la resuelve.
+- ✅ **23 desafíos** (2027-01-01), de los que Gustavo calificó en `scripts/ratedPuzzles.ts`, sobre todo los que anotó que
+  le gustaron. Incluye los dos en que hay que salvar a un enemigo ahora para usarlo después (755796290, *Old friends*, y
+  912000647, *Not yet*), que van después de la lección *Save it*. Al final de la lista van, además, 4 que resolvió
+  una vez y no pudo repetir (o le costó) y los 7 que no pudo resolver. Títulos y descripciones provisorios. Con ellos la
+  campaña tiene 46 puzzles.
+- Falta: ordenar la lista jugando.
 
 #### 6c. UI (Nico)
 
