@@ -1294,8 +1294,8 @@ export const PRESETS: readonly Preset[] = [
   })),
   // Made with scripts/composePuzzle.ts: the hero goes round the corner while the fort shows up
   preset('corner-fort', 'lesson', {
-    en: ['Corner fort', 'In a corner, six fires are a whole fort'],
-    es: ['Fuerte en la esquina', 'En una esquina, seis fuegos son un fuerte completo'],
+    en: ['Six bricks', 'In a corner, six fires are a whole fort'],
+    es: ['Seis ladrillos', 'En una esquina, seis fuegos son un fuerte completo'],
   }, [0, 0, 0], '226688S', `
     ......................
     ...............F......
@@ -1438,8 +1438,8 @@ export const PRESETS: readonly Preset[] = [
   })),
   // Made with scripts/composePuzzle.ts, as the next ones: the hero goes round while the fort shows up around it
   preset('round-fort', 'fancy', {
-    en: ['Round fort', 'Walk in a circle, then wait'],
-    es: ['Fuerte redondo', 'Camina en círculo y después espera'],
+    en: ['Carousel', 'Walk in a circle, then wait'],
+    es: ['Carrusel', 'Camina en círculo y después espera'],
   }, [0, 0, 0], '66224488S', `
     .....F...F...F........
     ...F..F...............

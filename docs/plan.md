@@ -608,13 +608,13 @@ Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
   hecho con fuegos (en `FIGURES`) calcula por dónde camina el héroe y dónde empiezan los enemigos. Se apoya en que dos
   enemigos solo chocan en la fila o la columna del héroe. Da el tablero y la solución como van en `presets.ts`, y un link
   para probarlo. Con `--seed` da otras versiones.
-- ✅ **Fancy**, con todas sus jugadas guiadas: *Round fort* (caminar en círculo arma el fuerte, y después 33
+- ✅ **Fancy**, con todas sus jugadas guiadas: *Carousel* (caminar en círculo arma el fuerte, y después 33
   enemigos se estrellan contra él), *Heart* y *Smile* (se dibuja con una sola caminata, que termina lejos del dibujo).
   Gustavo los jugó; *Heart* quedó como estaba, y los otros dos se rehicieron con sus observaciones.
 - ✅ **Lección 1**, con guía: *Row and column*, con el tablero de Gustavo. Sin moverse: dónde chocan dos enemigos (en la
   fila o en la columna del héroe) y que un fuego también los mata. Reemplaza a las dos primeras que se habían hecho.
 - ✅ **Las otras 6 lecciones** (2026-12-29), con todas sus jugadas guiadas: *Shield* (ponerse detrás de un fuego), *Walk
-  and wait* (una caminata es un solo paso, y se detiene justo antes de morir), *Corner fort* (un fuerte de 6 fuegos), *Two
+  and wait* (una caminata es un solo paso, y se detiene justo antes de morir), *Six bricks* (un fuerte de 6 fuegos), *Two
   bombs* (la chica limpia, la grande deja fuegos), *Save it* (moverse para que un enemigo esquive el fuego, porque hace
   falta para chocar con otro) y *To the corner* (teleport guiado). Las de herramientas van antes del primer desafío que
   las usa. Un test comprueba que el error del que avisa cada una no la resuelve.
