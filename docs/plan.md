@@ -618,8 +618,12 @@ Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
   bombs* (la chica limpia, la grande deja fuegos), *Save it* (moverse para que un enemigo esquive el fuego, porque hace
   falta para chocar con otro) y *To the corner* (teleport guiado). Las de herramientas van antes del primer desafío que
   las usa. Un test comprueba que el error del que avisa cada una no la resuelve.
-- Falta: que Gustavo juegue las lecciones; los desafíos, de los ya calificados en
-  `scripts/ratedPuzzles.ts`; y ordenar la lista jugando.
+- ✅ **23 desafíos** (2027-01-01), de los que Gustavo calificó en `scripts/ratedPuzzles.ts`, sobre todo los que anotó que
+  le gustaron. Incluye los dos en que hay que salvar a un enemigo ahora para usarlo después (755796290, *Old friends*, y
+  912000647, *Not yet*), que van después de la lección *Save it*. Al final de la lista van, además, 4 que resolvió
+  una vez y no pudo repetir (o le costó) y los 7 que no pudo resolver. Títulos y descripciones provisorios. Con ellos la
+  campaña tiene 46 puzzles.
+- Falta: ordenar la lista jugando.
 
 #### 6c. UI (Nico)
 
