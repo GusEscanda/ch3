@@ -20,6 +20,7 @@ export type BestScore = { name: string; steps: number };
 
 // What only a preset has
 export type CampaignInfo = Pick<Preset, 'kind' | 'texts'> & {
+  number: number; // its place in the campaign, from 1. Changes if the order does: to identify a preset, use its id
   open: boolean; // whether it can be played yet (see openPresets)
   guide?: Guide; // the plays to show to the player: see nextHint in campaign.ts
 };
@@ -28,6 +29,8 @@ export type LibraryEntry = {
   id: string; // a preset's is 'preset:' + its id
   origin: PuzzleOrigin;
   puzzle: Puzzle;
+  // Whether the player solved it (see isSolved). Worked out from the rest, not stored.
+  solved: boolean;
   bestScores: BestScore[]; // from fewer to more steps; on a tie, first the one that came earlier
   // The player's shortest solution in this browser, if they solved it. Not the author's one (puzzle.solution), not even
   // in an own puzzle.
@@ -35,8 +38,11 @@ export type LibraryEntry = {
   campaign?: CampaignInfo; // presets only
 };
 
+// An entry as the library keeps it
+type KeptEntry = Omit<LibraryEntry, 'solved' | 'campaign'>;
+
 export type Library = {
-  entries: LibraryEntry[]; // own and received, in the order they were added
+  entries: KeptEntry[]; // own and received, in the order they were added
   presetScores: Record<string, BestScore[]>; // by preset id
   presetSolutions: Record<string, Action[]>; // the own solutions, by preset id
   nextId: number;
@@ -48,12 +54,18 @@ export function emptyLibrary(): Library {
 
 // Own puzzles first, then received ones, the newest first in both; then the presets, in the order of the campaign
 export function libraryEntries(library: Library): LibraryEntry[] {
-  const newest = [...library.entries].reverse();
+  const newest = library.entries.map((entry) => ({ ...entry, solved: isSolved(entry) })).reverse();
   return [
     ...newest.filter((entry) => entry.origin === 'own'),
     ...newest.filter((entry) => entry.origin === 'received'),
     ...presetEntries(library),
   ];
+}
+
+// With an own solution or, if it was solved before they were stored, best scores. An own puzzle also with the author's
+// solution: it only has one if it was solved in the editor or playing it.
+function isSolved({ origin, puzzle, bestScores, ownSolution }: KeptEntry): boolean {
+  return ownSolution !== undefined || bestScores.length > 0 || (origin === 'own' && puzzle.solution !== undefined);
 }
 
 export function getEntry(library: Library, id: string): LibraryEntry | undefined {
@@ -108,7 +120,7 @@ export function addBestScore(library: Library, id: string, name: string, steps: 
   scores.splice(index < 0 ? scores.length : index, 0, { name, steps });
   const bestScores = scores.slice(0, MAX_BEST_SCORES);
   if (entry.origin === 'preset') return { ...library, presetScores: { ...library.presetScores, [id]: bestScores } };
-  return replaceEntry(library, { ...entry, bestScores });
+  return replaceEntry(library, { ...storedEntry(library, id), bestScores });
 }
 
 // To call whenever a puzzle of the library is solved, whether or not it gets into the best scores. Keeps the shortest
@@ -122,7 +134,7 @@ export function recordOwnSolution(library: Library, id: string, actions: Action[
   if (entry.origin === 'preset') {
     return { ...library, presetSolutions: { ...library.presetSolutions, [id]: ownSolution } };
   }
-  return replaceEntry(library, { ...entry, ownSolution });
+  return replaceEntry(library, { ...storedEntry(library, id), ownSolution });
 }
 
 type StoredEntry = {
@@ -162,7 +174,7 @@ export function parseLibrary(text: string | null): Library {
   }
   if (!isRecord(data) || data.version !== LIBRARY_FORMAT_VERSION) return emptyLibrary();
 
-  const entries: LibraryEntry[] = [];
+  const entries: KeptEntry[] = [];
   const ids = new Set(CAMPAIGN.map(presetId));
   for (const item of Array.isArray(data.entries) ? data.entries : []) {
     const entry = parseEntry(item);
@@ -194,7 +206,7 @@ export function parseLibrary(text: string | null): Library {
   return { entries, presetScores, presetSolutions, nextId };
 }
 
-function parseEntry(item: unknown): LibraryEntry | undefined {
+function parseEntry(item: unknown): KeptEntry | undefined {
   if (!isRecord(item)) return undefined;
   const { id, origin } = item;
   if (typeof id !== 'string' || id.startsWith('preset:') || (origin !== 'own' && origin !== 'received')) return undefined;
@@ -236,25 +248,19 @@ function parseScores(data: unknown): BestScore[] {
 }
 
 function presetEntries(library: Library): LibraryEntry[] {
-  // The ones solved before the own solutions were stored only have best scores
-  const solved = CAMPAIGN.filter((preset) => {
-    const id = presetId(preset);
-    return library.presetSolutions[id] !== undefined || (library.presetScores[id] ?? []).length > 0;
-  });
-  const open = openPresets(new Set(solved.map(({ id }) => id)));
-  return CAMPAIGN.map((preset) => {
-    const { kind, texts, puzzle, guide } = preset;
+  const kept = CAMPAIGN.map((preset) => {
     const id = presetId(preset);
     const ownSolution = library.presetSolutions[id];
-    return {
-      id,
-      origin: 'preset',
-      puzzle,
-      bestScores: library.presetScores[id] ?? [],
-      ...(ownSolution && { ownSolution }),
-      campaign: { kind, texts, open: open.has(preset.id), ...(guide && { guide }) },
-    };
+    const bestScores = library.presetScores[id] ?? [];
+    const entry: KeptEntry = { id, origin: 'preset', puzzle: preset.puzzle, bestScores, ...(ownSolution && { ownSolution }) };
+    return { preset, entry, solved: isSolved(entry) };
   });
+  const open = openPresets(new Set(kept.flatMap(({ preset, solved }) => (solved ? [preset.id] : []))));
+  return kept.map(({ preset: { id, kind, texts, guide }, entry, solved }, index) => ({
+    ...entry,
+    solved,
+    campaign: { kind, texts, number: index + 1, open: open.has(id), ...(guide && { guide }) },
+  }));
 }
 
 function presetId(preset: Preset): string {
@@ -264,19 +270,19 @@ function presetId(preset: Preset): string {
 function addEntry(library: Library, puzzle: Puzzle, origin: PuzzleOrigin): { library: Library; id: string } {
   checkDraft(puzzle);
   const id = String(library.nextId);
-  const entry: LibraryEntry = { id, origin, puzzle, bestScores: [] };
+  const entry: KeptEntry = { id, origin, puzzle, bestScores: [] };
   return { library: { ...library, entries: [...library.entries, entry], nextId: library.nextId + 1 }, id };
 }
 
 // An own or received puzzle: presets can't be modified or removed
-function storedEntry(library: Library, id: string): LibraryEntry {
+function storedEntry(library: Library, id: string): KeptEntry {
   const entry = library.entries.find((entry) => entry.id === id);
   if (entry) return entry;
   if (getEntry(library, id)) throw new Error(`A preset can't be modified or removed`);
   throw new Error(`No puzzle with id ${id}`);
 }
 
-function replaceEntry(library: Library, entry: LibraryEntry): Library {
+function replaceEntry(library: Library, entry: KeptEntry): Library {
   return { ...library, entries: library.entries.map((old) => (old.id === entry.id ? entry : old)) };
 }
 

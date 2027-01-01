@@ -591,6 +591,7 @@ Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
 - **Desbloqueo**: `openPresets`; cuántos sin resolver hay abiertos es `Settings.CAMPAIGN_OPEN_PUZZLES` (4). No se
   guarda: sale de los resueltos (los que tienen solución propia o mejores marcas).
 - Lo que da a la UI, en cada entrada de la biblioteca que es un preset (`entry.campaign`):
+  - `number`: su lugar en la campaña, desde 1. Cambia si se cambia el orden.
   - `open`: si se puede jugar. El motor no impide jugar uno cerrado; lo hace la UI.
   - `kind`: en los `fancy` no se muestran los pasos del autor.
   - `texts[lang]`: título y descripción. `entry.puzzle` los trae en inglés; para mostrarlos o compartirlo en el idioma
@@ -599,6 +600,9 @@ Decisiones en `docs/reglas-del-juego.md` (sección 7, "Campaña").
   - `guide`: los pasos con indicación. `nextHint(entry.puzzle, entry.campaign.guide, jugadas)` da la próxima jugada a
     mostrar (`action`: mover, caminar, esperar, bomba, o teleport guiado con su `target`) y su texto por idioma, si
     tiene; `undefined` si no hay indicación o el jugador se salió del camino. Al deshacer, vuelve.
+- Y en cada entrada de la biblioteca, sea o no de la campaña, `entry.solved` (2027-01-01): si el jugador la resolvió. No se
+  guarda: sale de la solución propia o de las mejores marcas (o, en un puzzle propio, de que tenga solución). Es mejor que
+  mirar solo `bestScores`, como hace hoy la lista: resolver sin anotarse en las marcas también cuenta.
 - La UI todavía no usa nada de esto: por ahora solo cambia el orden de la lista. El desbloqueo necesita #42 (si no,
   resolver con *Omitir* no cuenta).
 

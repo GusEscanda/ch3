@@ -364,6 +364,10 @@ del día o uno que se está creando: no hay un modo *Probar* aparte. De jugar a 
 - ✅ **En los fancy no se muestra en cuántos pasos lo hizo el autor**: suelen tener un camino más corto que no muestra
   la figura, y no son una competencia.
 - 💡 Los fancy van intercalados en la lista, como recreo entre desafíos.
+- 💡 (2027-01-01, Gustavo; a acordar con Nico) **Marca discreta en las lecciones y los fancy** (una etiqueta chica o un
+  ícono), en la lista y al abrir el puzzle, para saber antes de empezar si es para aprender, pensar o mirar. Los
+  desafíos, sin marca: son lo normal. Todo en una sola lista, sin separar por clases. Las jugadas guiadas no alcanzan
+  para distinguir una lección, porque los fancy también las tienen.
 - 💡 **Fin de la partida sin tapar el tablero** (UI, a acordar con Nico): hoy el cartel de "resuelto" tapa el último
   tablero, y en los fancy no se ve la figura. Propuesta: que el resultado y las opciones (replay, reiniciar, siguiente,
   volver) ocupen el lugar de los botones de debajo del tablero, que al terminar no se usan. Lo mismo al perder, también
